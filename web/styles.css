@@ -1821,7 +1821,6 @@ button,input,select,textarea{font-family:inherit}
 .simple-inline-order #simple-date-clear{justify-self:end}
 @media(prefers-reduced-motion:reduce){.simple-region-field .qa-combo-menu{animation:none}}
 
-#page-form .nav:has(#quote-mode-switch){height:auto;min-height:var(--ui-icon-target);justify-content:space-between;gap:var(--ui-action-gap)}
 #quote-mode-dialog .q4-check-row{min-height:var(--ui-icon-target);text-align:start}
 #quote-mode-dialog .q4-check-row[hidden]{display:none}
 
@@ -1835,7 +1834,6 @@ button,input,select,textarea{font-family:inherit}
 @keyframes order-menu-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#order-mode-menu{animation:none}}
 
-#input-review-open{display:block;margin:16px auto 8px;min-height:44px}
 #input-review-dialog{max-width:min(32rem,calc(100vw - 24px));max-height:85dvh;overflow:auto}
 #input-review-title{margin:0 0 12px}
 #input-review-rows{list-style:none;padding:0;margin:0 0 16px}

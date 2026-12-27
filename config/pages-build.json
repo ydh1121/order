@@ -42,7 +42,7 @@
     {
       "source": "web/app.mjs",
       "output": "app.mjs",
-      "sha256": "663c9f104d1d0721c19f9eae6deb2120e71eb32fc2d35c982d3e70467e58f2b2"
+      "sha256": "b8fc9635e5bfe40ef015da6c44536e79273072d13b881d600a7e0958c8812159"
     },
     {
       "source": "web/common-ui.mjs",
@@ -57,7 +57,7 @@
     {
       "source": "web/index.html",
       "output": "index.html",
-      "sha256": "b3cb78ab85916c9a7d5346171abbc1bdd253f90445b1d6389c3e8b2b5de95580"
+      "sha256": "cc3787ee02e7d8a04a26b92a226a9863acc9fae5e57fbd4dde433f046e1ab6ba"
     },
     {
       "source": "web/main.mjs",
@@ -92,7 +92,7 @@
     {
       "source": "web/styles.css",
       "output": "styles.css",
-      "sha256": "956f80d90e552ac6b10c81a46baef9c65a1784e0237f53a0ee690780d2939276"
+      "sha256": "571cf58a5a6cef1b63dee65732e4361f40518187f4b6170bf4ac5f9057392972"
     },
     {
       "source": "web/cadence-contract.mjs",
@@ -152,7 +152,7 @@
     {
       "source": "web/simple-quote-ui.mjs",
       "output": "simple-quote-ui.mjs",
-      "sha256": "d8d13ec80f4256e7fe62b3f26a794438e53362cf34e92ef76e3bed250edae32b"
+      "sha256": "c4a15de5e6360bded90f61e4d320b1a2bd7d5bbdd4c907e84c24cd8ff61a94f3"
     },
     {
       "source": "web/quote-document.mjs",
@@ -212,7 +212,7 @@
     {
       "source": "web/quote-input-review.mjs",
       "output": "quote-input-review.mjs",
-      "sha256": "b2c926384c39d32ab4f59b11b92f1a46110efd1e5a6266557ae1878eccab42a5"
+      "sha256": "ab08bb19e3af37dbf1ff7ca39e63e384904fdb8975cca191f4934e030f1b37bb"
     },
     {
       "source": "web/quote-result-screen.mjs",
@@ -262,7 +262,7 @@
     {
       "source": "web/quote-form.css",
       "output": "quote-form.css",
-      "sha256": "39853d6ce849a87626c6a592f3d454fa80a08db619fb67fe830bf6dcd7542738"
+      "sha256": "84d9c2d9fda6e009420af9b343f3c54af458afa908e6f3ef4762a62a24c6fb11"
     },
     {
       "source": "web/assets/pretendard-variable-9599f12fd42f.woff2",
