@@ -567,7 +567,7 @@
           "id": "simple-site-count",
           "type": "confirmed-positive-count",
           "owner": "simple-quote-ui / numeric-input / storage",
-          "range": "1..500; transient blank writes0; explicit completion may shrink stable-ID rows"
+          "range": "1..500. An unfinished count stays local and blocks region splitting. Completing a valid count can reduce the list while retaining existing row IDs."
         },
         {
           "id": "simple-regions-differ / data-region-query / data-region-toggle / data-region-option",
@@ -583,8 +583,8 @@
         {
           "id": "data-simple-kind / data-simple-basis",
           "type": "inline-order-intent",
-          "owner": "simple-quote-ui / storage",
-          "writes": "Changed explicit value1; no parent order popup"
+          "owner": "simple-quote-ui / calculator-period / storage",
+          "writes": "Tap, drag, wheel or keyboard selects a value. Only an explicit change writes once. FLEX requires a week or month selection. FIXED retains consultation and ONCE has no period."
         },
         {
           "id": "simple-preferred-date / simple-date-clear / data-order-calendar-open",
