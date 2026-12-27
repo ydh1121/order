@@ -32,7 +32,7 @@
   box-shadow: 0 4px 18px rgb(23 33 47 / 9%), 0 1px 4px rgb(23 33 47 / 4%);
 }
 #page-form > .stack > .t-acc > .accordion-trigger { padding: 12px 16px; gap: var(--ui-action-gap) }
-#page-form > .stack > .t-acc > .accordion-trigger .qcopy strong { color: var(--text-primary) }
+#page-form > .stack > .t-acc > .accordion-trigger .qcopy strong { color: var(--text-primary); font-weight: 750; letter-spacing: -.035em }
 #page-form > .stack > .t-acc[data-open=true] > .accordion-trigger > .t-acc-chevron { color: var(--blue) }
 #page-form > .stack > .t-acc:is([data-open=true], [data-complete=true],
     [data-error=false]:has(> .accordion-trigger > [data-state=draft-valid])) {
@@ -223,17 +223,35 @@
 #section-q4 .q4-body-panel-inner .q4-body-site .allocation-summary { padding-inline: 0 }
 #section-q4 .q4-body-assignment-action { margin-block: 0 12px }
 
-/* The review action remains in tab order immediately above the save row. */
+/* Keep the approved title baseline while secondary actions follow the primary row. */
+#page-form { padding-block-start: var(--ui-icon-target) }
+#page-form .quote-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+}
+#page-form .quote-tools > button {
+  padding-inline: 4px;
+  min-height: var(--ui-icon-target);
+  font-size: var(--type-small);
+  word-break: keep-all;
+}
+[data-quote-mode="simple"] #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err:only-child) { margin-block: 0 }
+[data-quote-mode="simple"] #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err[hidden]:only-child) { display: none }
+
 #page-form > .form-primary-actions {
-  grid-template-columns: clamp(68px, 21vw, 96px) minmax(0, 1fr);
   gap: 8px;
   margin-top: 16px;
 }
 #page-form > .form-primary-actions button {
   padding-inline: 4px;
-  font-size: clamp(13px, 4vw, 16px);
+  font-size: var(--type-label);
 }
 #page-form #save-checkpoint {
+  font-size: var(--type-body);
   border: 0;
   background: var(--ui-choice-bg);
   color: var(--ink);

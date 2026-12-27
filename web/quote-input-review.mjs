@@ -70,8 +70,9 @@ export function bindQuoteInputReview({document:doc,shell,quoteDocument,canReview
       item.append(head,list);return item;
     });
     byId('input-review-rows').replaceChildren(...sections);
-    // Validation can move focus to a missing input while the review closes.
-    const returnFocus=()=>doc.activeElement?.matches('#page-form [aria-invalid=true]')?null:trigger;
+    // Validation can focus a required field before it has an invalid marker.
+    // Retain the active editor. A normal dismissal still returns to the trigger.
+    const returnFocus=()=>doc.activeElement?.closest('#page-form > .stack > .accordion[data-open=true], #page-form [aria-invalid=true]')?null:trigger;
     shell.open(dialog,{variant:'compact',role:'selection',history:true,returnFocus,initialFocus:()=>byId('input-review-title')});
     return true;
   }

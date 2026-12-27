@@ -12,7 +12,7 @@ export function createSimpleQuoteUI({bridge}){
  const regionOwners=new Map();let mounted=false,numeric=null,latestWrite=Promise.resolve({ok:true}),q3Pending=false,q4Pending=false,localGeneration=0,forceSync=false;
  let period=null,countDraft=false;
  let date=null,dateMode=null,dateBaselineParts=null,dateDirty=false,dateLocalValue='',dateListeners=[],dateFinalizing=false;
- const notify=()=>bridge.notify?.();
+ const notify=()=>{refreshDateClear();bridge.notify?.();};
  const id=()=>`simple-site-${crypto.randomUUID()}`;
  function write(next){
   const unchanged=JSON.stringify(next)===JSON.stringify(get()),prior=latestWrite;let request;
@@ -43,7 +43,13 @@ export function createSimpleQuoteUI({bridge}){
    write({...get(),orderKind,flexBasis});bridge.error('err-q4','');paintOrder();renderDate();notify();
   });
   $('simple-date-clear').onclick=()=>{if(!date)return;date.sync('');dateLocalValue='';dateBaselineParts=JSON.stringify(date.parts());dateDirty=false;date.setError('');bridge.error('simple-order-error','');write({...get(),preferredDate:''});notify();};
-  $('q4-next').onclick=async()=>{
+  $('simple-date-clear').addEventListener('blur',refreshDateClear);
+ }
+ function refreshDateClear(){
+  const clear=$('simple-date-clear');
+  if(clear)clear.hidden=!dateDirty&&!get().preferredDate&&!date?.value&&document.activeElement!==clear;
+ }
+ async function finishOrder(){
    if(q4Pending)return;q4Pending=true;const generation=localGeneration,openingStage=bridge.getState().open;
    try{const completion=finishDate(),intent=q4Intent();const valid=await completion;if(!valid.ok)return;const saved=await settled();if(!saved.ok||intent!==q4Intent()||generation!==localGeneration||bridge.getState().open!==openingStage||!bridge.guard('simple-q4-next'))return;
     const stage=inspectSimpleQuote(bridge.getState()).stages.q4;
@@ -55,7 +61,6 @@ export function createSimpleQuoteUI({bridge}){
     }
     bridge.error('err-q4','');bridge.openStage('');
    }finally{q4Pending=false;}
-  };
  }
  function growSites(next,count){while(next.sites.length<count)next.sites.push({id:id(),region:'',regionSelection:null});}
  const allowedCount=value=>/^[1-9]\d{0,2}$/.test(value)&&Number(value)<=500;
@@ -134,6 +139,6 @@ export function createSimpleQuoteUI({bridge}){
  }
  function focusDraft(){const field=$('simple-preferred-date');const inputs=[...field?.querySelectorAll('[data-order-date-part]')||[]];(inputs.find(input=>!input.value)||inputs.at(-1))?.focus({preventScroll:true});}
  function resetLocal(){localGeneration++;countDraft=false;closeRegions();for(const owner of regionOwners.values())owner.destroy();regionOwners.clear();$('simple-site-regions')?.replaceChildren();disposeDate();dateMode=null;dateDirty=false;dateBaselineParts=null;dateLocalValue='';forceSync=true;}
- function render(){mount();const value=get();if(forceSync||!countDraft&&document.activeElement!==$('simple-site-count'))numeric.replace($('simple-site-count'),value.siteCount);$('simple-regions-differ').checked=value.regionsDiffer;renderRegions(value);paintOrder();renderDate();forceSync=false;}
- return Object.freeze({render,resetLocal,focusDraft,focusQ3,hasDraft:dateEditing,inspect:()=>({draft:dateEditing()?{preferredDate:dateLocalValue,parts:date?.parts()}:null,dateParts:date?.parts()??null,q3InputValid:q3InputValid(),regions:activeRegions().map(owner=>owner.inspect()),state:structuredClone(get()),authStatus:'UNAVAILABLE',lastHandoff:null}),resumeAuth:()=>({ok:false,status:'UNAVAILABLE'})});
+ function render(){mount();const value=get();if(forceSync||!countDraft&&document.activeElement!==$('simple-site-count'))numeric.replace($('simple-site-count'),value.siteCount);$('simple-regions-differ').checked=value.regionsDiffer;renderRegions(value);paintOrder();renderDate();refreshDateClear();forceSync=false;}
+ return Object.freeze({render,resetLocal,focusDraft,focusQ3,finishOrder,hasDraft:dateEditing,inspect:()=>({draft:dateEditing()?{preferredDate:dateLocalValue,parts:date?.parts()}:null,dateParts:date?.parts()??null,q3InputValid:q3InputValid(),regions:activeRegions().map(owner=>owner.inspect()),state:structuredClone(get()),authStatus:'UNAVAILABLE',lastHandoff:null}),resumeAuth:()=>({ok:false,status:'UNAVAILABLE'})});
 }

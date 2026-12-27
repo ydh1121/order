@@ -147,6 +147,11 @@ try{
    await dialog.locator('#input-review-result').click();await dialog.waitFor({state:'hidden'});
    assert.equal(await p.locator('#page-result').isVisible(),false);
    assert.match(await p.locator('#to-result').innerText(),/미완료|확인/);
+   if(mode==='simple'){
+    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    assert.equal(await p.locator('#simple-region-root').evaluate(input=>document.activeElement===input),true,
+     'Closing the review must leave focus on the first missing region');
+   }
    row.observed={width,mode,groups:4,q1Guard:true,restoredQuantity:'17판',packPrice:'8000',incompleteSaveBlocked:mode==='simple',saveReceipt:mode==='detailed',invalidResultBlocked:true};
   },{mode,width});
  }

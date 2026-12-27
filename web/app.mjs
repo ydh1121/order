@@ -692,7 +692,7 @@ function render(){reconcileQuoteInput();if(editorMode==='initial'&&S.lines.lengt
   else $('add-controls').after(node);
  }else $('add-controls').after(node);
  $('sku-confirm').hidden=!skuConfirmationPending;
- renderQ2();if(simpleMode)simpleUI.render();else{renderAddress();renderDelivery();}$('q1-step-actions').hidden=!S.lines.length||!!editorMode;if(orderErrorExposure)renderOrderPageFeedback();
+ renderQ2();if(simpleMode)simpleUI.render();else{renderAddress();renderDelivery();}$('q1-step-actions').hidden=!S.lines.length||!!editorMode||simpleMode&&!simpleUnknown();if(orderErrorExposure)renderOrderPageFeedback();
 }
 function renderSimpleQ1(){
  const editor=$('sku-editor'),actions=editor.querySelector('.sku-editor-actions');
@@ -779,6 +779,7 @@ function q2LineMarkup(line){
  ${unknown?'':`<div class="line-subtotal" hidden data-cost-visible="false"><span>현재 월 구매비용</span><output data-line-subtotal="${id}"></output></div>`}</fieldset>`;
 }
 function renderQ2(){
+ $('q2-purpose').classList.toggle('ui-feedback-sr',simpleMode&&S.lines.length>0&&!simpleUnknown());
  $('q2-purpose').textContent=simpleUnknown()?'예상 월 구매량을 입력해 주세요. 예산은 선택사항이에요.':simpleMode?'월 구매량을 입력해 주세요. 단가는 아는 경우에만 입력하세요.':'품목별 월 구매량과 포장당 단가를 입력해 주세요.';
  q2UnitMenu.close();
  const list=$('q2-lines'),existing=new Map([...list.children].map(node=>[node.dataset.lineId,node]));
@@ -984,7 +985,21 @@ $('guest-detailed').onclick=()=>{
  show('form');
 };
 $('form-back').onclick=()=>show('home');$('result-edit').onclick=()=>{if(issuedId()){const url=new URL(location.href);url.searchParams.delete('quote');history.replaceState(history.state,'',url);}show('form');};
-document.querySelectorAll('.accordion-trigger[data-open]').forEach(b=>b.addEventListener('click',()=>changeOpen(S.open===b.dataset.open?'':b.dataset.open)));
+// The simple form uses the adjacent section headings for back and next.
+// Keep the action IDs and their validation owners on the single visible controls.
+if(simpleMode){
+ for(const [action,stage] of [['q2-back','q1'],['q2-next','q3'],['q4-next','q4']]){
+  $(action).remove();
+  $('section-'+stage).querySelector(':scope > .accordion-trigger').id=action;
+ }
+}
+document.querySelectorAll('.accordion-trigger[data-open]').forEach(b=>b.addEventListener('click',()=>{
+ const target=b.dataset.open;
+ if(simpleMode&&S.open==='q2'&&target==='q1')return backToSpec();
+ if(simpleMode&&S.open==='q2'&&target==='q3'&&S.lines.length)return finishQty();
+ if(simpleMode&&S.open==='q4'&&target==='q4')return simpleUI.finishOrder();
+ changeOpen(S.open===target?'':target);
+}));
 $('picks-housing').onclick=$('picks-size').onclick=$('picks-pack').onclick=e=>{
  const b=e.target.closest('[data-pick]');if(!b)return;
  const field=b.dataset.pick,value=b.dataset.value;
@@ -1037,10 +1052,15 @@ $('q2-lines').addEventListener('input',event=>{
 $('q1-next').onclick=()=>{if(!guardPendingEdits('q1-next'))return;const bad=(simpleMode?simpleVerdict():CODE1_ORDER_VALIDATION.validateOrderDraft(S,{scope:'full'})).fieldErrors.find(x=>x.stage==='q1');if(bad){errorAt('q1',bad.message);return;}err('err-q1','');if(changeOpen('q2'))navigateRegularStage('q2');};
 let regularStageEpoch=0;
 function cancelRegularStageNavigation(){regularStageEpoch++;}
+// A user who already focused a field during expansion owns that focus.
+$('page-form').addEventListener('focusin',cancelRegularStageNavigation);
 window.addEventListener('wheel',cancelRegularStageNavigation,{passive:true});window.addEventListener('touchstart',cancelRegularStageNavigation,{passive:true});window.addEventListener('pointerdown',cancelRegularStageNavigation,{passive:true});
 function navigateRegularStage(q){const seq=++regularStageEpoch;requestAnimationFrame(()=>{const animations=[...document.querySelectorAll('#page-form .t-acc-panel')].flatMap(e=>e.getAnimations());Promise.allSettled(animations.map(a=>a.finished)).then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))).then(()=>{if(seq!==regularStageEpoch||$('q4-regular-dialog').open)return;const target=q?document.querySelector(`#section-${q}>.accordion-trigger`):$('to-result');if(!target)return;target.scrollIntoView({block:'nearest',behavior:'instant'});target.focus({preventScroll:true});});});}
-$('q2-back').onclick=()=>{if(guardPendingEdits('q2-back'))moveToInputStage('q1');};
-$('q2-next').onclick=finishQty;
+function backToSpec(){if(guardPendingEdits('q2-back'))moveToInputStage('q1');}
+if(!simpleMode){
+ $('q2-back').onclick=backToSpec;
+ $('q2-next').onclick=finishQty;
+}
 function bindSavedRowActions(root){
  let gesture=null,opened=null,suppressClick=null;
  function setOpen(row,open){
@@ -1395,7 +1415,7 @@ document.body.append(q4OnceConfirmDialog);
 
 
 $('q3-next').onclick=finishAddress;
-$('q4-next').onclick=()=>finishMode();
+if(!simpleMode)$('q4-next').onclick=finishMode;
 
 $('page-form').addEventListener('click',e=>{if(e.target.id==='review-incomplete'){requestValidationFeedback('review');return;}const b=e.target.closest('[data-issue-id]');if(!b||!b.closest('#order-incomplete-list'))return;const issue=orderPageIssues.find(x=>x.issueId===b.dataset.issueId);navigateOrderIssue(issue)});
 // TTL0 is usable only inside this current action; no global or durable PASS is created.

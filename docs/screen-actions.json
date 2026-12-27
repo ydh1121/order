@@ -328,13 +328,14 @@
         {
           "id": "input-review-open",
           "type": "review-current-form",
+          "placement": "Quote tools after the main save/result row and reset. Guest mode retains direct access to review, home and mode switch.",
           "route": "/#/form",
           "requires": "Read active quote mode after Q1 and editor guards. Reuse existing stage navigation, checkpoint and result validation. Optional step=q2 or step=review is consumed on the form.",
           "controls": {
             "input-review-back": "Return to current form",
             "input-review-save": "Simple quotes require all four steps for manual save. Focus the first incomplete step before retrying. Detailed quotes retain the existing checkpoint behavior.",
             "input-review-result": "Existing to-result validation and proof gate",
-            "q2-back": "Return to Q1 using the current input guard",
+            "q2-back": "Return to Q1 using the current input guard. Simple uses the existing Q1 heading, detailed retains the back button.",
             "q1/q2/q3/q4 수정": "Return to the matching live form accordion without a write"
           }
         }
@@ -559,6 +560,7 @@
         {
           "id": "q2-next",
           "type": "current-raw-quantity-validation",
+          "navigation": "The Q3 heading validates Q2 when advancing from a simple quantity entry. Other headings retain the active edit guards.",
           "owner": "app renderQ2 and numeric-input",
           "scope": "UNCONFIRMED",
           "unknown": "Separate unknownMonthly quantity/unit/budget; no assumed package conversion or cost"
@@ -596,6 +598,7 @@
         {
           "id": "q4-next",
           "type": "current-inline-date-and-order-gate",
+          "navigation": "The expanded Q4 heading verifies date, pending save and method before closing. Clear remains available for selected and unfinished dates.",
           "owner": "simple-quote-ui / simple-quote-contract"
         },
         {
