@@ -97,7 +97,10 @@ try{
  page=await context.newPage();page.setDefaultTimeout(10000);page.on('pageerror',error=>pageErrors.push(String(error)));
  await page.goto(base);await storageSettled();await page.locator('#start').waitFor();
  await check('P01_F00_Q1_Q2_REAL_DOM',async()=>{
-  await page.locator('#start').click();await formReady();assert.equal(await page.locator('#page-home').evaluate(el=>el.inert&&el.getAttribute('aria-hidden')==='true'),true);
+  await page.locator('#start').click();
+  await page.locator('#guest-access[open]').waitFor();
+  assert.equal(await page.locator('#guest-access input,#guest-access form,#page-form.active').count(),0);
+  await page.locator('#guest-detailed').click();await formReady();assert.equal(await page.locator('#page-home').evaluate(el=>el.inert&&el.getAttribute('aria-hidden')==='true'),true);
   for(const [field,value]of [['housing','4'],['size','특란'],['pack','30']])await page.locator(`[data-pick="${field}"][data-value="${value}"]`).click();
   await page.locator('[data-line-qty]').fill('120');await page.locator('[data-line-price]').fill('8000');
   assert.equal((await persisted()).lines[0].qty,'120');assert.equal((await persisted()).lines[0].price,'8000');

@@ -1,0 +1,194 @@
+/* Shared quote controls. Selection, validation and saving stay with the form. */
+:is(#page-form, #sku-dialog, #q4-regular-dialog) {
+  --ui-choice-bg: #f1f3f6;
+  --ui-choice-hover-bg: #e7ecf3;
+  --ui-choice-selected-bg: var(--blue);
+  --ui-choice-selected-color: #fff;
+}
+:is(#page-form, #sku-dialog, #q4-regular-dialog) .ui-choice { border: 0 }
+:is(#page-form, #sku-dialog, #q4-regular-dialog) .ui-choice[aria-invalid=true] {
+  background: #fff0f2;
+  color: #b42332;
+}
+#page-form > .stack {
+  --ui-field-section-gap: 24px;
+  --ui-field-nested-gap: 16px;
+  --ui-field-control-gap: 8px;
+  --ui-action-gap: 8px;
+  --ui-action-inset: var(--ui-field-nested-gap);
+  gap: var(--ui-field-nested-gap);
+}
+#page-form .stage-footer { margin-top: var(--ui-field-nested-gap) }
+#page-form :is(#err-q2, #err-q3):not([hidden]) { margin-top: 8px }
+#page-form > .stack > .t-acc {
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgb(23 33 47 / 7%), 0 1px 3px rgb(23 33 47 / 4%);
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+}
+#page-form > .stack > .t-acc[data-open=true] {
+  box-shadow: 0 4px 18px rgb(23 33 47 / 9%), 0 1px 4px rgb(23 33 47 / 4%);
+}
+#page-form > .stack > .t-acc > .accordion-trigger { padding: 12px 16px; gap: var(--ui-action-gap) }
+#page-form > .stack > .t-acc > .accordion-trigger .qcopy strong { color: var(--text-primary) }
+#page-form > .stack > .t-acc[data-open=true] > .accordion-trigger > .t-acc-chevron { color: var(--blue) }
+#page-form > .stack > .t-acc:is([data-open=true], [data-complete=true],
+    [data-error=false]:has(> .accordion-trigger > [data-state=draft-valid])) {
+  outline-color: var(--blue);
+}
+#page-form > .stack > .t-acc[data-error=false] > .accordion-trigger > .stage-check[data-state=draft-valid] {
+  background: var(--stage-done-icon);
+}
+#page-form > .stack > .t-acc:is([data-order-error-stage=true], :has(.picks[aria-invalid=true])) {
+  outline-color: var(--ui-danger);
+}
+#page-form .stage-submit:not(:disabled) { border: 0; background: var(--blue); color: #fff }
+@media (hover: hover) {
+  #page-form .stage-submit:not(:disabled):hover { background: #284fbd }
+}
+#page-form .stage-submit:not(:disabled):active { background: #284fbd }
+
+/* Egg specification, including editing a saved line in the SKU dialog. */
+#section-q1 #sku-editor { background: transparent }
+#section-q1 #sku-editor > .subheading { margin-block: var(--ui-field-section-gap) var(--ui-field-control-gap) }
+#section-q1 #sku-editor > .subheading:first-of-type { margin-top: var(--ui-field-control-gap) }
+#section-q1 #sku-editor .picks { gap: var(--ui-action-gap); margin-bottom: 0 }
+#section-q1 #sku-editor .picks.pack { margin-bottom: 4px }
+/* Five egg sizes keep 44px touch targets even at 320px. */
+@media (max-width: 374px) {
+  #section-q1 #sku-editor .picks { gap: 4px }
+}
+#section-q1 .sku-entry-copy { gap: var(--ui-action-gap) }
+#section-q1 .sku-entry .saved-quantity-tags { gap: 4px }
+.sku-editor .pick .q1-egg { fill: #bfc7d1; stroke: none }
+.sku-editor .pick[aria-pressed=true] .q1-egg { fill: #fff }
+.sku-editor .pick[aria-invalid=true] .q1-egg { fill: #fff; stroke: #b42332; stroke-width: 1px }
+#section-q1 #simple-spec-unknown { margin-block: 12px 0 }
+[data-quote-mode=simple] #section-q1 .sku-manager { margin-bottom: 0 }
+#section-q1 #added-lines > .sku-entry { min-height: 68px; padding-block: 12px }
+#page-form :is(#add-line, #add-site):not([hidden]) {
+  width: 100%;
+  min-height: 60px;
+  border: 1px dashed #cbd3de;
+  border-radius: 10px;
+  color: var(--text-secondary);
+  font-size: var(--type-body);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  #page-form :is(#add-line, #add-site):hover { background: var(--surface-soft, #f5f7fa) }
+}
+
+/* The quantity owner already measures long values and sets data-number-stack. */
+#q2-lines { gap: 16px }
+#q2-lines > .line-panel { padding: 0 0 16px; border-color: var(--line); background: transparent }
+#q2-lines > .line-panel:last-child { padding-bottom: 0 }
+#q2-lines > .line-panel > legend { margin-bottom: var(--ui-field-nested-gap) }
+#q2-lines .line-subtotal { padding-top: 12px }
+#q2-lines .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+#q2-lines[data-number-stack=true] .pair { grid-template-columns: minmax(0, 1fr) }
+@media (max-width: 374px) {
+  #q2-lines .pair { grid-template-columns: minmax(0, 1fr) }
+}
+#q2-lines .ui-egg-number { width: 100% }
+#q2-lines .ui-egg-number > input {
+  flex: 1 1 0%;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-align: left;
+}
+#q2-lines .q2-demand-note:empty { display: none }
+#q2-aggregate { gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line) }
+#section-q2 :is(.line-subtotal, #q2-aggregate) > output:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  line-height: var(--reel-cell, 1.2em);
+}
+#q2-purpose { margin-bottom: var(--ui-field-nested-gap); font-size: var(--type-small); word-break: keep-all }
+#section-q2 .stage-footer {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+}
+#section-q2 .stage-footer > .err { grid-column: 1 / -1 }
+#section-q2 #q2-back {
+  width: 100%;
+  padding-inline: 4px;
+  border-radius: var(--ui-continue-radius);
+  background: var(--ui-choice-bg);
+}
+@media (hover: hover) {
+  #section-q2 #q2-back:hover { background: var(--ui-choice-hover-bg) }
+}
+
+/* Site inputs and order lines retain their native focus and error handling. */
+#section-q3 .add-row { padding-block: var(--ui-field-nested-gap) }
+#section-q3 .add-row[hidden] + .stage-footer { padding-block-start: var(--ui-field-nested-gap) }
+#q3-sites .q4-check-row { gap: var(--ui-action-gap) }
+#section-q3 #simple-site-count { width: 7ch; min-width: 7ch; --ui-egg-min-ch: 7 }
+#site-editor-dialog #site-editor [data-q3-field] > .ui-field-title {
+  position: static;
+  transform: none;
+  transition: none;
+  pointer-events: auto;
+  color: var(--text-primary);
+}
+#site-editor-dialog #site-editor [data-q3-field][data-error=true] > .ui-field-title { color: var(--ui-danger) }
+#site-editor-dialog #site-editor [data-q3-field=email] input::placeholder { opacity: 1 }
+#site-editor .ui-phone-shell { justify-content: flex-start; padding-inline: 12px; cursor: text }
+#site-editor .ui-phone-shell > .ui-phone-part {
+  flex: 0 1 4ch;
+  width: 4ch;
+  text-align: left;
+  padding-inline: 0;
+}
+#site-editor .ui-phone-shell[data-phone-kind=mobile] > .ui-phone-part:first-child { flex-basis: 3ch }
+@media (max-width: 600px), (pointer: coarse) {
+  #section-q3 .qa-combo-editable input,
+  :is(#section-q4, #q4-regular-dialog) .qa-date-segments input[data-order-date-part] {
+    font-size: max(16px, 1rem);
+  }
+}
+#section-q4 #simple-order-kinds { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+@media (max-width: 359px) {
+  #simple-order-kinds .ui-choice { padding-inline: 2px; font-size: var(--type-meta) }
+}
+#section-q4 #allocations-delivery:has(> .q4-body-item) { --q4-item-inset: 16px; gap: 8px }
+#section-q3 .q3-site-accordion,
+#section-q4 #allocations-delivery > .q4-body-item {
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-soft, #f5f7fa);
+}
+#section-q4 .q4-body-item .q4-body-toggle { padding-inline: var(--q4-item-inset); border-radius: 10px }
+#section-q4 .q4-body-panel-inner { margin-inline: var(--q4-item-inset) }
+#section-q4 .q4-body-panel-inner .q4-body-site .allocation-summary { padding-inline: 0 }
+#section-q4 .q4-body-assignment-action { margin-block: 0 12px }
+
+/* The review action remains in tab order immediately above the save row. */
+#page-form > .form-primary-actions {
+  grid-template-columns: clamp(68px, 21vw, 96px) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+#page-form > .form-primary-actions button {
+  padding-inline: 4px;
+  font-size: clamp(13px, 4vw, 16px);
+}
+#page-form #save-checkpoint {
+  border: 0;
+  background: var(--ui-choice-bg);
+  color: var(--ink);
+}
+#page-form #save-checkpoint:disabled { background: #f5f6f8; color: #77818e; opacity: 1 }
+@media (hover: hover) {
+  #page-form #save-checkpoint:not(:disabled):hover {
+    background: var(--ui-choice-hover-bg);
+  }
+}

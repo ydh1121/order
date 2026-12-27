@@ -24,7 +24,17 @@ const raw=(p,key=SIMPLE_KEY)=>p.evaluate(key=>localStorage.getItem(key),key);
 const writes=(p,key=SIMPLE_KEY)=>p.evaluate(key=>window.__simple0581Writes.filter(row=>row.key===key).length,key);
 const inspect=p=>p.evaluate(()=>window.OrderSimpleQuoteReview.inspect());
 async function stage(p,key){const trigger=p.locator(`.accordion-trigger[data-open="${key}"]`);if(await trigger.getAttribute('aria-expanded')!=='true')await trigger.click();await p.waitForFunction(key=>document.querySelector(`#section-${key}`)?.dataset.open==='true'&&!document.querySelector(`#body-${key}>div`)?.inert,key);}
-async function start(p){await p.locator('#start').click();await p.locator('#page-form.active').waitFor();}
+async function start(p,mode='simple'){
+ const simple=mode==='simple',entry=new URL(p.url());
+ assert.equal(entry.searchParams.get('mode'),simple?'simple':null);
+ await p.locator('[data-mf-intro="4"]').click();
+ await p.locator(simple?'.intro-modes .simple':'.intro-modes .detail').click();
+ if(!simple)await p.locator('#guest-access[open] #guest-detailed').click();
+ await p.locator('#page-form.active').waitFor();
+ assert.equal(new URL(p.url()).search,entry.search);
+ assert.equal(new URL(p.url()).hash,'#/form');
+ assert.equal(await p.locator('html').getAttribute('data-quote-mode')==='simple',simple);
+}
 async function known(p,{quantity='17',price='8000'}={}){
  await start(p);
  for(const [field,value]of [['housing','4'],['size','특란'],['pack','30']])await p.locator(`[data-pick="${field}"][data-value="${value}"]`).click();
@@ -186,7 +196,7 @@ try{
   assert.equal(await writes(p),n+1);assert.equal((await simple(p)).flexBasis,'MONTH');
  },{width:320});
  await check('S83_01_DETAILED_DEFAULT_MULTI_SKU_CURRENT_WRITE_SCHEMA10',async({p})=>{
-  assert.notEqual(await p.locator('html').getAttribute('data-quote-mode'),'simple');await start(p);
+  assert.notEqual(await p.locator('html').getAttribute('data-quote-mode'),'simple');await start(p,'detailed');
   for(const [field,value]of [['housing','4'],['size','특란'],['pack','30']])await p.locator(`[data-pick="${field}"][data-value="${value}"]`).click();
   await p.locator('[data-line-qty]').fill('17');await p.locator('[data-line-price]').fill('8000');await ready(p);
   assert.equal((await envelope(p,DETAIL_KEY)).schemaVersion,10);assert.equal((await envelope(p,DETAIL_KEY)).data.lines[0].qty,'17');assert.equal(await raw(p),null);

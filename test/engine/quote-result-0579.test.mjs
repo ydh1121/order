@@ -140,3 +140,41 @@ test('stored business result uses only a complete in-scope customer projection a
   assert.equal(projectIssuedQuoteResult(inconsistent,now).state,'offer');
   assert.equal(projectIssuedQuoteResult(inconsistent,now).current,undefined);
 });
+
+test('locked result clears prior prices and routes actions using only the supplied account context',async t=>{
+  const {mountQuoteResult}=await import('../../web/quote-result-screen.mjs');
+  const {projectProductResult}=await import('../../web/quote-result.mjs');
+  const denied=projectProductResult({status:'UNAVAILABLE',response:{reasonCodes:['APPROVED_SOURCE_NOT_CONNECTED']}});
+  assert.deepEqual(denied,{state:'unverified'});
+  const prior=globalThis.cancelAnimationFrame;
+  globalThis.cancelAnimationFrame=()=>{};
+  t.after(()=>{if(prior)globalThis.cancelAnimationFrame=prior;else delete globalThis.cancelAnimationFrame;});
+  const nodes=[],calls=[];
+  const doc={defaultView:{},createElement(){
+    const el={ownerDocument:doc,dataset:{},attrs:{},style:{setProperty(){}},classList:{add(){},remove(){}},
+      setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},toggleAttribute(){},
+      append(child){child.parentNode=this;},replaceChildren(child){if(child)this.append(child);}};
+    nodes.push(el);return el;
+  }};
+  const byClass=name=>nodes.find(el=>el.className==='oq-'+name);
+  const account={authenticated:'true'};
+  const view=mountQuoteResult(doc.createElement(),{brand:false,brandAccount:account,reducedMotion:()=>true,onAction:id=>calls.push(id)});
+  view.show({state:'saving',current:'50000',proposed:'48000',difference:'2000',productLabel:'PRIVATE'});
+  assert.equal(byClass('number').textContent,'2,000');
+  view.show({...denied,authenticated:true,proposed:'88888',current:'99999'});
+  assert.equal(byClass('plot').attrs['aria-hidden'],'true');
+  assert.equal(byClass('title').textContent,'납품가 비교 결과');
+  assert.equal(byClass('primary').textContent,'사업장 회원가입');
+  assert.equal(byClass('primary').parentNode,byClass('lock'));
+  assert.equal(byClass('secondary').textContent,'상담 예약');
+  assert.doesNotMatch(JSON.stringify(nodes.map(el=>[el.textContent,el.attrs])),/PRIVATE|50,000|48,000|2,000|88,888|99,999|절감|최저가/);
+  byClass('primary').onclick();byClass('secondary').onclick();
+  assert.deepEqual(calls,['verify','consult']);
+  account.authenticated=true;view.gate();
+  assert.equal(byClass('primary').textContent,'사업장 인증하기');
+  view.show({state:'equal',current:'50000',proposed:'50000'});
+  assert.equal(byClass('lock').hidden,true);
+  assert.equal(byClass('primary').parentNode,byClass('actions'));
+  assert.equal(byClass('primary').dataset.action,'recompare');
+  assert.equal(byClass('plot').attrs['aria-hidden'],'false');
+});

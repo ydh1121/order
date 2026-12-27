@@ -34,7 +34,8 @@ test('S05 local LAB reuses a fixed Git product graph and isolates every controll
  const now=Date.parse(manifest.collectedAt)+3600000;
  const html=await readFile(resolve(root,'web/index.html'),'utf8'),stylePaths=[...html.matchAll(/<link rel="stylesheet" href="(\/[a-zA-Z0-9_.-]+\.css)">/g)].map(m=>'web'+m[1]);
  const imagePaths=[...html.matchAll(/<img\b[^>]*\bsrc="(\/assets\/[a-zA-Z0-9_.-]+\.(?:svg|webp))"/g)].map(m=>'web'+m[1]);
- const paths=[...modules.keys(),'web/index.html',...stylePaths,...imagePaths,'scripts/build-qa-lab.mjs','scripts/engine/build-browser-reference.mjs','scripts/engine/update-iana.mjs','src/engine/reference/iana.mjs','package.json','package-lock.json','src/engine/reference/iana-manifest.json','src/engine/reference/'+manifest.rawFile];
+ const fontPath='web/assets/pretendard-variable-9599f12fd42f.woff2';
+ const paths=[...modules.keys(),'web/index.html',...stylePaths,...imagePaths,fontPath,'scripts/build-qa-lab.mjs','scripts/engine/build-browser-reference.mjs','scripts/engine/update-iana.mjs','src/engine/reference/iana.mjs','package.json','package-lock.json','src/engine/reference/iana-manifest.json','src/engine/reference/'+manifest.rawFile];
  for(const path of paths){await mkdir(dirname(resolve(directory,path)),{recursive:true});await writeFile(resolve(directory,path),await readFile(resolve(root,path)));}
  const git=args=>execFileSync('git',args,{cwd:directory,encoding:'utf8',stdio:['ignore','pipe','ignore']});
  git(['init']);git(['add','.']);git(['-c','user.name=QA fixture','-c','user.email=qa@example.invalid','commit','-m','Isolated source fixture']);
@@ -46,7 +47,13 @@ test('S05 local LAB reuses a fixed Git product graph and isolates every controll
   assert.equal(result.identity.sourceState,'EXACT_GIT_COMMIT');assert.deepEqual(result.identity.dirtySourceFiles,[]);
   assert.match(result.html,/connect-src 'none'/);assert.doesNotMatch(result.html,/<script[^>]+src=|<link[^>]+href=/i);
   assert.match(result.html,/id="qa-lab-commit"/);assert.match(result.html,/id="qa-lab-mode"/);assert.match(result.html,/ISOLATED_MEMORY_ONLY/);
-  const css=await readFile(resolve(directory,'web/styles.css'),'utf8');assert.ok(result.html.includes(css));
+  const css=await readFile(resolve(directory,'web/styles.css'),'utf8'),font=await readFile(resolve(directory,fontPath));
+  assert.equal(sha(font),'9599f12fd42fc0bce1cd50b47a0c022e108d7aa64dd0d1bb0ed44f3282d900b4');
+  assert.ok(result.identity.sourceFiles.some(file=>file.path===fontPath&&file.sha256===sha(font)&&file.bytes===font.length));
+  assert.match(css,/SIL OPEN FONT LICENSE Version 1\.1/);
+  assert.ok(result.html.includes(css.replace(fontPath.slice(3),'data:font/woff2;base64,'+font.toString('base64'))));
+  assert.equal(result.html.match(/url\s*\(/ig)?.length,1);
+  assert.match(result.html,/font-src data:;/);
   for(const file of result.identity.sourceFiles)assert.equal(file.sha256,sha(await readFile(resolve(directory,file.path))));
   for(const path of imagePaths.filter(name=>name.endsWith('.webp'))){
     const image=await readFile(resolve(directory,path));
@@ -58,6 +65,27 @@ test('S05 local LAB reuses a fixed Git product graph and isolates every controll
   }
   for(const source of Object.values(imports))parse(decode(source),{ecmaVersion:2024,sourceType:'module'});
   for(const match of result.html.matchAll(/<script>([\s\S]*?)<\/script>/g))parse(match[1],{ecmaVersion:2024,sourceType:'script'});
+ });
+
+ await t.test('only the pinned local face can be embedded, even in a dirty LAB',async()=>{
+  const path=resolve(directory,fontPath),cssPath=resolve(directory,'web/styles.css');
+  const font=await readFile(path),css=await readFile(cssPath,'utf8');
+  const build=()=>buildQaLab({root:directory,now,write:false,allowDirty:true});
+  try{
+   await writeFile(path,font.subarray(1));
+   await assert.rejects(build,/QA_FONT_HASH_MISMATCH/);
+   await writeFile(path,font);
+   for(const extra of ['@import "other.css";','a{background:URL ("/other.webp")}','a{background:url("data:image/png;base64,AA==")}',css.split('\n')[0]]){
+    await writeFile(cssPath,css+'\n'+extra);
+    await assert.rejects(build,/QA_EXTERNAL_CSS_ASSET_REQUIRES_EXPLICIT_BUNDLING/);
+   }
+   await writeFile(cssPath,css.replace(/^@font-face[^\n]*\n/,''));
+   const legacy=await build();
+   assert.ok(!legacy.identity.sourceFiles.some(file=>file.path===fontPath));
+   assert.doesNotMatch(legacy.html,/data:font\/woff2/);
+  }finally{
+   await writeFile(path,font);await writeFile(cssPath,css);
+  }
  });
 
  await t.test('LAB runtime uses the actual storage adapter with memory only, one-shot failure and revision conflict',async()=>{
@@ -138,6 +166,7 @@ test('S05 local LAB reuses a fixed Git product graph and isolates every controll
   assert.equal(compared.identity.baseline.sourceState,'EXACT_GIT_COMMIT');
   assert.equal(compared.identity.storage,'TWO_ISOLATED_MEMORY_STORES');
   assert.equal(compared.identity.network,'NO_EXTERNAL_NETWORK');
+  assert.match(compared.html,/img-src data:; font-src data:; connect-src 'none';/);
   assert.match(compared.html,/id="frame-before"/);assert.match(compared.html,/id="frame-after"/);
   assert.match(compared.html,/order-qa-envelope:/);assert.match(compared.html,/connect-src 'none'/);
   for(const match of compared.html.matchAll(/<script>([\s\S]*?)<\/script>/g))parse(match[1],{ecmaVersion:2024,sourceType:'script'});

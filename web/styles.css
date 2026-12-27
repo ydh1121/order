@@ -1,4 +1,5 @@
-
+@font-face{font-family:Pretendard;src:url("/assets/pretendard-variable-9599f12fd42f.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}
+:root{--font:Pretendard,-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans KR',sans-serif}
 
 :root{--ui-input-focus:var(--blue);--ui-phone-hyphen-size:1.125rem;--ui-badge-digit-one:var(--type-meta);--ui-badge-digit-two:var(--type-xs);--ui-badge-digit-many:var(--type-micro);--ui-badge-size:1.375rem;--ui-badge-bg:color-mix(in srgb,var(--ui-danger) 7%,white);--ui-copy-edge:.375rem;--ui-copy-center:.75rem;--ui-copy-icon:.875rem;--ui-completion-size:1.25rem;--text-primary:var(--ink);--text-secondary:#56677b;--type-weight-information:var(--type-weight-body);--type-weight-text-action:400;--info-line-height:1.5;--info-line-gap:.22rem;--ui-title-color:var(--text-primary);--ui-help-color:var(--text-primary);--type-weight-page:770;--type-weight-title:735;--type-weight-field:740;--type-weight-body:400;--type-weight-action:740;--ui-gap-dependent:.375rem;--ui-action-inset:1.0625rem;--ui-action-nested-inset:.875rem;--ui-action-gap:.375rem;--ui-continue-height:2.5rem;--ui-continue-radius:.5625rem;--ui-continue-bg:#eef2ff;--ui-number-optic-x:0rem;--ui-number-optic-y:0rem;--ink:#20272a;--muted:#68757d;--line:#e3e8eb;--gray:#f5f7f8;--blue:#315dde;--pale:#eef3ff;--max:420px;--type-micro:0.625rem;--type-xs:0.6875rem;--type-meta:0.75rem;--type-meta-tall:0.78125rem;--type-small:0.8125rem;--type-body:0.875rem;--type-label:0.9375rem;--type-control:1rem;--type-strong:1.0625rem;--type-subhead:1.125rem;--type-brand:1.1875rem;--type-number:1.25rem;--type-heading:1.3125rem;--type-arrow:1.375rem;--type-display-sm:1.4375rem;--type-display:1.5rem;--type-home-title:1.625rem;--type-hero-small:1.8125rem;--type-hero:1.875rem;--type-fluid-hero:clamp(1.8125rem,5vw,2.375rem);--type-fluid-card:clamp(.9375rem,4vw,1.3125rem);--type-fluid-home:clamp(2.125rem,7vw,2.75rem);--type-fluid-money:clamp(1.8125rem,6vw,2.125rem);--type-fluid-percent:clamp(.875rem,3.7vw,1.25rem)}
 *{box-sizing:border-box}
@@ -35,6 +36,8 @@ small{font-size:var(--type-meta)}
 .arr{font-size:var(--type-brand)}
 .nav{height:39px;display:flex;align-items:center}
 .back{height:39px;width:43px;background:transparent;border:0;padding:0;text-align:left;color:var(--ink);font-size:var(--type-home-title)}
+#page-form #form-title{font:700 25px/35.5px var(--font);margin:2px 0 20px;color:#20272b;letter-spacing:-1.05px}
+#page-form :is(#err-q2,#err-q3):not([hidden]){margin:8px 0 0;line-height:1.5;word-break:keep-all}
 .form h1,.result h1{font-weight:var(--type-weight-page);letter-spacing:-.042em;line-height:1.4;font-size:var(--type-heading);margin:10px 0 19px}
 .stack{display:grid;gap:9px}
 .accordion{padding:0}
@@ -1826,8 +1829,8 @@ button,input,select,textarea{font-family:inherit}
 .header:has(.order-menu:not([hidden])){display:flex;align-items:center;justify-content:flex-start}
 .order-menu{position:relative;z-index:25}.order-menu[hidden],#order-mode-menu[hidden]{display:none}
 .order-menu-trigger{width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:#344054;font:inherit}
-#order-mode-menu{position:absolute;top:100%;left:0;min-width:10.5rem;max-width:calc(100vw - 6rem);padding:.6rem;display:grid;gap:3px;background:#fff;color:#202830;border-radius:16px;box-shadow:0 8px 32px #17243526;text-align:left;animation:order-menu-in .16s ease-out}
-#order-mode-menu strong{padding:.25rem .6rem}#order-mode-menu button{font:inherit;text-align:left;border:0;border-radius:10px;min-height:44px;background:transparent;color:inherit;padding:.55rem .7rem}
+#order-mode-menu{position:absolute;top:100%;left:0;min-width:10.5rem;max-width:calc(100vw - 6rem);padding:8px;display:grid;gap:4px;background:#fff;color:#202830;border-radius:16px;box-shadow:0 8px 32px #17243526;text-align:left;animation:order-menu-in .16s ease-out}
+#order-mode-menu strong{padding:4px 8px}#order-mode-menu button{font:inherit;text-align:left;border:0;border-radius:10px;min-height:44px;background:transparent;color:inherit;padding:8px 12px}
 #order-mode-menu [aria-checked=true]{background:#edf2ff;color:#2545a0}#order-mode-menu button:focus-visible,.order-menu-trigger:focus-visible{outline:2px solid #385ded}
 @keyframes order-menu-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#order-mode-menu{animation:none}}
@@ -1840,10 +1843,10 @@ button,input,select,textarea{font-family:inherit}
 #input-review-rows>li>div{display:flex;align-items:center;justify-content:space-between}
 #input-review-rows h3{font-size:1rem;margin:0}
 #input-review-rows button{min-width:44px;min-height:44px;margin-inline-start:auto;flex:none}
-#input-review-rows .review-status{margin-inline:8px;padding:3px 7px;border-radius:6px;background:#fff1e9;color:#983500;font-size:.8125rem;font-weight:600;white-space:nowrap}
+#input-review-rows .review-status{margin-inline:8px;padding:4px 8px;border-radius:6px;background:#fff1e9;color:#983500;font-size:.8125rem;font-weight:600;white-space:nowrap}
 #save-checkpoint:disabled:not([aria-busy=true]),#input-review-save:disabled{opacity:.45;cursor:not-allowed}
 #input-review-rows ul{list-style:none;margin:0;padding:0;font-size:.92rem;line-height:1.65;overflow-wrap:anywhere}
-#input-review-dialog .ui-transaction-group{display:flex;flex-wrap:wrap;gap:6px}
+#input-review-dialog .ui-transaction-group{display:flex;flex-wrap:wrap;gap:8px}
 #input-review-dialog .ui-transaction-action{flex:1 1 auto;min-height:44px;white-space:normal}
 #q2-purpose{margin:0 0 12px;color:var(--muted,#555);font-size:.92rem;line-height:1.55}
 #q2-back{min-height:44px}
@@ -1856,9 +1859,17 @@ body:has(#page-result.active) > .header{display:none}
 #page-result #result-edit{min-height:44px}
 #page-result #email-notice[hidden],#page-result .result-details[hidden]{display:none}
 .header>.brand[role=button]{cursor:pointer}.header>.brand[role=button]:focus-visible{outline:2px solid #315de6;outline-offset:4px}
-.header:has(>.order-product-brand){position:relative;width:min(calc(100% - 48px),var(--max));height:78px}
+body>#guest-access,body>#input-review-dialog{font-family:var(--font)}
+body>.header:has(>.order-product-brand),body>#app.main{font-family:var(--font);width:min(432px,calc(100% - 48px));margin-inline:auto}
+body>.header:has(>.order-product-brand){position:relative;height:78px;gap:12px}
+body>#app.main:has(#page-result.active){width:min(480px,100%)}
+@media(max-width:480px){
+ body:has(#page-home.active)>.header:has(>.order-product-brand){width:calc(100% - 52px)}
+ body>#app.main:has(#page-home.active){width:calc(100% - 2 * clamp(18px,6.4%,40px))}
+}
 .header:has(>.order-product-brand)>.order-menu{position:absolute;left:140px;top:17px;margin:0}
-.header:has(>.order-product-brand[data-authenticated=true])>.order-menu{left:80px}
+.header:has(>.order-product-brand[data-authenticated=true])>.order-menu{left:60px;top:13px}
+.header:has(.order-menu:not([hidden]))~#app #quote-mode-switch{display:none}
 
 /* The mobile Figma frame has no desktop scrollbar gutters. Keep native page
    scrolling while preventing reserved side gutters from moving the shared brand. */
@@ -1866,3 +1877,110 @@ body:has(#page-result.active) > .header{display:none}
  html:has(.order-product-brand){scrollbar-gutter:auto;scrollbar-width:none}
  html:has(.order-product-brand)::-webkit-scrollbar{display:none}
 }
+
+/*! Pretendard Variable · SIL Open Font License
+Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard),
+with Reserved Font Name 'Pretendard'.
+
+Copyright 2014-2021 Adobe (http://www.adobe.com/),
+with Reserved Font Name 'Source'.
+Source is a trademark of Adobe in the United States and/or other countries.
+
+Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter),
+with Reserved Font Name 'Inter'.
+
+Copyright 2021 The M+ FONTS Project Authors (https://github.com/coz-m/MPLUS_FONTS),
+with Reserved Font Name 'M PLUS 1'.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+*/

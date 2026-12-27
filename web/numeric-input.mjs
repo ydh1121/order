@@ -121,15 +121,19 @@ export function bindNumericInputs(root,{selector='[data-numeric-input]',options=
   for(const key of ['min','max','step'])if(config[key]===undefined){const attribute=input.getAttribute?.(key);if(attribute!==null&&attribute!==undefined&&attribute!=='')config[key]=attribute;}
   return config;
  }
+ function setFormattedValue(input,s,value){
+  const previous=String(input.value),mark=selection(input),formatted=formatNumericText(value,opts(input));
+  const endpoint=position=>position===previous.length?formatted.length:caretAt(formatted,digitCount(previous.slice(0,position)));
+  input.value=formatted;s.value=formatted;s.mark={start:endpoint(mark.start),end:endpoint(mark.end),direction:mark.direction};place(input,s.mark);
+  return previous;
+ }
  function step(input,s,direction,event,phase){
   if(input.ownerDocument?.activeElement!==input||s.composing||event.isComposing||event.keyCode===229||input.dataset?.numericStep==='off'||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
   syncExternal(input,s);const result=stepNumericText(input.value,direction,steppingOptions(input));
   // Even at a valid boundary an arrow/wheel belongs to the focused numeric
   // control; it must not scroll the modal or trigger a second delegated owner.
   if(!result.valid)return;event.preventDefault?.();stop(event);if(!result.changed)return;
-  const previous=String(input.value),mark=selection(input),formatted=formatNumericText(result.value,opts(input));
-  const endpoint=position=>position===previous.length?formatted.length:caretAt(formatted,digitCount(previous.slice(0,position)));
-  input.value=formatted;s.value=formatted;s.mark={start:endpoint(mark.start),end:endpoint(mark.end),direction:mark.direction};place(input,s.mark);
+  setFormattedValue(input,s,result.value);
   s.before=null;s.afterComposition=null;remember(s);reflect(input,s);
   emit(input,s,{...result,accepted:true,explicit:true,completed:true,phase});
  }
@@ -168,9 +172,7 @@ export function bindNumericInputs(root,{selector='[data-numeric-input]',options=
   if(!input?.matches?.(selector)||!['replace','append'].includes(historyMode))return {valid:false,accepted:false,changed:false,reason:'TARGET'};
   const s=state(input);s.input=input;if(s.composing)return {valid:false,accepted:false,changed:false,reason:'COMPOSING'};
   const parsed=parseNumericText(raw,opts(input));if(!parsed.valid)return {...parsed,accepted:false,changed:false};
-  const previous=String(input.value),previousState=s.value,mark=selection(input),formatted=formatNumericText(parsed.value,opts(input));
-  const endpoint=position=>position===previous.length?formatted.length:caretAt(formatted,digitCount(previous.slice(0,position)));
-  input.value=formatted;s.value=formatted;s.mark={start:endpoint(mark.start),end:endpoint(mark.end),direction:mark.direction};place(input,s.mark);
+  const previousState=s.value,previous=setFormattedValue(input,s,parsed.value),formatted=s.value;
   s.before=null;s.afterComposition=s.emitting&&s.afterComposition?{value:s.value}:null;s.transfer=null;
   if(previous!==formatted||previousState!==formatted){if(historyMode==='append')remember(s);else{s.history.splice(s.at+1);s.history[s.at]=historyEntry(s.value,s.mark,s.history[s.at].key);}}
   reflect(input,s);const info={...parsed,accepted:true,changed:previous!==formatted,explicit:false,completed:true,phase};
