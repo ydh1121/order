@@ -63,10 +63,12 @@ async function bounds(selector){return page.locator(selector).evaluate(brand=>{
   geometry:{viewport:{width:innerWidth,height:innerHeight},header:inspect(brand.parentElement),brand:inspect(brand),trigger:inspect(brand.querySelector('.obm-trigger')),svg:inspect(brand.querySelector('svg')),groups:[...brand.querySelectorAll('svg>g')].map(el=>({transform:el.getAttribute('transform'),...inspect(el)})),variables:Object.fromEntries([...brand.style].filter(key=>key.startsWith('--obm')).map(key=>[key,brand.style.getPropertyValue(key)]))}};
 });}
 function closeTo(value,expected,label){assert.ok(Math.abs(value-expected)<.65,`${label}: ${value} vs ${expected}`);}
-function geometry(actual,{width=375,authenticated=true}={}){
- closeTo(actual.left,authenticated?width-76:104,'visible mark x');closeTo(actual.top,authenticated?32:31.266745,'visible mark y');
+function geometry(actual,{width=375,authenticated=true,result=false}={}){
+ // The intro header has a 26px inset and the quote/result surface has 24px.
+ const inset=result?24:26;
+ closeTo(actual.left,authenticated?width-inset-51.874008:inset+80,'visible mark x');closeTo(actual.top,24.626,'visible mark y');
  closeTo(actual.width,51.874008,'visible mark width');closeTo(actual.height,20.747786,'visible mark height');
- closeTo(actual.word.left,24,'word x');closeTo(actual.word.top,29.0234375,'word y');closeTo(actual.word.width,72,'word width');
+ closeTo(actual.word.left,inset,'word x');closeTo(actual.word.top,23.015625,'word y');closeTo(actual.word.width,71,'word width');
  assert.equal(actual.auth,String(authenticated));assert.equal(actual.source,'canonical');
 }
 
@@ -137,7 +139,7 @@ try{
 
  await check('visible result consumes canonical original path menu without remounting price nodes',async()=>{
   await page.evaluate(()=>__brandTest.showResult());
-  geometry(await bounds('[data-order-result] .oq-brand'));
+  geometry(await bounds('[data-order-result] .oq-brand'),{result:true});
   assert.equal(await page.locator('[data-order-result] .brand-mark circle').count(),0);
   assert.equal(await page.locator('[data-order-result] .brand-mark g>path').count(),3);
   await page.evaluate(()=>{window.__retainedResultNumber=document.querySelector('.oq-number');__brandTest.showResult('equal');});
@@ -151,7 +153,7 @@ try{
 
  await check('result and normal consumer retain mobile geometry on resize',async()=>{
   await page.setViewportSize({width:390,height:844});geometry(await bounds('header.header .brand'),{width:390});
-  await page.evaluate(()=>__brandTest.showResult('offer'));geometry(await bounds('[data-order-result] .oq-brand'),{width:390});
+  await page.evaluate(()=>__brandTest.showResult('offer'));geometry(await bounds('[data-order-result] .oq-brand'),{width:390,result:true});
   await page.screenshot({path:join(evidence,'result-member-390.png')});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  });

@@ -44,3 +44,7 @@ Fixed source entry: https://drive.google.com/file/d/19162YmgCYeyIP4Wgt_fYwORtQPq
 - Schema9/v1 reads remain strict and perform no writes. Upgrade only through a successful explicit transaction; retain invalid legacy count and raw region text without silently declaring them confirmed.
 - Region options use the pinned official code reference with source/version/hash provenance. Catalog membership does not verify an address, delivery coverage or a business. Query/IME/partial root selection are not stored selections.
 - Q4 is inline. Calendar open/navigation/cancel write zero; a changed explicit day selection writes once. Typed partial date stays local; completed Enter/blur uses the shared date owner. Duplicate/stale/failure safeguards remain active.
+
+## Customer layout
+
+Reuse the approved Pretendard hierarchy and existing spacing tokens. For new or revised surfaces use 8px increments between sections and 4px inside controls. Preserve the approved header logo, type metrics, optical alignment, safe areas, touch targets and motion. Check small screens and desktop before adjusting controls or columns.

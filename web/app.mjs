@@ -778,7 +778,7 @@ function q2LineMarkup(line){
  ${unknown?'':`<div class="line-subtotal" hidden data-cost-visible="false"><span>현재 월 구매비용</span><output data-line-subtotal="${id}"></output></div>`}</fieldset>`;
 }
 function renderQ2(){
- $('q2-purpose').textContent=simpleUnknown()?'예상 월 구매량과 단위를 입력해 주세요. 월 예산은 선택사항입니다.':simpleMode?'선택한 계란의 월 구매량을 입력해 주세요. 현재 구매 단가를 아는 경우 함께 입력해 주세요.':'품목별 월 구매량과 포장당 구매 단가를 입력해 주세요. 사업장별 납품량은 다음 단계에서 입력합니다.';
+ $('q2-purpose').textContent=simpleUnknown()?'예상 월 구매량을 입력해 주세요. 예산은 선택사항이에요.':simpleMode?'월 구매량을 입력해 주세요. 단가는 아는 경우에만 입력하세요.':'품목별 월 구매량과 포장당 단가를 입력해 주세요.';
  q2UnitMenu.close();
  const list=$('q2-lines'),existing=new Map([...list.children].map(node=>[node.dataset.lineId,node]));
  const rows=S.lines.map(line=>{const previous=existing.get(String(line.id)),key=q2LineRenderKey(line);if(previous?.dataset.q2RenderKey===key)return previous;const template=document.createElement('template');template.innerHTML=q2LineMarkup(line);const node=template.content.firstElementChild;node.dataset.q2RenderKey=key;return node;});
@@ -970,7 +970,19 @@ async function upsertSku(confirmed=false){
 function finishQty(){if(!q2Numeric.inspect().valid)return;if(!S.lines.length)return errorAt('q1','계란을 먼저 선택해 주세요.');if(simpleMode?!inspectSimpleQuote(S).stages.q2.ready:buyerTotal()===null)return err('err-q2',simpleMode?'월 구매량을 확인해 주세요.':'계란별 월 구매량과 단가를 확인해 주세요.');err('err-q2','');if(changeOpen('q3'))navigateRegularStage('q3')}
 function finishAddress(){if(!guardPendingEdits('q3-next'))return;if(!S.locations.length)return err('err-q3','사업장을 먼저 추가해 주세요.');return withStoredEmailProofs('q3-next',proofs=>{const bad=S.locations.find(site=>OrderSiteContract.issues(site,{emailProof:proofs.get(site.id)}).length);if(bad){const issues=OrderSiteContract.issues(bad,{emailProof:proofs.get(bad.id)});if(issues.every(OrderSiteContract.isAwaiting)){refreshCompletionBadges();return false;}err('err-q3',issues[0].message);editSite(bad.id);q3PaintErrors(issues);return false;}err('err-q3','');if(changeOpen('q4'))navigateRegularStage('q4');return true;});}
 function finishMode(){if(!requestValidationFeedback('q4-finish'))return;err('err-q4','');if(changeOpen(''))navigateRegularStage(null)}
-$('start').onclick=()=>{if(!S.lines.length)S.open='q1';show('form')};$('form-back').onclick=()=>show('home');$('result-edit').onclick=()=>{if(issuedId()){const url=new URL(location.href);url.searchParams.delete('quote');history.replaceState(history.state,'',url);}show('form');};
+$('guest-detailed').onclick=()=>{
+ if(simpleMode){
+  const target=new URL(location.href);
+  target.searchParams.delete('mode');
+  target.searchParams.delete('quote');
+  target.hash='/form';
+  location.assign(target.href);
+  return;
+ }
+ if(!S.lines.length)S.open='q1';
+ show('form');
+};
+$('form-back').onclick=()=>show('home');$('result-edit').onclick=()=>{if(issuedId()){const url=new URL(location.href);url.searchParams.delete('quote');history.replaceState(history.state,'',url);}show('form');};
 document.querySelectorAll('.accordion-trigger[data-open]').forEach(b=>b.addEventListener('click',()=>changeOpen(S.open===b.dataset.open?'':b.dataset.open)));
 $('picks-housing').onclick=$('picks-size').onclick=$('picks-pack').onclick=e=>{
  const b=e.target.closest('[data-pick]');if(!b)return;

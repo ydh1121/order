@@ -3,6 +3,9 @@ export function mountOrderMenu({simple, switchMode}) {
   const header=globalThis.document?.querySelector?.('header.header');
   const brand=header?.querySelector('.brand');
   if(!brand)return;
+  // Publication controls availability. Only the existing account owner can
+  // establish a member session, never a URL, local draft or feature response.
+  const member=()=>brand.__orderAccountMenu?.inspect().authenticated===true;
   const container=document.createElement('div');
   container.className='order-menu';container.hidden=true;
   const trigger=document.createElement('button');
@@ -16,9 +19,18 @@ export function mountOrderMenu({simple, switchMode}) {
   const items=[['간편 견적',true],['상세 견적',false]].map(([label,targetSimple])=>{
     const item=document.createElement('button');item.type='button';item.textContent=label;
     item.setAttribute('role','menuitemradio');item.setAttribute('aria-checked',String(simple===targetSimple));
-    item.onclick=()=>{close(true);if(simple!==targetSimple)switchMode();};panel.append(item);return item;
+    item.onclick=()=>{
+      close(true);
+      if(!member()||container.hidden||simple===targetSimple)return;
+      try{switchMode();}
+      catch{
+        container.hidden=true;
+        document.getElementById('quote-mode-switch')?.focus();
+      }
+    };
+    panel.append(item);return item;
   });
-  function open(last=false){panel.hidden=false;trigger.setAttribute('aria-expanded','true');items[last?1:0].focus();}
+  function open(last=false){if(!member()||container.hidden)return;panel.hidden=false;trigger.setAttribute('aria-expanded','true');items[last?1:0].focus();}
   trigger.onclick=()=>panel.hidden?open():close(true);
   trigger.onkeydown=e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();open(e.key==='ArrowUp');}};
   panel.onkeydown=e=>{
@@ -34,16 +46,22 @@ export function mountOrderMenu({simple, switchMode}) {
   // Mount and the initial pageshow belong to one visit. A bfcache restore
   // also fires both pageshow and visibilitychange, in browser-specific order.
   let generation=0,checked=false;
-  function suspend(){checked=false;generation++;}
+  function suspend(){checked=false;generation++;close();container.hidden=true;}
   async function check(){
+    if(!member()){suspend();return;}
     if(document.hidden||checked)return;
     checked=true;
     const id=++generation;let enabled=false;
     try{const res=await fetch('/api/order/features',{credentials:'omit',redirect:'error',cache:'no-store'});
       enabled=res.ok && (await res.json()).orderMenu===true;
     }catch{/* Default remains closed. */}
-    if(id===generation){container.hidden=!enabled;if(!enabled)close();}
+    if(id===generation){container.hidden=!enabled||!member();if(container.hidden)close();}
   }
+  if(window.MutationObserver)new window.MutationObserver(records=>{
+    // A complete sign-out/sign-in can arrive in one observer callback.
+    if(records.some(record=>record.oldValue==='false'))suspend();
+    void check();
+  }).observe(brand,{attributes:true,attributeOldValue:true,attributeFilter:['data-authenticated']});
   window.addEventListener('pagehide',suspend);
   window.addEventListener('pageshow',check);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else void check();});

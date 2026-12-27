@@ -124,7 +124,13 @@ export async function buildQaLab({root=repositoryRoot,outputPath=resolve(root,'.
  if(!styleLinks.length)throw Error('QA_HTML_STYLESHEET_CONTRACT_CHANGED');
  const styles=new Map();
  for(const match of styleLinks){const path='web'+match[1];if(styles.has(path))throw Error('QA_DUPLICATE_STYLESHEET');styles.set(path,await readSource(root,path));}
- const css=[...styles.values()].join('\n');
+ // Older comparison sources have no font. Only the reviewed product face
+ // can introduce one URL, and only after its original bytes are verified.
+ const fontPath='web/assets/pretendard-variable-9599f12fd42f.woff2';
+ const fontUrl='url("'+fontPath.slice(3)+'")';
+ const linkedFont=styles.get('web/styles.css')?.includes('@font-face{font-family:Pretendard;src:'+fontUrl+' format("woff2");');
+ let css=[...styles.values()].join('\n');
+ if(/@import\b|url\s*\(/i.test(linkedFont?css.replace(fontUrl,''):css))throw Error('QA_EXTERNAL_CSS_ASSET_REQUIRES_EXPLICIT_BUNDLING');
  // Image-context embedding preserves the original SVG bytes without executing
  // its document script or weakening the offline LAB's image policy.
  const imageAssets=new Map();
@@ -137,8 +143,14 @@ export async function buildQaLab({root=repositoryRoot,outputPath=resolve(root,'.
  const sourceFiles=new Map([...modules].map(([path,file])=>[path,file.source]));
  for(const path of ['web/index.html',...styles.keys(),...buildSourcePaths,'src/engine/reference/iana-manifest.json','src/engine/reference/'+reference.manifest.rawFile])sourceFiles.set(path,await readSource(root,path));
  for(const [url,source]of imageAssets)sourceFiles.set('web'+url,source);
+ if(linkedFont){
+  const font=await readSource(root,fontPath,null);
+  if(hash(font)!=='9599f12fd42fc0bce1cd50b47a0c022e108d7aa64dd0d1bb0ed44f3282d900b4')throw Error('QA_FONT_HASH_MISMATCH');
+  sourceFiles.set(fontPath,font);
+  css=css.replace(fontUrl,'url("data:font/woff2;base64,'+font.toString('base64')+'")');
+ }
  const dirtySourceFiles=[];
- for(const [path,source]of sourceFiles){let committed=null;try{committed=execFileSync('git',['show',commitSha+':'+path],{cwd:root,encoding:Buffer.isBuffer(source)?null:'utf8',stdio:['ignore','pipe','ignore']});}catch{}if(Buffer.isBuffer(source)?!source.equals(committed??Buffer.alloc(0)):committed!==source)dirtySourceFiles.push(path);}
+ for(const [path,source]of sourceFiles){let committed=null;try{committed=execFileSync('git',['show',commitSha+':'+path],{cwd:root,encoding:Buffer.isBuffer(source)?null:'utf8',maxBuffer:Math.max(1024*1024,Buffer.byteLength(source)),stdio:['ignore','pipe','ignore']});}catch{}if(Buffer.isBuffer(source)?!source.equals(committed??Buffer.alloc(0)):committed!==source)dirtySourceFiles.push(path);}
  if(dirtySourceFiles.length&&!allowDirty)throw Error('QA_UNCOMMITTED_SOURCE:'+dirtySourceFiles.join(','));
  const identity={schemaVersion:1,builderImplementationSha256:hash(await readFile(fileURLToPath(import.meta.url))),scope:'LOCAL_QA_LAB_SYNTHETIC_OFFLINE',repository:'ydh1121/order',commitSha,sourceState:dirtySourceFiles.length?'DIRTY_WORKTREE':'EXACT_GIT_COMMIT',dirtySourceFiles,
   storage:'ISOLATED_MEMORY_ONLY',network:'NO_EXTERNAL_NETWORK_SYNTHETIC_OPT_IN',extraQaEntry:qaEntry,reference:{version:reference.manifest.version,sourceSha256:reference.manifest.sourceSha256},
@@ -157,7 +169,6 @@ export async function buildQaLab({root=repositoryRoot,outputPath=resolve(root,'.
  identity.transformedModules=transformed;identity.bundleGraphSha256=hash(JSON.stringify(imports));
  const styleTag=styleLinks[0][0],entryTag='<script type="module" src="/main.mjs"></script>';
  if(html.split(styleTag).length!==2||html.split(entryTag).length!==2||/<script\b/i.test(html.replace(entryTag,'')))throw Error('QA_HTML_ENTRY_CONTRACT_CHANGED');
- if(/@import\b|url\s*\(/i.test(css))throw Error('QA_EXTERNAL_CSS_ASSET_REQUIRES_EXPLICIT_BUNDLING');
  const banner=`<aside id="qa-lab-toolbar" aria-label="로컬 QA LAB"><strong>로컬 QA LAB</strong><code id="qa-lab-commit" data-source-state="${identity.sourceState}">${commitSha}</code><span>${identity.sourceState==='EXACT_GIT_COMMIT'?'고정 Git 소스':'미커밋 변경 포함 · 검토용'}</span><p>제품과 격리된 메모리 저장 · 실제 지속 저장/온라인 DNS/주소 제공자 검증 아님 · 실제 개인정보를 입력하지 마세요.</p><div><label>입력 모드 <select id="qa-lab-mode"><option value="detailed">기존 상세 입력</option><option value="simple">간편 입력 후보</option></select></label><button type="button" id="qa-lab-fixture">합성 200 / A50 / B제안 불러오기</button><button type="button" id="qa-lab-fail-next">다음 저장 1회 실패</button><button type="button" id="qa-lab-conflict">다른 작성자 충돌 만들기</button><button type="button" id="qa-lab-restart">LAB 다시 시작</button><label>DNS <select id="qa-lab-dns"><option value="offline">오프라인 UNKNOWN</option><option value="example-route">example.com 합성 경로</option></select></label><label>주소 <select id="qa-lab-address"><option value="offline">오프라인 · 검색 장애</option><option value="synthetic">합성 주소 후보</option><option value="empty">후보 없음</option><option value="unavailable">검색 장애</option></select></label></div><output id="qa-lab-status" aria-live="polite"></output></aside>`;
  const qaStyles='#qa-lab-toolbar{position:relative;z-index:2;padding:12px 16px;border-bottom:2px solid #333;background:#fff9db;color:#222;font:13px/1.5 system-ui;overflow-wrap:anywhere}#qa-lab-toolbar>strong,#qa-lab-toolbar>code,#qa-lab-toolbar>span{display:inline-block;margin-right:12px}#qa-lab-toolbar p{margin:6px 0}#qa-lab-toolbar>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#qa-lab-toolbar button,#qa-lab-toolbar select{min-height:44px;padding:8px;border:1px solid #777;border-radius:6px;background:white;color:#222;font:inherit;cursor:pointer}#qa-lab-status{display:block;margin-top:6px}';
  const policy=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">`;

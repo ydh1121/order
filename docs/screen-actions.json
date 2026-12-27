@@ -17,19 +17,29 @@
           "description": "점 버튼과 가로 드래그, 방향키로 네 화면을 이동합니다."
         },
         {
-          "id": "intro-more",
-          "label": "간편 견적과 상세 견적 비교",
-          "description": "모드 선택 화면과 소개 첫 화면 사이를 이동합니다."
+          "id": "intro-signup",
+          "label": "회원가입",
+          "description": "계정 연결 상태를 알리는 패널을 연다. 개인정보를 입력받지 않는다."
         },
         {
           "id": "intro-modes",
           "label": "간편 견적 또는 상세 견적 선택",
-          "description": "선택한 모드의 기존 견적 입력 화면을 열고 해당 모드의 초안을 복구합니다."
+          "description": "간편 견적은 해당 모드의 초안을 복구한다. 상세 견적은 로그인 안내를 연다."
         },
         {
           "id": "start",
-          "label": "견적 시작하기",
-          "description": "현재 모드의 견적 조건 입력을 시작합니다."
+          "label": "로그인",
+          "description": "로그인 연결 상태를 안내한다. 닫으면 실행한 버튼으로 돌아간다."
+        },
+        {
+          "id": "guest-detailed",
+          "label": "로그인 없이 상세 견적 보기",
+          "description": "간편 견적의 값을 덮어쓰지 않고 기존 상세 견적을 연다."
+        },
+        {
+          "id": "guest-close",
+          "label": "닫기",
+          "description": "입력값을 유지하며 로그인 또는 회원가입 안내를 닫는다."
         },
         {
           "id": "intro-info",

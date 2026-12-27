@@ -30,6 +30,11 @@ const panel=id=>page.locator(id==='total'?'#q2-aggregate':`#q2-lines [data-line-
 const won=s=>s.replace(/\B(?=(\d{3})+(?!\d))/g,',')+'원';
 async function check(id,fn){const item={id,status:'RUNNING'};report.checks.push(item);try{await fn(item);item.status='PASS';}catch(error){item.status='FAIL';item.error=String(error.stack||error);throw error;}}
 async function ready(tab=page){await tab.waitForFunction(()=>document.documentElement.dataset.storageReady==='true'&&document.documentElement.dataset.storagePending!=='true');}
+async function enterDetailed(){
+  await page.locator('#start').click();
+  await page.locator('#guest-access[open] #guest-detailed').click();
+  await page.locator('#page-form.active').waitFor({state:'visible'});await ready();
+}
 async function stored(){return page.evaluate(key=>JSON.parse(localStorage.getItem(key)||'null'),KEY);}
 async function open(data=fixture(),{reducedMotion='reduce',route='form'}={}){
   if(await page.evaluate(()=>document.documentElement.dataset.storageReady==='true'))await ready();
@@ -158,7 +163,7 @@ try{
   });
   await check('CC12_DELETE_RESET_AND_ROUTE_EXIT_CANCEL_OLD_VISUAL_WORK',async()=>{
     await open(complete(),{reducedMotion:'no-preference'});await settle(A);await price(A).fill('5999');await output(A).evaluate(el=>{window.__common0583OldOutput=el;});await ready();await page.locator('#form-back').click();await page.locator('#page-home.active').waitFor();
-    assert.notEqual(await page.evaluate(()=>window.__common0583OldOutput.dataset.counterState),'rolling','route exit stops reel');await page.locator('#start').click();await ready();
+    assert.notEqual(await page.evaluate(()=>window.__common0583OldOutput.dataset.counterState),'rolling','route exit stops reel');await enterDetailed();
     await price(A).fill('999999999999');assert.equal(await output(A).getAttribute('data-counter-state'),'rolling');await output(A).evaluate(el=>{window.__common0583DeletedOutput=el;});await ready();await stage('q1');
     await page.locator(`[data-remove="${A}"]`).click();await page.locator('#sku-delete-dialog[open]').waitFor();await page.locator('#sku-delete-commit').click();await page.waitForFunction(id=>!document.querySelector(`#q2-lines [data-line-id="${id}"]`),A);await ready();await stage('q2');await amount('total','6300');
     assert.equal((await stored()).data.lines.length,1);assert.equal((await stored()).data.lines[0].id,B);
@@ -194,7 +199,7 @@ try{
     // More than the maximum initial roll for these five-digit amounts under
     // the selected130ms steps/90ms stagger/100+740ms landing tokens.
     await framePause(2700);const afterHome=await inspect();assert.deepEqual(afterHome,first,'waiting on home never consumes the first visible roll');item.homeAfter2700ms=afterHome;
-    await page.locator('#start').click();await page.locator('#page-form.active').waitFor({state:'visible'});await ready();assert.equal(await page.locator('#section-q2>.accordion-trigger').getAttribute('aria-expanded'),'false');assert.ok((await inspect()).every(c=>c.active===false&&c.presented===false),'closed Q2 has no visual rAF work');await remember();
+    await enterDetailed();assert.equal(await page.locator('#section-q2>.accordion-trigger').getAttribute('aria-expanded'),'false');assert.ok((await inspect()).every(c=>c.active===false&&c.presented===false),'closed Q2 has no visual rAF work');await remember();
     await page.locator('#section-q2>.accordion-trigger').click();const firstVisible=await inspect();assert.ok(firstVisible.every(c=>c.presented===true&&c.active===true&&c.state==='rolling'),'both restored rows and total start their first visible roll');item.firstVisible=firstVisible;await amount(A,'10000');await amount('total','16300');
     const observation=frames(A);await framePause(200);await capture('common-cost-restored-first-visible-390.png');const samples=await observation;report.motion.push({id:item.id,samples});assert.ok(samples.some(s=>s.state==='rolling'&&s.columns.some(c=>c.cells.some(d=>d.transform!=='none'&&d.opacity>0))),'first visible presentation has actual transformed reel frames');await Promise.all([settle(A),settle(B),settle('total')]);await amount(A,'10000');await amount('total','16300');await stable();
     const presented=await inspect();assert.ok(presented.every(c=>c.presented===true&&c.active===false));item.afterFirstPresentation=presented;

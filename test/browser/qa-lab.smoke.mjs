@@ -20,7 +20,23 @@ let browser,context,page,server;
 async function check(id,fn){const row={id,status:'RUNNING'};checks.push(row);try{await fn();row.status='PASS';}catch(error){row.status='FAIL';row.error=String(error.stack||error);throw error;}}
 async function ready(){await page.waitForFunction(()=>document.documentElement.dataset.qaLabReady==='true'&&document.documentElement.dataset.storageReady==='true'&&document.documentElement.dataset.storagePending!=='true');}
 async function settled(){await page.waitForFunction(()=>document.documentElement.dataset.storagePending!=='true');}
-async function form(){await ready();if(await page.locator('#page-home.active').isVisible())await page.locator('#start').click();await page.locator('#page-form.active').waitFor({state:'visible'});}
+async function form(mode='detailed'){
+ await ready();
+ assert.equal(await page.locator('html').getAttribute('data-qa-lab-mode'),mode);
+ const entry=new URL(page.url());
+ if(await page.locator('#page-home.active').isVisible()){
+  if(mode==='simple'){
+   await page.locator('[data-mf-intro="4"]').click();
+   await page.locator('.intro-modes .simple').click();
+  }else{
+   await page.locator('#start').click();
+   await page.locator('#guest-access[open] #guest-detailed').click();
+  }
+ }
+ await page.locator('#page-form.active').waitFor({state:'visible'});
+ assert.equal(new URL(page.url()).search,entry.search);
+ assert.equal(new URL(page.url()).protocol,entry.protocol);
+}
 async function stage(name){const toggle=page.locator(`.accordion-trigger[data-open="${name}"]`);if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();await settled();}
 async function openQ4(){await stage('q4');const toggle=page.locator('[data-q4-body-toggle="qa-line"]');if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();await page.locator('[data-edit-allocation="qa-allocation-a"]').click();await page.locator('#q4-regular-dialog[open]').waitFor({state:'visible'});}
 async function site(i){const toggle=page.locator(`[data-acc="site-${i}"]`);if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();}
@@ -89,7 +105,7 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.qaLabFixture),'none');assert.equal((await committed()).lines.length,0,'detailed fixture cannot enter a simple draft');
   // MSG0583 unknown selection stays in Q1. Only the explicit successful
   // consultation check may advance; this still uses the actual product owner.
-  await form();await page.locator('#simple-spec-unknown').click();
+  await form('simple');await page.locator('#simple-spec-unknown').click();
   await page.waitForFunction(()=>document.documentElement.dataset.storagePending!=='true'&&OrderRegularQ4Bridge.committed.simpleQuote?.specUnknown===true&&OrderRegularQ4Bridge.committed.lines.length===1);
   const state=await committed(),inspection=await page.evaluate(()=>OrderSimpleQuoteReview.inspect());assert.equal(state.simpleQuote.specUnknown,true);assert.equal(state.lines.length,1);
   for(const key of ['housing','size','pack','price'])assert.equal(state.lines[0][key],'','unknown specification stays unknown');

@@ -5,12 +5,15 @@ import {mountBrandAccountMenu,brandAccountMenuCss} from './brand-account-menu.mj
  * Authentication and account transports are supplied by the server adapter.
  * A URL, storage partition or result state never grants a member menu. */
 export const orderBrandHeaderCss=String.raw`
-.order-product-brand.obm-brand{box-sizing:border-box;width:100%;height:78px;margin:0;padding:0 .1259918213px 0 0;gap:8px;flex:1;--obm-mark-offset-y:2.6406373978px;font:800 26px/1 Arial,sans-serif;letter-spacing:-1.6px;color:var(--ink,#20272b)}
-.order-product-brand.obm-brand[data-authenticated=true]{--obm-mark-offset-y:3.3738927841px}
-.order-product-brand.obm-brand>.brand-word{position:relative;top:2.5234375px;display:block;box-sizing:border-box;flex:none;width:72px;height:25px;margin:0;font:inherit;line-height:25px;letter-spacing:inherit}
-.order-product-brand.obm-brand>.brand-word>.brand-dot{position:absolute;left:70.625px;top:0;margin:0;line-height:inherit;letter-spacing:0}
+/* The storefront and result use the same word, period and original Jelly. */
+.order-product-brand.obm-brand{box-sizing:border-box;width:100%;min-width:0;height:78px;margin:0;padding:0;gap:8px;flex:1;--obm-mark-offset-y:-4px;font:800 26px/1 var(--font,Pretendard,sans-serif);color:#191f28}
+.order-product-brand.obm-brand>.brand-word{position:relative;top:-3.484375px;display:block;box-sizing:border-box;flex:none;width:71px;height:25px;margin:0;font:inherit;line-height:25px;letter-spacing:0;text-align:left}
+.order-product-brand.obm-brand[data-authenticated=false]{gap:0}
+.order-product-brand.obm-brand[data-authenticated=false]>.brand-word{margin-inline-end:9px}
+.order-product-brand.obm-brand[data-authenticated=false]>.brand-word>.brand-dot{position:absolute;left:71px;top:-.015625px;display:block;box-sizing:border-box;width:9px;height:24px;margin:0;line-height:25px;letter-spacing:0}
 .order-product-brand.obm-brand>.obm-trigger{margin-inline-end:0}
 .order-product-brand.obm-brand .brand-mark{user-select:none}
+.header:has(.order-product-brand[data-authenticated=true])>.intro-signup{display:none}
 `;
 
 function installBrandStyles(doc){

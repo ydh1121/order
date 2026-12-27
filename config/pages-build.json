@@ -42,7 +42,7 @@
     {
       "source": "web/app.mjs",
       "output": "app.mjs",
-      "sha256": "deb6b3399d57221e8bb7ff2d41e7ca492d1a8ace4baabffef56c0da1f394e26e"
+      "sha256": "7d6f17bb6334264ce9499d4783e4f5a5af9744cd3e1717840f805a0fdc5ac76f"
     },
     {
       "source": "web/common-ui.mjs",
@@ -57,7 +57,7 @@
     {
       "source": "web/index.html",
       "output": "index.html",
-      "sha256": "d7b40924d0eb297fa97daa9da13f318e02c481faf7d5aec4adf43d83c1c7ab25"
+      "sha256": "b3cb78ab85916c9a7d5346171abbc1bdd253f90445b1d6389c3e8b2b5de95580"
     },
     {
       "source": "web/main.mjs",
@@ -67,7 +67,7 @@
     {
       "source": "web/numeric-input.mjs",
       "output": "numeric-input.mjs",
-      "sha256": "9bb3c31ec1f6d537bdeac355a185ab1c1a96767832f662c8d27ec46449e1dddc"
+      "sha256": "ff0878119cd6feb32cf6b0dddd1069f6d11e73dbd712fc9ece50f57e40227f02"
     },
     {
       "source": "web/q4-planning.mjs",
@@ -92,7 +92,7 @@
     {
       "source": "web/styles.css",
       "output": "styles.css",
-      "sha256": "2d72aab3436b982048e4214be9ab3a4bd5f69b51e64566377a625631dffebbce"
+      "sha256": "956f80d90e552ac6b10c81a46baef9c65a1784e0237f53a0ee690780d2939276"
     },
     {
       "source": "web/cadence-contract.mjs",
@@ -147,7 +147,7 @@
     {
       "source": "web/simple-quote-ui.mjs",
       "output": "simple-quote-ui.mjs",
-      "sha256": "517aed632daab802fd99b38745254feef6d31ab1cc4684179954d4a706f32e3a"
+      "sha256": "1fb53aa47886d0198f8271fba78da25b0f486e03a04b32ac37c17003ea09fb1d"
     },
     {
       "source": "web/quote-document.mjs",
@@ -187,7 +187,7 @@
     {
       "source": "web/brand.mjs",
       "output": "brand.mjs",
-      "sha256": "3d65a3710e86a801777e7b98dbc8fdf354394ac10404f3f4a904a4b84ce1ec02"
+      "sha256": "bcbd66860800076c9dd9a6b95ea7e70649c4777b7b746ef21552d79e669fc295"
     },
     {
       "source": "web/code1-jelly.mjs",
@@ -202,7 +202,7 @@
     {
       "source": "web/order-menu.mjs",
       "output": "order-menu.mjs",
-      "sha256": "8e307f88739b09a3ae1597d3366a47d6363289db6580f9b3fda4f404b717ff75"
+      "sha256": "c2fdcb4f396ca149355368fb0518037c2457698bdffb4f7567b4c1050d63e397"
     },
     {
       "source": "web/quote-input-review.mjs",
@@ -212,7 +212,7 @@
     {
       "source": "web/quote-result-screen.mjs",
       "output": "quote-result-screen.mjs",
-      "sha256": "2ae688c82be719d63742fc849c9d29123ffb751b4f445fb5d1d2cb6c02a015fd"
+      "sha256": "fdda1213f5865236adcfae9e0e72e2acca194fc1a698763e0ea5f5520760c5f9"
     },
     {
       "source": "web/magnetic-action.mjs",
@@ -232,12 +232,12 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "7998a838a9e5ed58b4412df92a17ec8ed6988a404f65344d0a8d0dec5b51e14e"
+      "sha256": "3b4f31bad2aee0353c415ddd9b3eed6762c2e27d52db216b3d6b501ca5b9a0dd"
     },
     {
       "source": "web/introduction.css",
       "output": "introduction.css",
-      "sha256": "9b8d1906b0a363ddb6095de33ac080756a67edde7628b2c05c3eb5dc4eb2ec15"
+      "sha256": "66369b42d691d8ce4da8c421a7412aefc41d7a7f1d890e583ec7dc015c93bf38"
     },
     {
       "source": "web/assets/egg-cup.webp",
@@ -253,6 +253,16 @@
       "source": "web/assets/farm-delivery.webp",
       "output": "assets/farm-delivery.webp",
       "sha256": "9f6b4feceb860b7709a7d97e6f8c7134f0d6b0b0b9b566f8c304e71eba727432"
+    },
+    {
+      "source": "web/quote-form.css",
+      "output": "quote-form.css",
+      "sha256": "f58dc28e5398b63b888daae1dbedf29a0dea15f1da087b541e71a2d2e2b1567f"
+    },
+    {
+      "source": "web/assets/pretendard-variable-9599f12fd42f.woff2",
+      "output": "assets/pretendard-variable-9599f12fd42f.woff2",
+      "sha256": "9599f12fd42fc0bce1cd50b47a0c022e108d7aa64dd0d1bb0ed44f3282d900b4"
     }
   ],
   "engineEntry": "src/browser/engine.mjs",
