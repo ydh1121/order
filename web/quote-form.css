@@ -242,10 +242,7 @@
 [data-quote-mode="simple"] #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err:only-child) { margin-block: 0 }
 [data-quote-mode="simple"] #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err[hidden]:only-child) { display: none }
 
-#page-form > .form-primary-actions {
-  gap: 8px;
-  margin-top: 16px;
-}
+#page-form > .form-primary-actions { gap: 8px }
 #page-form > .form-primary-actions button {
   padding-inline: 4px;
   font-size: var(--type-label);
