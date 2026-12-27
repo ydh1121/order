@@ -12,6 +12,31 @@
       "name": "견적 조건",
       "actions": [
         {
+          "id": "data-mf-intro",
+          "label": "소개 화면 이동",
+          "description": "점 버튼과 가로 드래그, 방향키로 네 화면을 이동합니다."
+        },
+        {
+          "id": "intro-more",
+          "label": "간편 견적과 상세 견적 비교",
+          "description": "모드 선택 화면과 소개 첫 화면 사이를 이동합니다."
+        },
+        {
+          "id": "intro-modes",
+          "label": "간편 견적 또는 상세 견적 선택",
+          "description": "선택한 모드의 기존 견적 입력 화면을 열고 해당 모드의 초안을 복구합니다."
+        },
+        {
+          "id": "start",
+          "label": "견적 시작하기",
+          "description": "현재 모드의 견적 조건 입력을 시작합니다."
+        },
+        {
+          "id": "intro-info",
+          "label": "사업자 정보",
+          "description": "하단 패널에서 정보를 확인하고 그랩바, 닫기 버튼, 바깥 영역 또는 Esc로 닫습니다."
+        },
+        {
           "id": "calculate",
           "type": "navigate",
           "to": "/quote"
@@ -297,7 +322,7 @@
           "requires": "Read active quote mode after Q1 and editor guards. Reuse existing stage navigation, checkpoint and result validation. Optional step=q2 or step=review is consumed on the form.",
           "controls": {
             "input-review-back": "Return to current form",
-            "input-review-save": "Existing save-checkpoint transaction, after closing the review",
+            "input-review-save": "Simple quotes require all four steps for manual save. Focus the first incomplete step before retrying. Detailed quotes retain the existing checkpoint behavior.",
             "input-review-result": "Existing to-result validation and proof gate",
             "q2-back": "Return to Q1 using the current input guard",
             "q1/q2/q3/q4 수정": "Return to the matching live form accordion without a write"

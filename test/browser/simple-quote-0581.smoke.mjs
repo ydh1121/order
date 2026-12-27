@@ -90,6 +90,13 @@ try{
    const prefix=mode==='simple'?'?mode=simple&':'?';
    await p.goto(base+'/'+prefix+'step=review#/form');await ready(p);
    assert.equal(await p.locator('#input-review-dialog').isVisible(),false);
+   if(mode==='simple'){
+    assert.equal(await p.locator('#save-checkpoint').isDisabled(),true);
+    const initial=await raw(p),n=await writes(p);
+    await p.locator('#save-checkpoint').evaluate(button=>button.onclick());
+    assert.equal(await raw(p),initial);assert.equal(await writes(p),n);
+    assert.equal(await p.locator('#to-result').innerText(),'미완료 4개 확인');
+   }
    assert.equal(await p.locator('#section-q1').getAttribute('data-open'),'true');
    assert.equal(new URL(p.url()).searchParams.has('step'),false);
    for(const [name,value] of [['housing','4'],['size','특란'],['pack','30']]){
@@ -109,16 +116,75 @@ try{
    await p.waitForFunction(()=>document.querySelector('#section-q2').dataset.open==='true');
    await p.locator('#q2-back').click();await p.waitForFunction(()=>document.querySelector('#section-q1').dataset.open==='true');
    await p.goto(base+'/'+prefix+'step=review#/form');await ready(p);await dialog.waitFor();
-   await dialog.getByRole('button',{name:'임시저장'}).click();
-   await p.waitForFunction(()=>document.querySelector('#checkpoint-status').dataset.state==='saved');
+   const save=dialog.getByRole('button',{name:'임시저장'});
+   if(mode==='simple'){
+    const n=await writes(p),partial=await raw(p);
+    assert.deepEqual(await dialog.locator('.review-status').evaluateAll(badges=>badges.map(b=>b.closest('li').dataset.reviewStage)),['q3','q4']);
+    assert.equal(await save.isDisabled(),true);
+    assert.equal(await p.locator('#save-checkpoint').isDisabled(),true);
+    await save.evaluate(button=>button.click());
+    assert.equal(await dialog.isVisible(),true);
+    await dialog.getByRole('button',{name:'돌아가기'}).click();await dialog.waitFor({state:'hidden'});
+    await p.locator('#save-checkpoint').evaluate(button=>button.onclick());
+    assert.equal(await raw(p),partial);assert.equal(await writes(p),n);
+   }else{
+    await save.click();
+    await p.waitForFunction(()=>document.querySelector('#checkpoint-status').dataset.state==='saved');
+   }
    await p.reload();await ready(p);
    await p.locator('#input-review-open').click();await dialog.waitFor();assert.match(await dialog.innerText(),/월 17판/);
-   await dialog.getByRole('button',{name:'납품가 비교 결과 보기'}).click();await dialog.waitFor({state:'hidden'});
+   assert.match(await dialog.locator('#input-review-result').innerText(),/^미완료 \d+개 확인$/);
+   await dialog.locator('#input-review-result').click();await dialog.waitFor({state:'hidden'});
    assert.equal(await p.locator('#page-result').isVisible(),false);
    assert.match(await p.locator('#to-result').innerText(),/미완료|확인/);
-   row.observed={width,mode,groups:4,q1Guard:true,restoredQuantity:'17판',packPrice:'8000',saveReceipt:true,invalidResultBlocked:true};
+   row.observed={width,mode,groups:4,q1Guard:true,restoredQuantity:'17판',packPrice:'8000',incompleteSaveBlocked:mode==='simple',saveReceipt:mode==='detailed',invalidResultBlocked:true};
   },{mode,width});
  }
+ await check('SIMPLE_COMPLETED_CHECKPOINT_AND_TRANSIENT_EDIT',async({p})=>{
+  await known(p,{price:''});await region(p);await order(p);await ready(p);
+  const n=await writes(p),before=await envelope(p);
+  assert.equal(await p.locator('#save-checkpoint').isEnabled(),true);
+  await p.locator('#input-review-open').click();
+  const dialog=p.locator('#input-review-dialog');await dialog.waitFor();
+  assert.equal(await dialog.locator('.review-status').count(),0);
+  assert.equal(await dialog.locator('#input-review-result').innerText(),'납품가 비교 결과 보기');
+  await dialog.getByRole('button',{name:'임시저장'}).click();
+  await p.waitForFunction(()=>document.querySelector('#checkpoint-status').dataset.state==='saved');
+  assert.equal(await writes(p),n+1);
+  const saved=await envelope(p);assert.equal(saved.revision,before.revision+1);
+  assert.deepEqual(saved.data.lines,before.data.lines);assert.deepEqual(saved.data.simpleQuote,before.data.simpleQuote);
+  await stage(p,'q3');await p.locator('#simple-site-count').fill('');
+  assert.equal(await p.locator('#save-checkpoint').isDisabled(),true);
+  assert.equal(await p.locator('#to-result').innerText(),'미완료 1개 확인');
+  await p.locator('#save-checkpoint').evaluate(button=>button.onclick());
+  assert.equal(await writes(p),n+1);assert.deepEqual(await envelope(p),saved);
+  await p.reload();await ready(p);
+  assert.equal(await p.locator('#save-checkpoint').isEnabled(),true);
+ });
+ await check('SIMPLE_FLEX_INCOMPLETE_AND_CHECKPOINT_RETRY',async({p})=>{
+  await known(p);await region(p);await order(p,'FLEX');
+  const checkpoint=p.locator('#save-checkpoint'),dialog=p.locator('#input-review-dialog');
+  assert.equal(await checkpoint.isDisabled(),true);
+  await p.locator('#input-review-open').click();await dialog.waitFor();
+  assert.match(await dialog.innerText(),/주 단위 또는 월 단위를 선택해 주세요/);
+  assert.equal(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+  await dialog.locator('#input-review-result').click();await dialog.waitFor({state:'hidden'});
+  assert.equal(await p.locator('#section-q4').getAttribute('data-open'),'true');
+  await p.locator('[data-simple-basis="MONTH"]').click();await waitSimple(p,'flexBasis','MONTH');
+  const original=await raw(p),n=await writes(p);
+  await p.evaluate(key=>{
+   const set=Storage.prototype.setItem;
+   Storage.prototype.setItem=function(k,v){
+    if(this===localStorage&&k===key){Storage.prototype.setItem=set;throw new DOMException('Synthetic quota failure','QuotaExceededError');}
+    return set.call(this,k,v);
+   };
+  },SIMPLE_KEY);
+  await checkpoint.click();await p.waitForFunction(()=>document.querySelector('#checkpoint-status').dataset.state==='failed');
+  assert.equal(await raw(p),original);assert.equal(await writes(p),n);
+  assert.equal(await checkpoint.isEnabled(),true);await checkpoint.click();
+  await p.waitForFunction(()=>document.querySelector('#checkpoint-status').dataset.state==='saved');
+  assert.equal(await writes(p),n+1);assert.equal((await simple(p)).flexBasis,'MONTH');
+ },{width:320});
  await check('S83_01_DETAILED_DEFAULT_MULTI_SKU_CURRENT_WRITE_SCHEMA10',async({p})=>{
   assert.notEqual(await p.locator('html').getAttribute('data-quote-mode'),'simple');await start(p);
   for(const [field,value]of [['housing','4'],['size','특란'],['pack','30']])await p.locator(`[data-pick="${field}"][data-value="${value}"]`).click();

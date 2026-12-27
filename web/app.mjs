@@ -136,8 +136,10 @@ function showCheckpointReceipt(receipt){
  checkpointFeedbackTimer=setTimeout(()=>{if(checkpointReceipt===receipt&&status.dataset.state==='saved'){paintCheckpointButton('idle');status.hidden=true;}},1400);
 }
 $('save-checkpoint').onclick=async()=>{
- if(simpleUI?.inspect().q3InputValid===false||simpleUI?.hasDraft())return;
  if(!storageReady||checkpointAttempt?.pending||siteEditing||skuDraftActive()||deliveryDraft||q4AssignmentDraft||document.querySelector('dialog[open]'))return;
+ // Explicit simple estimates require all four stages. Automatic draft recovery
+ // and mode switching deliberately keep their own partial-input policy.
+ if(simpleMode&&!orderValidationProjection().canCheckpoint)return;
  const candidate=bodyCheckpoint(),signature=checkpointSignature(candidate);
  const replay=checkpointReceipt?.signature===signature&&checkpointReceipt.revision===storageRevision?checkpointReceipt:null;
  const attempt={pending:true,transactionId:replay?.transactionId||ident('checkpoint'),signature,epoch:storageEpoch};checkpointAttempt=attempt;
@@ -146,7 +148,7 @@ $('save-checkpoint').onclick=async()=>{
  attempt.pending=false;storagePaint();if(checkpointAttempt!==attempt)return;
  if(result.ok){
   if(candidate.bodyCheckpoint)S.bodyCheckpoint=structuredClone(candidate.bodyCheckpoint);else delete S.bodyCheckpoint;
-  checkpointReceipt={signature,revision:result.revision,transactionId:result.transactionId,data:structuredClone(result.data)};if(checkpointSignature(bodyCheckpoint())===signature)showCheckpointReceipt(checkpointReceipt);else clearCheckpointStatus();
+  checkpointReceipt={signature,revision:result.revision,transactionId:result.transactionId,data:structuredClone(result.data)};if((!simpleMode||complete())&&checkpointSignature(bodyCheckpoint())===signature)showCheckpointReceipt(checkpointReceipt);else clearCheckpointStatus();
  }else if(result.status==='CANCELLED')clearCheckpointStatus();
  else{paintCheckpointButton('idle');status.classList.remove('ui-feedback-sr');status.hidden=false;status.textContent=storageText(result);status.dataset.state=result.status==='CONFLICT'?'conflict':'failed';delete status.dataset.revision;delete status.dataset.transaction;}
 };
@@ -199,6 +201,46 @@ let issuedRequest=null;
 const resultStyle=document.createElement('style');resultStyle.textContent=quoteResultScreenCss;document.head.append(resultStyle);
 const guideKey='order_result_graph_guide_v1';
 const isolatedResult=()=>location.protocol==='file:'||document.documentElement.dataset.qaLabStorage==='ISOLATED_MEMORY';
+// The public quote page has no account, reservation or order transport. Keep
+// the current result open and offer a way back to the same mode's inputs.
+function explainResultAction(action){
+ const [title,message]={
+  verify:['지금은 사업자 확인을 할 수 없어요','회원가입과 사업자 확인 기능이 아직 연결되지 않아 실제 납품가를 조회할 수 없어요.'],
+  consult:['지금은 상담을 예약할 수 없어요','상담 요청은 전송되지 않았어요. 입력한 구매 조건은 다시 확인할 수 있어요.'],
+  delivery:['지금은 납품을 요청할 수 없어요','주문이 접수되지 않았어요. 입력한 납품 조건을 확인하거나 수정할 수 있어요.']
+ }[action];
+ const shell=window.OrderModalShell;
+ let dialog=$('result-action-notice');
+ if(!dialog){
+  dialog=document.createElement('dialog');
+  dialog.id='result-action-notice';dialog.className='q1-sku-dialog t-modal';
+  dialog.setAttribute('aria-labelledby','result-action-title');
+  dialog.setAttribute('aria-describedby','result-action-message');
+  dialog.innerHTML='<div class="q1-confirm"><h2 id="result-action-title"></h2><div class="q1-confirm-message"><p id="result-action-message"></p></div>'+
+   '<div class="ui-transaction-group"><button type="button" class="ui-transaction-action" data-result-close>닫기</button>'+
+   '<button type="button" class="ui-transaction-action ui-transaction-action--primary" data-result-inputs>입력 내용 보기</button></div></div>';
+  document.body.append(dialog);
+  dialog.querySelector('[data-result-close]').onclick=()=>shell.close(dialog);
+ }
+ if(dialog.open)return;
+ $('result-action-title').textContent=title;
+ $('result-action-message').textContent=message;
+ const trigger=$('receipt').querySelector('[data-action="'+action+'"]'),prior=history.state;
+ shell.open(dialog,{variant:'compact',role:'confirm',history:true,returnFocus:trigger||document.activeElement,
+  initialFocus:()=>dialog.querySelector('[data-result-close]')});
+ const entry=history.state;
+ dialog.querySelector('[data-result-inputs]').onclick=()=>shell.close(dialog,{after:()=>{
+  // With reduced motion the shell can finish before its history.back().
+  // Let that traversal retire the dialog entry before pushing the form.
+  const start=performance.now();
+  function resume(){
+   if(dialog.open)return;
+   if(entry!==prior&&history.state===entry&&performance.now()-start<1000)requestAnimationFrame(resume);
+   else show('form');
+  }
+  resume();
+ }});
+}
 const resultScreen=mountQuoteResult($('receipt'),{
  jelly:code1Jelly,magneticAction:mountMagneticAction,brandFactory:OrderProductBrand,
  get brandAccount(){return window.ORDER_BRAND_ACCOUNT_CONTEXT||{};},
@@ -214,7 +256,7 @@ const resultScreen=mountQuoteResult($('receipt'),{
        else {target.searchParams.set('menu',action==='delivery'?'delivery':'consult');if(issuedId())target.searchParams.set('quote',issuedId());}
        location.assign(target.href);
      }else if(action==='verify'&&typeof onAuthRequest==='function')onAuthRequest();
-     else {$('email-notice').hidden=false;$('email-notice').scrollIntoView({block:'nearest'});}
+     else explainResultAction(action);
      return;
    }
    if(issuedId() && action==='same'){
@@ -274,7 +316,14 @@ function legacyErrorState(id,message){
 const err=(id,message)=>{const node=$(id);if(!node)return;node.textContent=message||'';node.hidden=!message;legacyErrorState(id,message)};
 const lineById=id=>S.lines.find(x=>String(x.id)===String(id));
 const orderVerdict=(scope='full',target=null,confirmation=null)=>simpleMode?simpleVerdict():q4ReviewVerdict(S,confirmation);
-function simpleVerdict(){const v=inspectSimpleQuote(S),messages={q1:'계란 규격을 선택해 주세요.',q2:'월 구매량을 확인해 주세요.',q3:'사업장 수와 지역을 확인해 주세요.',q4:'주문 방식을 선택해 주세요.'};return {valid:v.readyToAdvance,confirmations:[],fieldErrors:Object.entries(v.stages).flatMap(([stage,value])=>value.issues.map((code,i)=>({stage,fieldKey:stage==='q2'?'qty':stage,issueId:`simple:${stage}:${code}`,lineId:stage==='q2'?S.lines[0]?.id:undefined,message:messages[stage]})))};}
+function simpleVerdict(){
+ const v=inspectSimpleQuote(S);
+ const messages={q1:'계란 규격을 선택해 주세요.',q2:'월 구매량을 확인해 주세요.',q3:'사업장 수와 지역을 확인해 주세요.',q4:'주문 방식을 선택해 주세요.'};
+ const details={REGION_REQUIRED:'납품받을 지역을 선택해 주세요.',SITE_COUNT_REQUIRED:'사업장 수를 확인해 주세요.',FLEX_BASIS_REQUIRED:'주 단위 또는 월 단위를 선택해 주세요.'};
+ return {valid:v.readyToAdvance,confirmations:[],fieldErrors:Object.entries(v.stages).flatMap(([stage,value])=>value.issues.map(code=>({
+  stage,fieldKey:stage==='q2'?'qty':stage,issueId:`simple:${stage}:${code}`,lineId:stage==='q2'?S.lines[0]?.id:undefined,message:details[code]||messages[stage]
+ })))};
+}
 const buyerTotal=()=>simpleUnknown()?null:totalPurchaseCost(S.lines);
 
 let pageSeq=0,emailGateAttempt=null;
@@ -286,7 +335,7 @@ function show(page,record=true,{emailProofs=null}={}){
  const prior=current,previous=$('page-'+prior),dest=$('page-'+page);
  if(prior==='form'&&page!=='form')settleQ2Costs();
  if(prior==='result'&&page!=='result'){quoteService.detach();clearPrivateResult();}
- const seq=++pageSeq,ready=prior!==page&&page!=='qa'&&prior!=='qa';
+ const seq=++pageSeq,ready=seq>1&&prior!==page&&page!=='qa'&&prior!=='qa';
  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  routeAnimation?.cancel();routeAnimation=null;
  const cleanup=node=>{node.classList.remove('active','leaving','entering');node.inert=true;node.setAttribute('aria-hidden','true');node.style.opacity='';};
@@ -372,13 +421,22 @@ function orderValidationProjection(scope='full'){
  for(const issue of verdict.fieldErrors){const key=[issue.stage,issue.lineId||'',issue.siteId||'',issue.fieldKey||issue.field||issue.issueId].join('|');if(seen.has(key))continue;seen.add(key);issues.push({...issue,groupKey:key});}
  const editingScopes=orderEditingScopes(),editingBlockers=orderPageBlockers(editingScopes);
  const pendingIssues=issues.filter(OrderSiteContract.isAwaiting),actionableErrors=issues.filter(i=>!OrderSiteContract.isAwaiting(i));
- const visibleErrors=actionableErrors.filter(i=>!orderIssueUnderEdit(i,editingScopes)),exposedErrors=orderErrorExposure?visibleErrors:[];
+ const visibleErrors=simpleMode?[...actionableErrors]:actionableErrors.filter(i=>!orderIssueUnderEdit(i,editingScopes));
+ // A partial date, quantity or region may temporarily hide a previously valid
+ // value. Count the affected question once without changing the saved answer.
+ if(simpleMode)for(const {owner,stage} of editingScopes){
+  if(!['numeric','simple-count','simple-order'].includes(owner)||visibleErrors.some(issue=>issue.stage===stage))continue;
+  visibleErrors.push({stage,fieldKey:stage,issueId:'simple:editing:'+stage,blocker:true,message:'입력한 내용을 확인해 주세요.'});
+ }
+ const exposedErrors=orderErrorExposure?visibleErrors:[];
  const stored=storedStageCompletion(verdict),stageStates=Object.fromEntries(['q1','q2','q3','q4'].map(stage=>{
   const editing=editingScopes.some(x=>x.stages.includes(stage)),awaiting=pendingIssues.some(x=>x.stage===stage),confirmation=verdict.confirmations.some(x=>(x.stage||'q4')===stage);
   return [stage,{valid:!issues.some(x=>x.stage===stage),storedComplete:stored[stage],complete:stored[stage]&&!editing&&!awaiting&&!confirmation&&!storagePending&&!storageFailure&&!inlineDraft,editing,awaiting,confirmation,errorExposed:exposedErrors.some(x=>x.stage===stage)}];
  }));
  const counts=Object.fromEntries(['q1','q2','q3','q4'].map(q=>[q,visibleErrors.filter(x=>x.stage===q).length]));
- return {...verdict,fieldErrors:issues,issues,pendingIssues,actionableErrors,visibleErrors,exposedErrors,editingScopes,editingBlockers,stageStates,counts,errorExposure:orderErrorExposure,valid:verdict.valid&&verdict.confirmations.length===0&&editingBlockers.length===0&&!storagePending&&!storageFailure&&!inlineDraft};
+ const ready=verdict.valid&&!verdict.confirmations.length&&!editingBlockers.length&&!storagePending&&!inlineDraft;
+ const canCheckpoint=!simpleMode||(ready&&(!storageFailure||storageFailure.status==='WRITE_FAILED'));
+ return {...verdict,fieldErrors:issues,issues,pendingIssues,actionableErrors,visibleErrors,exposedErrors,editingScopes,editingBlockers,stageStates,counts,errorExposure:orderErrorExposure,canCheckpoint,valid:ready&&!storageFailure};
 }
 function openSiteActionConfirm({kind,id,trigger}){
  const lineMode=kind==='line-unlink',assignment=lineMode?q4AssignmentDraft:null;
@@ -433,7 +491,12 @@ function navigateOrderIssue(issue,{animate=true}={}){
  if(!issue)return false;if(OrderSiteContract.isAwaiting(issue)){window.OrderEmailLifecycle?.retry();return false;}
  if(simpleMode){
   if(S.open!==issue.stage&&!changeOpen(issue.stage))return false;
-  const target=issue.stage==='q1'?document.querySelector('#sku-editor:not([hidden]) [data-pick],#added-lines [data-edit]'):issue.stage==='q2'?$('qty-'+S.lines[0]?.id):issue.stage==='q3'?$('simple-site-count'):document.querySelector('#simple-order-kinds [data-simple-kind]');
+  const target=issue.stage==='q1'?document.querySelector('#sku-editor:not([hidden]) [data-pick],#added-lines [data-edit]')
+   :issue.stage==='q2'?$('qty-'+S.lines[0]?.id)
+   :issue.issueId==='simple:q3:REGION_REQUIRED'?$('q3-sites').querySelector('[data-simple-region]:not([hidden]) [data-selected="false"] [data-region-query]:enabled:not([hidden])')||$('simple-site-count')
+   :issue.stage==='q3'?$('simple-site-count')
+   :issue.issueId==='simple:q4:FLEX_BASIS_REQUIRED'?document.querySelector('[data-simple-basis]')
+   :document.querySelector('#simple-order-kinds [data-simple-kind]');
   err('err-'+issue.stage,issue.message||'입력을 확인해 주세요.');target?.focus({preventScroll:true});target?.scrollIntoView({block:'nearest',behavior:'instant'});if(animate)orderShake(target);return !!target;
  }
  if(issue.blocker){const x=issue.stage==='q4'?'q4-regular-dialog':issue.stage==='q1'?'sku-dialog':'site-editor';document.getElementById(x)?.focus?.();return true}
@@ -473,6 +536,11 @@ function paintStageCompletion(projection=orderValidationProjection()){
 function updateResultCTA(){
  const button=$('to-result');if(!button)return;const p=orderValidationProjection();button.disabled=!!emailGateAttempt;button.removeAttribute('aria-disabled');button.dataset.actionState=p.valid?'result':'review';
  const label=emailGateAttempt?'확인 중':p.valid?'납품가 비교 결과 보기':p.visibleErrors.length?`미완료 ${p.visibleErrors.length}개 확인`:'입력 내용 확인';if(button.textContent!==label)button.textContent=label;
+ const checkpoint=$('save-checkpoint');
+ checkpoint.disabled=!storageReady||!!checkpointAttempt?.pending||!p.canCheckpoint;
+ if(!p.canCheckpoint&&checkpoint.dataset.state==='saved')clearCheckpointStatus();
+ $('input-review-save').disabled=checkpoint.disabled;
+ $('input-review-result').textContent=label;
  $('review-incomplete')?.remove();$('order-incomplete-list')?.remove();
  const owners=[];
  for(const stage of ['q1','q2','q3','q4']){
@@ -1327,7 +1395,7 @@ async function withStoredEmailProofs(action,consume){
   const proofs=new Map(entries);return consume(proofs);
  }finally{attempt.controller.abort();if(emailGateAttempt===attempt)emailGateAttempt=null;updateResultCTA();}
 }
-$('to-result').onclick=()=>{if(!guardPendingEdits('result'))return;if(simpleMode){if(!simpleVerdict().valid)return requestValidationFeedback('result');return show('result');}if(orderValidationProjection().actionableErrors.length)return requestValidationFeedback('result');return withStoredEmailProofs('result',proofs=>{const verdict=q4ReviewVerdict(S,null,proofs);if(!verdict.valid||verdict.confirmations.length)return requestValidationFeedback('result');err('form-error','');return show('result',true,{emailProofs:proofs});});};
+$('to-result').onclick=()=>{if(!guardPendingEdits('result')){if(simpleMode){orderErrorExposure=true;refreshCompletionBadges();}return;}if(simpleMode){if(!simpleVerdict().valid)return requestValidationFeedback('result');return show('result');}if(orderValidationProjection().actionableErrors.length)return requestValidationFeedback('result');return withStoredEmailProofs('result',proofs=>{const verdict=q4ReviewVerdict(S,null,proofs);if(!verdict.valid||verdict.confirmations.length)return requestValidationFeedback('result');err('form-error','');return show('result',true,{emailProofs:proofs});});};
 
 
 
@@ -1436,7 +1504,7 @@ function canReviewInput(){
  if(issue){errorAt('q1',issue.message);navigateRegularStage('q1');return false;}
  return true;
 }
-const inputReview=bindQuoteInputReview({document,shell:window.OrderModalShell,quoteDocument,canReview:canReviewInput,editStage:moveToInputStage});
+const inputReview=bindQuoteInputReview({document,shell:window.OrderModalShell,quoteDocument,canReview:canReviewInput,editStage:moveToInputStage,validation:orderValidationProjection});
 function openRequestedInput(){
  const url=new URL(location.href),step=url.searchParams.get('step');
  if(current!=='form'||!['review','q2'].includes(step))return;

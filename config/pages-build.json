@@ -42,7 +42,7 @@
     {
       "source": "web/app.mjs",
       "output": "app.mjs",
-      "sha256": "cd78f3d149e4242e59552020720530cd7bdc64cc661e968fe5be21aace58d022"
+      "sha256": "deb6b3399d57221e8bb7ff2d41e7ca492d1a8ace4baabffef56c0da1f394e26e"
     },
     {
       "source": "web/common-ui.mjs",
@@ -57,12 +57,12 @@
     {
       "source": "web/index.html",
       "output": "index.html",
-      "sha256": "7ca8cf1dd5ce1ebccd81a66cce229282623c15d49ae40587535b46e356fd9bc2"
+      "sha256": "d7b40924d0eb297fa97daa9da13f318e02c481faf7d5aec4adf43d83c1c7ab25"
     },
     {
       "source": "web/main.mjs",
       "output": "main.mjs",
-      "sha256": "9a46ce14054af1a06f3fc47c9b8081c8f97601418619c31dc21b1106f188d875"
+      "sha256": "e07adcff9a040e08536e5e0a0958a9ef42d13f3755077ecfe00480ff80359578"
     },
     {
       "source": "web/numeric-input.mjs",
@@ -92,7 +92,7 @@
     {
       "source": "web/styles.css",
       "output": "styles.css",
-      "sha256": "e2963313df7217a1d8638b17e0d8c24ae3c0a075d4baead0d67ff2f099322064"
+      "sha256": "2d72aab3436b982048e4214be9ab3a4bd5f69b51e64566377a625631dffebbce"
     },
     {
       "source": "web/cadence-contract.mjs",
@@ -202,12 +202,12 @@
     {
       "source": "web/order-menu.mjs",
       "output": "order-menu.mjs",
-      "sha256": "4e433229ab138c3b8a0eb4d79ed99f244948fbcc655bb1f8787cb824897b6160"
+      "sha256": "8e307f88739b09a3ae1597d3366a47d6363289db6580f9b3fda4f404b717ff75"
     },
     {
       "source": "web/quote-input-review.mjs",
       "output": "quote-input-review.mjs",
-      "sha256": "317145c27c5495fdcaea1fd5c0ff826ce9ca69b5a105d048ce9c36bac0404476"
+      "sha256": "8bc06f2fba51b20a7ceea7bacf49f07d164c32d29af3a9dd79b7c825ef01dff1"
     },
     {
       "source": "web/quote-result-screen.mjs",
@@ -223,6 +223,36 @@
       "source": "web/brand-account-menu.mjs",
       "output": "brand-account-menu.mjs",
       "sha256": "a009fa5ce843f73f2ed20a458d07ad0ae184aa7228748bbe763460ff7fa0bb4e"
+    },
+    {
+      "source": "web/intro-pagination.mjs",
+      "output": "intro-pagination.mjs",
+      "sha256": "57760ee976a2ad85b58a6db9ffe2eed03c4ea92ade604287435dc822d84d916c"
+    },
+    {
+      "source": "web/introduction.mjs",
+      "output": "introduction.mjs",
+      "sha256": "7998a838a9e5ed58b4412df92a17ec8ed6988a404f65344d0a8d0dec5b51e14e"
+    },
+    {
+      "source": "web/introduction.css",
+      "output": "introduction.css",
+      "sha256": "9b8d1906b0a363ddb6095de33ac080756a67edde7628b2c05c3eb5dc4eb2ec15"
+    },
+    {
+      "source": "web/assets/egg-cup.webp",
+      "output": "assets/egg-cup.webp",
+      "sha256": "e04ba4e9bb9c5ff781c6f7943b7a90973634e12fe3e443d7e57365940da864f8"
+    },
+    {
+      "source": "web/assets/multiple-stores.webp",
+      "output": "assets/multiple-stores.webp",
+      "sha256": "fb4f57a22102e95da64ce5e44cb13681daa29acd69a7eaa1ff73720273d59c2e"
+    },
+    {
+      "source": "web/assets/farm-delivery.webp",
+      "output": "assets/farm-delivery.webp",
+      "sha256": "9f6b4feceb860b7709a7d97e6f8c7134f0d6b0b0b9b566f8c304e71eba727432"
     }
   ],
   "engineEntry": "src/browser/engine.mjs",

@@ -1,0 +1,51 @@
+html:not([data-storage-ready="true"]) #app:has(>#page-home.active){opacity:0;pointer-events:none}
+#app:has(>#page-home.active){padding-bottom:0;min-height:calc(100svh - 78px)}
+#page-home.active,#page-home.leaving{display:flex;flex-direction:column;min-height:calc(100svh - 78px);padding:clamp(24px,6svh,66px) 6px max(8px,env(safe-area-inset-bottom));box-sizing:border-box}
+.intro-window{overflow:hidden;flex:1;display:flex;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.intro-track{display:flex;min-width:100%;width:100%;transition:transform .36s cubic-bezier(.22,.76,.28,1)}
+.intro-track.dragging{transition:none;cursor:grabbing}
+.intro-track section{flex:0 0 100%;min-width:0;display:flex;flex-direction:column}
+.intro-track :is(h1,h2){margin:0;font-weight:770;font-size:clamp(22px,6.2vw,28px);letter-spacing:-.052em;line-height:1.42;color:var(--ink);word-break:keep-all}
+.intro-track p,.company-scroll p{font-size:14px;line-height:1.7;color:#526173;margin:16px 0 0;word-break:keep-all;letter-spacing:-.025em}
+.intro-track img{width:100%;object-fit:contain;height:clamp(140px,29svh,254px);display:block;margin:auto;pointer-events:none}
+.intro-modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:auto 0;padding:22px 3px}
+.intro-modes a{display:flex;align-items:center;flex-direction:column;text-align:center;color:inherit;text-decoration:none;border-radius:22px;background:#f4f6f9;padding:clamp(13px,3svh,30px) 4px;transition:background .16s,transform .16s}
+.intro-modes a:hover{background:#ebf0ff}
+.intro-modes a:active{transform:scale(.97)}
+.intro-modes strong{font-size:18px;margin:14px 0 6px;letter-spacing:-.04em}
+.intro-modes span{font-size:13px;color:#516177;line-height:1.5}
+.intro-modes svg{width:36px;height:36px;stroke:var(--blue);stroke-width:1.9;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.intro-dots{display:flex;align-self:center;position:relative;align-items:center;gap:0;margin:4px 0 16px}
+.intro-dots button,.intro-more,.intro-info,.company-handle button{display:grid;place-items:center;border:0;background:transparent;min-height:44px;padding:0;cursor:pointer}
+.intro-dots button{width:44px}
+.intro-dots button:after,.ob-active-pill{content:"";height:6px;width:6px;border-radius:6px;background:#d6dbe1}
+.intro-dots [aria-current]:after,.ob-active-pill{background:var(--blue)}
+.intro-dots.has-active-pill [aria-current]:after{opacity:0}
+.ob-active-pill{position:absolute;left:0;top:calc(50% - 3px);pointer-events:none}
+.intro-actions{display:grid;grid-template-columns:1fr auto;align-items:center}
+.intro-actions #start{grid-column:1/-1;min-height:54px;border-radius:15px;margin:0 0 4px}
+.intro-more,.intro-info{color:#596579;font-size:13px;letter-spacing:-.03em}
+.intro-more{justify-self:start;color:var(--blue);font-weight:650}
+.intro-info{justify-self:end}
+.intro-more:hover,.intro-info:hover{text-decoration:underline}
+html:has(#order-company[open]){overflow:hidden;scrollbar-gutter:auto;overscroll-behavior:none}
+#order-company{position:fixed;inset:auto 0 0;box-sizing:border-box;background:white;color:var(--ink);padding:0;border:0;width:min(100%,480px);max-width:none;max-height:90dvh;border-radius:26px 26px 0 0;margin:0 auto;overflow:hidden}
+#order-company[open]{display:flex;flex-direction:column;animation:order-sheet-in .25s cubic-bezier(.2,.8,.3,1)}
+#order-company::backdrop{background:rgba(15,22,34,.38);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.company-handle{flex:none;touch-action:none}
+.company-handle button{width:100%}
+.company-handle button:after{content:"";width:40px;height:4px;background:#d4d8dd;border-radius:8px}
+.company-scroll{overflow:auto;overscroll-behavior:contain;padding:6px 24px max(20px,env(safe-area-inset-bottom))}
+.company-scroll h2{font-size:23px;margin:0 0 24px}
+.company-scroll dl>div{display:flex;align-items:center;justify-content:space-between;min-height:46px;border-bottom:1px solid #edf0f4;font-size:15px}
+.company-scroll dt{color:#546075}
+.company-scroll .primary{margin-top:24px;justify-content:center;border-radius:14px}
+@keyframes order-sheet-in{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.intro-track,.intro-modes a{transition:none}#order-company[open]{animation:none}}
+/* The primary storefront keeps one mobile measure on wide displays. */
+@media(min-width:521px){
+  body>.header:has(>.order-product-brand),body>#app.main{width:min(432px,calc(100vw - 48px));margin-inline:auto}
+  body>#app.main:has(#page-result.active){width:min(480px,100%);margin-inline:auto}
+  #page-home.active,#page-home.leaving{padding-inline:0}
+}
+@media(max-height:690px){#page-home.active,#page-home.leaving{padding-top:16px}.intro-dots{margin-bottom:4px}.intro-track p{margin-top:10px}}

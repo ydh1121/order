@@ -33,7 +33,7 @@ test('S05 local LAB reuses a fixed Git product graph and isolates every controll
  const manifest=JSON.parse(await readFile(resolve(root,'src/engine/reference/iana-manifest.json'),'utf8'));
  const now=Date.parse(manifest.collectedAt)+3600000;
  const html=await readFile(resolve(root,'web/index.html'),'utf8'),stylePaths=[...html.matchAll(/<link rel="stylesheet" href="(\/[a-zA-Z0-9_.-]+\.css)">/g)].map(m=>'web'+m[1]);
- const imagePaths=[...html.matchAll(/<img\b[^>]*\bsrc="(\/assets\/[a-zA-Z0-9_.-]+\.svg)"/g)].map(m=>'web'+m[1]);
+ const imagePaths=[...html.matchAll(/<img\b[^>]*\bsrc="(\/assets\/[a-zA-Z0-9_.-]+\.(?:svg|webp))"/g)].map(m=>'web'+m[1]);
  const paths=[...modules.keys(),'web/index.html',...stylePaths,...imagePaths,'scripts/build-qa-lab.mjs','scripts/engine/build-browser-reference.mjs','scripts/engine/update-iana.mjs','src/engine/reference/iana.mjs','package.json','package-lock.json','src/engine/reference/iana-manifest.json','src/engine/reference/'+manifest.rawFile];
  for(const path of paths){await mkdir(dirname(resolve(directory,path)),{recursive:true});await writeFile(resolve(directory,path),await readFile(resolve(root,path)));}
  const git=args=>execFileSync('git',args,{cwd:directory,encoding:'utf8',stdio:['ignore','pipe','ignore']});
@@ -48,6 +48,10 @@ test('S05 local LAB reuses a fixed Git product graph and isolates every controll
   assert.match(result.html,/id="qa-lab-commit"/);assert.match(result.html,/id="qa-lab-mode"/);assert.match(result.html,/ISOLATED_MEMORY_ONLY/);
   const css=await readFile(resolve(directory,'web/styles.css'),'utf8');assert.ok(result.html.includes(css));
   for(const file of result.identity.sourceFiles)assert.equal(file.sha256,sha(await readFile(resolve(directory,file.path))));
+  for(const path of imagePaths.filter(name=>name.endsWith('.webp'))){
+    const image=await readFile(resolve(directory,path));
+    assert.ok(result.html.includes('data:image/webp;base64,'+image.toString('base64')));
+  }
   const mapped=new Map(result.identity.substitutions.map(s=>[s.path,s.shim]));
   for(const [path,file]of modules){let expected=file.source;for(const node of [...file.imports].sort((a,b)=>b.start-a.start))expected=expected.slice(0,node.start)+JSON.stringify(mapped.get(node.target)??'order-qa/source/'+node.target)+expected.slice(node.end);
    assert.equal(decode(imports['order-qa/source/'+path]),expected,path);
