@@ -42,7 +42,7 @@
     {
       "source": "web/app.mjs",
       "output": "app.mjs",
-      "sha256": "7d6f17bb6334264ce9499d4783e4f5a5af9744cd3e1717840f805a0fdc5ac76f"
+      "sha256": "663c9f104d1d0721c19f9eae6deb2120e71eb32fc2d35c982d3e70467e58f2b2"
     },
     {
       "source": "web/common-ui.mjs",
@@ -145,9 +145,14 @@
       "sha256": "b5c2e7ce2c94885f8b14526a02dede6c80b3e8ac23228919633c4867ba0c7b67"
     },
     {
+      "source": "web/calculator-period.mjs",
+      "output": "calculator-period.mjs",
+      "sha256": "558070239668d74dd92c40a623c51d10b31624b9140ea34f2111bfc2d8d57fb5"
+    },
+    {
       "source": "web/simple-quote-ui.mjs",
       "output": "simple-quote-ui.mjs",
-      "sha256": "1fb53aa47886d0198f8271fba78da25b0f486e03a04b32ac37c17003ea09fb1d"
+      "sha256": "d8d13ec80f4256e7fe62b3f26a794438e53362cf34e92ef76e3bed250edae32b"
     },
     {
       "source": "web/quote-document.mjs",
@@ -207,7 +212,7 @@
     {
       "source": "web/quote-input-review.mjs",
       "output": "quote-input-review.mjs",
-      "sha256": "8bc06f2fba51b20a7ceea7bacf49f07d164c32d29af3a9dd79b7c825ef01dff1"
+      "sha256": "b2c926384c39d32ab4f59b11b92f1a46110efd1e5a6266557ae1878eccab42a5"
     },
     {
       "source": "web/quote-result-screen.mjs",
@@ -257,7 +262,7 @@
     {
       "source": "web/quote-form.css",
       "output": "quote-form.css",
-      "sha256": "f58dc28e5398b63b888daae1dbedf29a0dea15f1da087b541e71a2d2e2b1567f"
+      "sha256": "39853d6ce849a87626c6a592f3d454fa80a08db619fb67fe830bf6dcd7542738"
     },
     {
       "source": "web/assets/pretendard-variable-9599f12fd42f.woff2",

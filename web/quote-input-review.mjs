@@ -70,7 +70,9 @@ export function bindQuoteInputReview({document:doc,shell,quoteDocument,canReview
       item.append(head,list);return item;
     });
     byId('input-review-rows').replaceChildren(...sections);
-    shell.open(dialog,{variant:'compact',role:'selection',history:true,returnFocus:trigger,initialFocus:()=>byId('input-review-title')});
+    // Validation can move focus to a missing input while the review closes.
+    const returnFocus=()=>doc.activeElement?.matches('#page-form [aria-invalid=true]')?null:trigger;
+    shell.open(dialog,{variant:'compact',role:'selection',history:true,returnFocus,initialFocus:()=>byId('input-review-title')});
     return true;
   }
   trigger.onclick=open;

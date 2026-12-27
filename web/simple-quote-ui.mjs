@@ -4,11 +4,13 @@ import {dateFieldMarkup,bindDateField} from './date-field.mjs';
 import {dateModeOptions} from './q4-date.mjs';
 import {bindNumericInputs} from './numeric-input.mjs';
 import {inspectSimpleQuote} from './simple-quote-contract.mjs';
+import {bindCalculatorPeriod} from './calculator-period.mjs';
 import {bindSimpleRegion} from './simple-region-ui.mjs';
 const kinds={FLEX:'소진 시 주문',FIXED:'정기 주문',ONCE:'1회 주문'};
 export function createSimpleQuoteUI({bridge}){
  const $=id=>document.getElementById(id),get=()=>bridge.getState().simpleQuote;
  const regionOwners=new Map();let mounted=false,numeric=null,latestWrite=Promise.resolve({ok:true}),q3Pending=false,q4Pending=false,localGeneration=0,forceSync=false;
+ let period=null,countDraft=false;
  let date=null,dateMode=null,dateBaselineParts=null,dateDirty=false,dateLocalValue='',dateListeners=[],dateFinalizing=false;
  const notify=()=>bridge.notify?.();
  const id=()=>`simple-site-${crypto.randomUUID()}`;
@@ -27,44 +29,58 @@ export function createSimpleQuoteUI({bridge}){
   $('simple-site-count').addEventListener('blur',()=>finishCount());
   $('simple-site-count').addEventListener('keydown',event=>{if(event.key!=='Enter'||event.isComposing||event.keyCode===229)return;event.preventDefault();event.stopPropagation();finishCount();});
   $('q3-sites').addEventListener('numericstatechange',notify);
-  $('simple-regions-differ').onchange=event=>{const next=structuredClone(get());next.regionsDiffer=event.target.checked;growSites(next,Number(next.siteCount));write(next);renderRegions(next);notify();};
+  $('simple-regions-differ').onchange=event=>{
+   if(!countValid()){event.target.checked=get().regionsDiffer;finishCount();focusQ3();return;}
+   const next=structuredClone(get());next.regionsDiffer=event.target.checked;growSites(next,Number(next.siteCount));write(next);renderRegions(next);notify();};
   $('q3-next').onclick=async()=>{
    if(q3Pending)return;q3Pending=true;const generation=localGeneration,openingStage=bridge.getState().open;
-   try{const completion=finishCount(),intent=q3Intent();const finished=await completion;if(!finished.ok)return;const saved=await settled();if(!saved.ok||intent!==q3Intent()||generation!==localGeneration||bridge.getState().open!==openingStage||!bridge.guard('simple-q3-next'))return;
+   try{const completion=finishCount(),intent=q3Intent();const finished=await completion;if(!finished.ok){if(generation===localGeneration&&!countValid())focusQ3();return;}const saved=await settled();if(!saved.ok||intent!==q3Intent()||generation!==localGeneration||bridge.getState().open!==openingStage||!bridge.guard('simple-q3-next'))return;
     if(!q3InputValid()||!inspectSimpleQuote(bridge.getState()).stages.q3.ready){bridge.error('err-q3','사업장 수와 지역을 확인해 주세요.');focusQ3();return;}bridge.error('err-q3','');closeRegions();bridge.openStage('q4');
    }finally{q3Pending=false;}
   };
-  $('allocations-delivery').innerHTML='<div class="simple-quote-fields simple-inline-order"><section class="qa-form-section"><div class="qa-mode-choices qa-three" id="simple-order-kinds" role="group" aria-label="주문 방식"></div><div class="qa-mode-choices qa-two" id="simple-flex-basis" role="group" aria-label="소진 시 주문 기준"></div><p id="simple-consult-fixed" hidden>협의</p></section><section class="qa-form-section"><div id="simple-date-slot"></div><button type="button" class="ui-copy-action" id="simple-date-clear">희망일 지우기</button><p class="ui-field-error ui-feedback-sr" id="simple-order-error" role="alert" hidden></p></section></div>';
-  $('simple-order-kinds').innerHTML=Object.entries(kinds).map(([kind,label])=>`<button type="button" class="ui-choice" data-simple-kind="${kind}" aria-pressed="false">${label}</button>`).join('');
-  $('simple-flex-basis').innerHTML=[['WEEK','주 단위'],['MONTH','월 단위']].map(([basis,label])=>`<button type="button" class="ui-choice" data-simple-basis="${basis}" aria-pressed="false">${label}</button>`).join('');
-  $('simple-order-kinds').onclick=event=>{const button=event.target.closest('[data-simple-kind]');if(!button)return;const next={...get(),orderKind:button.dataset.simpleKind};write(next);paintOrder();renderDate();notify();};
-  $('simple-flex-basis').onclick=event=>{const button=event.target.closest('[data-simple-basis]');if(!button)return;write({...get(),flexBasis:button.dataset.simpleBasis});paintOrder();notify();};
+  $('allocations-delivery').innerHTML='<div class="simple-quote-fields simple-inline-order"><section class="qa-form-section"><div class="simple-order-picker"><div id="simple-order-kinds"></div><div id="simple-flex-basis"></div></div></section><section class="qa-form-section"><div id="simple-date-slot"></div><button type="button" class="ui-copy-action" id="simple-date-clear">희망일 지우기</button><p class="ui-field-error ui-feedback-sr" id="simple-order-error" role="alert" hidden></p></section></div>';
+  period=bindCalculatorPeriod($('simple-order-kinds'),$('simple-flex-basis'),kinds,(orderKind,flexBasis)=>{
+   write({...get(),orderKind,flexBasis});bridge.error('err-q4','');paintOrder();renderDate();notify();
+  });
   $('simple-date-clear').onclick=()=>{if(!date)return;date.sync('');dateLocalValue='';dateBaselineParts=JSON.stringify(date.parts());dateDirty=false;date.setError('');bridge.error('simple-order-error','');write({...get(),preferredDate:''});notify();};
   $('q4-next').onclick=async()=>{
    if(q4Pending)return;q4Pending=true;const generation=localGeneration,openingStage=bridge.getState().open;
    try{const completion=finishDate(),intent=q4Intent();const valid=await completion;if(!valid.ok)return;const saved=await settled();if(!saved.ok||intent!==q4Intent()||generation!==localGeneration||bridge.getState().open!==openingStage||!bridge.guard('simple-q4-next'))return;
-    if(!inspectSimpleQuote(bridge.getState()).stages.q4.ready){bridge.error('err-q4','주문 방식을 확인해 주세요.');$('simple-order-kinds').querySelector('button')?.focus();return;}bridge.error('err-q4','');bridge.openStage('');
+    const stage=inspectSimpleQuote(bridge.getState()).stages.q4;
+    if(!stage.ready){
+     const cadence=stage.issues.includes('FLEX_BASIS_REQUIRED');
+     const wheel=$(cadence?'simple-flex-basis':'simple-order-kinds').querySelector('[role=listbox]');
+     bridge.error('err-q4',cadence?'주 단위 또는 월 단위를 선택해 주세요.':'주문 방식을 선택해 주세요.');
+     wheel.setAttribute('aria-invalid','true');wheel.focus();return;
+    }
+    bridge.error('err-q4','');bridge.openStage('');
    }finally{q4Pending=false;}
   };
  }
  function growSites(next,count){while(next.sites.length<count)next.sites.push({id:id(),region:'',regionSelection:null});}
+ const allowedCount=value=>/^[1-9]\d{0,2}$/.test(value)&&Number(value)<=500;
+ function countValid(){
+  const parsed=numeric.read($('simple-site-count'));
+  return numeric.inspect().valid&&parsed.valid&&allowedCount(parsed.value)&&parsed.value===get().siteCount;
+ }
  function applyCount(value,{shrink=false}={}){
+  countDraft=!allowedCount(value);
   if(value===''){notify();return Promise.resolve({ok:false,status:'INCOMPLETE_COUNT'});}
-  if(!/^[1-9]\d{0,2}$/.test(value)||Number(value)>500){$('simple-site-count').setAttribute('aria-invalid','true');bridge.error('err-q3','사업장 수를 확인해 주세요.');notify();return Promise.resolve({ok:false,status:'INVALID_COUNT'});}
+  if(countDraft){$('simple-site-count').setAttribute('aria-invalid','true');bridge.error('err-q3','사업장 수는 1개부터 500개까지 입력해 주세요.');notify();return Promise.resolve({ok:false,status:'INVALID_COUNT'});}
   $('simple-site-count').setAttribute('aria-invalid','false');bridge.error('err-q3','');const next=structuredClone(get()),count=Number(value);next.siteCount=value;next.siteCountConfirmed=true;
   if(shrink)next.sites=next.sites.slice(0,count);growSites(next,count);const result=write(next);renderRegions(next);notify();return result;
  }
  function finishCount(){
   const field=$('simple-site-count');if(!numeric?.inspect().valid){bridge.error('err-q3','사업장 수를 확인해 주세요.');return Promise.resolve({ok:false,status:'INVALID_COUNT'});}
-  const parsed=numeric.read(field);if(parsed.value===''){numeric.replace(field,get().siteCount,{history:'append'});notify();return Promise.resolve({ok:false,status:'INCOMPLETE_COUNT'});}
+  const parsed=numeric.read(field);if(parsed.value===''){field.setAttribute('aria-invalid','true');bridge.error('err-q3','사업장 수를 입력해 주세요.');notify();return Promise.resolve({ok:false,status:'INCOMPLETE_COUNT'});}
   return parsed.valid?applyCount(parsed.value,{shrink:true}):Promise.resolve({ok:false,status:'INVALID_COUNT'});
  }
  function activeRegions(){const value=get();return value.regionsDiffer?value.sites.map(site=>regionOwners.get(site.id)).filter(Boolean):[regionOwners.get('shared')].filter(Boolean);}
  function q3Intent(){return JSON.stringify({state:get(),count:$('simple-site-count')?.value,regions:activeRegions().map(owner=>{const {rootQuery,leafQuery,composing,editing,selection}=owner.inspect();return {rootQuery,leafQuery,composing,editing,selection};})});}
  function dateEditing(){return dateDirty||date?.inspect().valid===false;}
  function q4Intent(){return JSON.stringify({state:get(),parts:date?.parts(),dirty:dateDirty,numeric:date?.inspect()});}
- function q3InputValid(){if(!mounted)return true;const parsed=numeric.read($('simple-site-count'));return numeric.inspect().valid&&parsed.valid&&parsed.value===get().siteCount&&/^[1-9]\d{0,2}$/.test(parsed.value)&&Number(parsed.value)<=500&&activeRegions().every(owner=>{const view=owner.inspect();return !view.editing&&!view.composing;});}
- function focusQ3(){for(const owner of activeRegions()){const view=owner.inspect();if(view.editing||view.composing){const host=owner.host;host.querySelector(`[data-region-query="${view.rootQuery&&view.openLevel==='leaf'?'leaf':'root'}"]`)?.focus({preventScroll:true});return;}}$('simple-site-count')?.focus({preventScroll:true});}
+ function q3InputValid(){return !mounted||countValid()&&activeRegions().every(owner=>{const view=owner.inspect();return !view.editing&&!view.composing;});}
+ function focusQ3(){if(!countValid()){$('simple-site-count').focus();return;}for(const owner of activeRegions()){const view=owner.inspect();if(view.editing||view.composing){const host=owner.host;host.querySelector(`[data-region-query="${view.rootQuery&&view.openLevel==='leaf'?'leaf':'root'}"]`)?.focus({preventScroll:true});return;}}$('simple-site-count')?.focus({preventScroll:true});}
  function closeRegions(){for(const owner of regionOwners.values())owner.close();}
  function selectionText(selection){return selection.rootCode===selection.leafCode?selection.rootLabel:selection.rootLabel+' '+selection.leafLabel;}
  function regionOwner(host,key,label,value,raw){
@@ -85,7 +101,7 @@ export function createSimpleQuoteUI({bridge}){
    regionOwner(host,site.id,'사업장 '+(index+1),site.regionSelection,site.region);
   });
  }
- function paintOrder(){const value=get();for(const button of $('simple-order-kinds').querySelectorAll('[data-simple-kind]'))button.setAttribute('aria-pressed',String(button.dataset.simpleKind===value.orderKind));for(const button of $('simple-flex-basis').querySelectorAll('[data-simple-basis]'))button.setAttribute('aria-pressed',String(button.dataset.simpleBasis===value.flexBasis));$('simple-flex-basis').hidden=value.orderKind!=='FLEX';$('simple-consult-fixed').hidden=value.orderKind!=='FIXED';}
+ function paintOrder(){const {orderKind,flexBasis}=get();period(flexBasis,orderKind);}
  function disposeDate(){for(const [node,type,listener]of dateListeners)node.removeEventListener(type,listener);dateListeners=[];date?.destroy();date=null;}
  function renderDate(){
   const mode=get().orderKind==='ONCE'?'ONCE':'FIXED';
@@ -117,7 +133,7 @@ export function createSimpleQuoteUI({bridge}){
   }finally{dateFinalizing=false;}
  }
  function focusDraft(){const field=$('simple-preferred-date');const inputs=[...field?.querySelectorAll('[data-order-date-part]')||[]];(inputs.find(input=>!input.value)||inputs.at(-1))?.focus({preventScroll:true});}
- function resetLocal(){localGeneration++;closeRegions();for(const owner of regionOwners.values())owner.destroy();regionOwners.clear();$('simple-site-regions')?.replaceChildren();disposeDate();dateMode=null;dateDirty=false;dateBaselineParts=null;dateLocalValue='';forceSync=true;}
- function render(){mount();const value=get();if(forceSync||document.activeElement!==$('simple-site-count'))numeric.replace($('simple-site-count'),value.siteCount);$('simple-regions-differ').checked=value.regionsDiffer;renderRegions(value);paintOrder();renderDate();forceSync=false;}
+ function resetLocal(){localGeneration++;countDraft=false;closeRegions();for(const owner of regionOwners.values())owner.destroy();regionOwners.clear();$('simple-site-regions')?.replaceChildren();disposeDate();dateMode=null;dateDirty=false;dateBaselineParts=null;dateLocalValue='';forceSync=true;}
+ function render(){mount();const value=get();if(forceSync||!countDraft&&document.activeElement!==$('simple-site-count'))numeric.replace($('simple-site-count'),value.siteCount);$('simple-regions-differ').checked=value.regionsDiffer;renderRegions(value);paintOrder();renderDate();forceSync=false;}
  return Object.freeze({render,resetLocal,focusDraft,focusQ3,hasDraft:dateEditing,inspect:()=>({draft:dateEditing()?{preferredDate:dateLocalValue,parts:date?.parts()}:null,dateParts:date?.parts()??null,q3InputValid:q3InputValid(),regions:activeRegions().map(owner=>owner.inspect()),state:structuredClone(get()),authStatus:'UNAVAILABLE',lastHandoff:null}),resumeAuth:()=>({ok:false,status:'UNAVAILABLE'})});
 }

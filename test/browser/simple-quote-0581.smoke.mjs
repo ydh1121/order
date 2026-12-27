@@ -88,7 +88,7 @@ try{
  await mkdir(evidence,{recursive:true});report.build=JSON.parse(await readFile(join(dist,'build-identity.json'),'utf8'));assert.equal(report.build.scope,'INTEGRATED_PRODUCT');
  const referenceBytes=await readFile(join(dist,'assets/iana-reference.json')),reference=JSON.parse(referenceBytes),collected=Date.parse(reference.manifest?.collectedAt);assert.ok(Number.isFinite(collected));browserTime=new Date(collected+1000).toISOString();
  report.clock={asOf:browserTime,basis:'CURRENT_BUILT_IANA_COLLECTED_AT_PLUS_1000MS',ianaVersion:reference.manifest.version,ianaSha256:hash(referenceBytes)};
- report.sourceHashes=[];for(const path of ['test/browser/simple-quote-0581.smoke.mjs','web/main.mjs','web/app.mjs','web/simple-quote-ui.mjs','web/simple-quote-contract.mjs','web/storage.mjs','web/date-field.mjs','web/simple-region-ui.mjs','web/quote-mode-switch.mjs','web/region-reference.mjs','web/date-field.css']){const bytes=await readFile(join(root,path));report.sourceHashes.push({path,bytes:bytes.length,sha256:hash(bytes)});}
+ report.sourceHashes=[];for(const path of ['test/browser/simple-quote-0581.smoke.mjs','web/main.mjs','web/app.mjs','web/simple-quote-ui.mjs','web/calculator-period.mjs','web/simple-quote-contract.mjs','web/storage.mjs','web/date-field.mjs','web/simple-region-ui.mjs','web/quote-mode-switch.mjs','web/region-reference.mjs','web/date-field.css']){const bytes=await readFile(join(root,path));report.sourceHashes.push({path,bytes:bytes.length,sha256:hash(bytes)});}
  const mime={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.woff2':'font/woff2'},actual=await realpath(dist);
  server=createServer(async(req,res)=>{try{assert.equal(req.method,'GET');const url=new URL(req.url,'http://localhost');if(url.pathname==='/__simple0583-fixture'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}).end('<!doctype html><title>Test-only storage setup</title>');return;}const path=await realpath(resolve(dist,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname)));if(!path.startsWith(actual+sep))throw Error('PATH_OUTSIDE_DIST');res.writeHead(200,{'content-type':mime[extname(path)]||'application/octet-stream','cache-control':'no-store'}).end(await readFile(path));}catch{res.writeHead(404).end('Not found');}});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));base=`http://127.0.0.1:${server.address().port}`;
@@ -164,6 +164,11 @@ try{
   const saved=await envelope(p);assert.equal(saved.revision,before.revision+1);
   assert.deepEqual(saved.data.lines,before.data.lines);assert.deepEqual(saved.data.simpleQuote,before.data.simpleQuote);
   await stage(p,'q3');await p.locator('#simple-site-count').fill('');
+  await p.locator('#simple-site-count').blur();
+  assert.equal(await p.locator('#simple-site-count').inputValue(),'');
+  assert.equal(await p.locator('#simple-site-count').getAttribute('aria-invalid'),'true');
+  await p.locator('#simple-regions-differ').click();
+  assert.equal(await p.locator('#simple-regions-differ').isChecked(),false);
   assert.equal(await p.locator('#save-checkpoint').isDisabled(),true);
   assert.equal(await p.locator('#to-result').innerText(),'미완료 1개 확인');
   await p.locator('#save-checkpoint').evaluate(button=>button.onclick());
@@ -171,6 +176,20 @@ try{
   await p.reload();await ready(p);
   assert.equal(await p.locator('#save-checkpoint').isEnabled(),true);
  });
+ await check('SIMPLE_WHEEL_REQUIRES_FOCUS_AND_POINTER',async({p})=>{
+  await known(p);await region(p);await stage(p,'q4');
+  const method=p.locator('#simple-order-kinds [role=listbox]'),basis=p.locator('#simple-flex-basis [role=listbox]');
+  const before=await raw(p),n=await writes(p);
+  await method.blur();await method.hover();await p.mouse.wheel(0,100);
+  await p.waitForTimeout(300); // Let native snap and the 115ms scroll fallback finish.
+  assert.equal(await raw(p),before);assert.equal(await writes(p),n);
+  await method.focus();await method.hover();await p.mouse.wheel(0,100);await waitSimple(p,'orderKind','FLEX');
+  const selected=await raw(p);
+  await basis.hover();await p.mouse.wheel(0,100);await p.waitForTimeout(300);
+  assert.equal(await raw(p),selected);assert.equal(await writes(p),n+1);
+  await basis.focus();await basis.hover();await p.mouse.wheel(0,100);await waitSimple(p,'flexBasis','WEEK');
+  assert.equal(await writes(p),n+2);
+ },{width:1440});
  await check('SIMPLE_FLEX_INCOMPLETE_AND_CHECKPOINT_RETRY',async({p})=>{
   await known(p);await region(p);await order(p,'FLEX');
   const checkpoint=p.locator('#save-checkpoint'),dialog=p.locator('#input-review-dialog');
@@ -180,6 +199,10 @@ try{
   assert.equal(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
   await dialog.locator('#input-review-result').click();await dialog.waitFor({state:'hidden'});
   assert.equal(await p.locator('#section-q4').getAttribute('data-open'),'true');
+  const basis=p.locator('#simple-flex-basis [role=listbox]');
+  assert.equal(await basis.getAttribute('aria-invalid'),'true');
+  assert.equal(await basis.evaluate(node=>document.activeElement===node),true);
+  assert.equal(await basis.locator('[aria-selected=true]').count(),0);
   await p.locator('[data-simple-basis="MONTH"]').click();await waitSimple(p,'flexBasis','MONTH');
   const original=await raw(p),n=await writes(p);
   await p.evaluate(key=>{

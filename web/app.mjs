@@ -495,8 +495,9 @@ function navigateOrderIssue(issue,{animate=true}={}){
    :issue.stage==='q2'?$('qty-'+S.lines[0]?.id)
    :issue.issueId==='simple:q3:REGION_REQUIRED'?$('q3-sites').querySelector('[data-simple-region]:not([hidden]) [data-selected="false"] [data-region-query]:enabled:not([hidden])')||$('simple-site-count')
    :issue.stage==='q3'?$('simple-site-count')
-   :issue.issueId==='simple:q4:FLEX_BASIS_REQUIRED'?document.querySelector('[data-simple-basis]')
-   :document.querySelector('#simple-order-kinds [data-simple-kind]');
+   :issue.issueId==='simple:q4:FLEX_BASIS_REQUIRED'?document.querySelector('#simple-flex-basis [role=listbox]')
+   :document.querySelector('#simple-order-kinds [role=listbox]');
+  if(issue.stage==='q4'&&target)target.setAttribute('aria-invalid','true');
   err('err-'+issue.stage,issue.message||'입력을 확인해 주세요.');target?.focus({preventScroll:true});target?.scrollIntoView({block:'nearest',behavior:'instant'});if(animate)orderShake(target);return !!target;
  }
  if(issue.blocker){const x=issue.stage==='q4'?'q4-regular-dialog':issue.stage==='q1'?'sku-dialog':'site-editor';document.getElementById(x)?.focus?.();return true}
