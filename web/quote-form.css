@@ -132,6 +132,11 @@
 #section-q3 .add-row[hidden] + .stage-footer { padding-block-start: var(--ui-field-nested-gap) }
 #q3-sites .q4-check-row { gap: var(--ui-action-gap) }
 #section-q3 #simple-site-count { width: 7ch; min-width: 7ch; --ui-egg-min-ch: 7 }
+#section-q3 .simple-region-field .qa-combo-editable[data-error=true] {
+  background: #fff0f2;
+  border-color: var(--ui-danger);
+}
+#section-q3 .qa-combo-editable[data-error=true] :is(input, .t-acc-chevron) { color: var(--ui-danger) }
 #site-editor-dialog #site-editor [data-q3-field] > .ui-field-title {
   position: static;
   transform: none;
