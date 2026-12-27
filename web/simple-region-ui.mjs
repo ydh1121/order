@@ -35,17 +35,30 @@ export function bindSimpleRegion(host,{idPrefix,label='사업장 1',value=null,l
  function editing(){return !!baseline&&(fields.root.input.value!==baseline.rootQuery||fields.leaf.input.value!==baseline.leafQuery||rootChoice?.code!==baseline.rootCode||leafChoice?.code!==baseline.leafCode);}
  function notify(){if(destroyed)return;const snapshot=inspect(),signature=JSON.stringify(snapshot);if(signature!==lastNotice){lastNotice=signature;onDraftChange(snapshot);}}
  function leafAvailable(){return !!rootChoice&&!fields.root.composing&&fields.root.input.value===rootChoice.label&&!regionSelection(rootChoice.code,rootChoice.code);}
+ let exposed=false;
+ function reveal(){
+  exposed=true;paint();
+  return [fields.root,fields.leaf].find(field=>!field.input.disabled&&field.input.getAttribute('aria-invalid')==='true')?.input;
+ }
  function paint(){
   const direct=rootChoice&&!!regionSelection(rootChoice.code,rootChoice.code);
   fields.leaf.wrap.hidden=!!direct;fields.leaf.input.disabled=!leafAvailable();fields.leaf.toggle.disabled=!leafAvailable();
   fields.root.control.dataset.selected=String(!!rootChoice&&fields.root.input.value===rootChoice.label);
   fields.leaf.control.dataset.selected=String(!!leafChoice&&fields.leaf.input.value===leafChoice.label);
+  for(const field of [fields.root,fields.leaf]){
+   const missing=exposed&&!field.wrap.hidden&&field.control.dataset.selected!=='true';
+   field.control.dataset.error=String(missing&&!field.composing);
+   field.input.setAttribute('aria-invalid',String(missing));
+   if(missing)field.input.setAttribute('aria-describedby','err-q3');
+   else field.input.removeAttribute('aria-describedby');
+  }
+  if(exposed&&fields.root.control.dataset.selected==='true'&&(direct||fields.leaf.control.dataset.selected==='true'))exposed=false;
   host.dataset.editing=String(editing());host.dataset.composing=String(fields.root.composing||fields.leaf.composing);
  }
  function close({notifyChange=true}={}){
   releaseMenu();releaseMenu=()=>{};openLevel=null;
   for(const f of Object.values(fields)){f.popup.hidden=true;f.list.hidden=true;f.empty.hidden=true;f.index=-1;f.input.setAttribute('aria-expanded','false');f.input.removeAttribute('aria-activedescendant');f.toggle.setAttribute('aria-expanded','false');}
-  if(notifyChange)notify();
+  if(notifyChange){paint();notify();}
  }
  function placeOpenMenu(f){
   const {popup,control}=f;
@@ -78,7 +91,7 @@ export function bindSimpleRegion(host,{idPrefix,label='사업장 1',value=null,l
  }
  function open(level,{all=false}={}){
   const f=fields[level];if(destroyed||f.input.disabled||f.composing||level==='leaf'&&!leafAvailable())return;
-  close({notifyChange:false});openLevel=level;
+  close({notifyChange:false});openLevel=level;f.control.dataset.error='false';
   f.options=filterRegionOptions(level==='root'?listRegionRoots():listRegionLeaves(rootChoice?.code),all?'':f.input.value);
   f.list.replaceChildren(...f.options.map(option=>{const b=node('button','',option.label);b.type='button';b.tabIndex=-1;b.id=f.list.id+'-option-'+option.code;b.dataset.regionOption=option.code;b.dataset.regionLevel=level;b.dataset.active='false';b.setAttribute('role','option');b.setAttribute('aria-selected','false');return b;}));
   f.list.hidden=false;f.empty.hidden=!!f.options.length;f.input.setAttribute('aria-expanded','true');f.toggle.setAttribute('aria-expanded','true');highlight(level,-1);placeOpenMenu(f);notify();
@@ -122,6 +135,8 @@ export function bindSimpleRegion(host,{idPrefix,label='사업장 1',value=null,l
  }
  for(const level of ['root','leaf']){
   const f=fields[level];
+  on(f.input,'blur',paint);
+  on(f.input,'pointerdown',()=>{f.control.dataset.error='false';});
   on(f.input,'input',()=>{if(destroyed)return;generation++;paint();if(!f.composing)open(level);else notify();});
   on(f.input,'compositionstart',()=>{if(destroyed)return;generation++;f.composing=true;close({notifyChange:false});paint();notify();});
   on(f.input,'compositionend',()=>{if(destroyed)return;generation++;f.composing=false;paint();open(level);});
@@ -147,5 +162,5 @@ export function bindSimpleRegion(host,{idPrefix,label='사업장 1',value=null,l
  const outside=event=>{if(openLevel&&!host.contains(event.target)&&!fields[openLevel].popup.contains(event.target))close();};on(doc,'pointerdown',outside);on(doc,'focusin',outside);
  const destroy=()=>{if(destroyed)return;generation++;close({notifyChange:false});destroyed=true;listeners.forEach(([el,type,fn])=>el.removeEventListener(type,fn));owners.delete(host);};
  setValue(value,{legacyText,force:true});
- const api=Object.freeze({setValue,close,inspect,destroy});owners.set(host,api);return api;
+ const api=Object.freeze({setValue,close,inspect,reveal,destroy});owners.set(host,api);return api;
 }

@@ -493,7 +493,7 @@ function navigateOrderIssue(issue,{animate=true}={}){
   if(S.open!==issue.stage&&!changeOpen(issue.stage))return false;
   const target=issue.stage==='q1'?document.querySelector('#sku-editor:not([hidden]) [data-pick],#added-lines [data-edit]')
    :issue.stage==='q2'?$('qty-'+S.lines[0]?.id)
-   :issue.issueId==='simple:q3:REGION_REQUIRED'?$('q3-sites').querySelector('[data-simple-region]:not([hidden]) [data-selected="false"] [data-region-query]:enabled:not([hidden])')||$('simple-site-count')
+   :issue.issueId==='simple:q3:REGION_REQUIRED'?simpleUI.revealRegions()||$('simple-site-count')
    :issue.stage==='q3'?$('simple-site-count')
    :issue.issueId==='simple:q4:FLEX_BASIS_REQUIRED'?document.querySelector('#simple-flex-basis [role=listbox]')
    :document.querySelector('#simple-order-kinds [role=listbox]');

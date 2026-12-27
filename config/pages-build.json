@@ -42,7 +42,7 @@
     {
       "source": "web/app.mjs",
       "output": "app.mjs",
-      "sha256": "b8fc9635e5bfe40ef015da6c44536e79273072d13b881d600a7e0958c8812159"
+      "sha256": "eaa299b12c7013dbda339a1818741881f1e52ab1f180ee9a4ff287e7422d4892"
     },
     {
       "source": "web/common-ui.mjs",
@@ -152,7 +152,7 @@
     {
       "source": "web/simple-quote-ui.mjs",
       "output": "simple-quote-ui.mjs",
-      "sha256": "c4a15de5e6360bded90f61e4d320b1a2bd7d5bbdd4c907e84c24cd8ff61a94f3"
+      "sha256": "a54b920e3bda5fb97820ee0983e337610bc798a068a0d77badaab0b04394c2f5"
     },
     {
       "source": "web/quote-document.mjs",
@@ -182,7 +182,7 @@
     {
       "source": "web/simple-region-ui.mjs",
       "output": "simple-region-ui.mjs",
-      "sha256": "4064aedf5d5f79bd4c5d4f1cc66292f815c77264ecbbe1efc3414e509e16a4bb"
+      "sha256": "1bf1bb4b828a5d48643979efbe281a33b4d620051f0c7deece39fdcf44e89a59"
     },
     {
       "source": "web/assets/CODE1_jelly_interactive.svg",
@@ -262,7 +262,7 @@
     {
       "source": "web/quote-form.css",
       "output": "quote-form.css",
-      "sha256": "84d9c2d9fda6e009420af9b343f3c54af458afa908e6f3ef4762a62a24c6fb11"
+      "sha256": "58f54b17decdd0c8fbe1f5d74dc36dce225dbe787ad161251bb5ba6a0ab15e04"
     },
     {
       "source": "web/assets/pretendard-variable-9599f12fd42f.woff2",

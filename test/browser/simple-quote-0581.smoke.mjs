@@ -310,6 +310,36 @@ try{
   const field=p.locator('#simple-site-count');for(const value of ['','1','12']){await field.fill(value);await ready(p);assert.deepEqual((await simple(p)).sites.slice(0,2),original);}assert.equal((await simple(p)).sites.length,12);await field.fill('1');await ready(p);assert.equal((await simple(p)).sites.length,12);await field.press('Tab');await p.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).data.simpleQuote.sites.length===1,SIMPLE_KEY);await ready(p);assert.deepEqual((await simple(p)).sites,[original[0]]);
   await p.locator('#simple-regions-differ').uncheck();await ready(p);await p.locator('#simple-regions-differ').check();await ready(p);assert.deepEqual((await simple(p)).sites,[original[0]]);const saved=await raw(p);await p.reload();await ready(p);assert.equal(await raw(p),saved);
  });
+ await check('S83_12_REGION_RECOVERY_AFTER_CLOSING_THE_LIST',async({p})=>{
+  await known(p);await stage(p,'q3');
+  const count=p.locator('#simple-site-count'),next=p.locator('#q3-next');
+  const expectMissing=async input=>{
+   await next.click();await ready(p);
+   await p.waitForFunction(el=>el===document.activeElement,await input.elementHandle(),{timeout:3000});
+   assert.equal(await input.getAttribute('aria-invalid'),'true');
+   assert.equal(await input.getAttribute('aria-describedby'),'err-q3');
+   assert.equal(await p.locator('#err-q3').isVisible(),true);
+   assert.equal(await p.locator('#section-q3').getAttribute('data-open'),'true');
+  };
+  await count.fill('');await expectMissing(count);
+  await count.fill('2');await count.press('Enter');await ready(p);
+  const host=shared(p),root=host.locator('[data-region-query=root]'),leaf=host.locator('[data-region-query=leaf]');
+  await expectMissing(root);
+  await host.locator('[data-region-toggle=root]').click();
+  await host.locator('[data-region-option="1100000000"]').click();
+  await leaf.press('Tab');await expectMissing(leaf);
+  assert.equal(await root.inputValue(),'서울특별시');
+  assert.equal((await simple(p)).sharedRegionSelection,null);
+  await p.locator('#simple-regions-differ').check();await ready(p);
+  const sites=p.locator('[data-simple-site-region-host]');
+  await selectRegion(p,'1100000000','1168000000',sites.first());
+  await expectMissing(sites.nth(1).locator('[data-region-query=root]'));
+  await selectRegion(p,'1100000000','1174000000',sites.nth(1));
+  await next.click();await p.waitForFunction(()=>document.querySelector('#section-q4').dataset.open==='true');
+  await stage(p,'q3');
+  assert.deepEqual((await simple(p)).sites.map(s=>s.regionSelection.leafCode),['1168000000','1174000000']);
+  assert.equal(await sites.locator('[aria-invalid=true]').count(),0);
+ });
  await check('S83_13_REGION_CHO_SEONG_KEYBOARD_QUERY_ZERO_SELECTION_ONE',async({p})=>{
   await known(p);await stage(p,'q3');const host=shared(p),root=host.locator('[data-region-query="root"]'),n=await writes(p),before=await raw(p);await root.fill('ㅅㅇ');assert.equal(await host.locator('[data-region-option="1100000000"]').count(),1);await root.press('Enter');assert.equal(await raw(p),before);await root.press('ArrowDown');assert.equal(await raw(p),before);await root.press('Enter');assert.equal(await writes(p),n);assert.equal((await simple(p)).sharedRegionSelection,null);
   const leaf=host.locator('[data-region-query="leaf"]');await leaf.fill('ㄱㄴ');await leaf.press('ArrowDown');await leaf.press('Enter');await waitSimple(p,'sharedRegionSelection.leafCode','1168000000');assert.equal(await writes(p),n+1);assert.equal((await simple(p)).sharedRegion,'서울특별시 강남구');assert.equal((await simple(p)).sharedRegionSelection.rootCode,'1100000000');
