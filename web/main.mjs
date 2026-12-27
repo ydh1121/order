@@ -8,3 +8,6 @@ const app=createOrderApp({quoteMode:new URL(location.href).searchParams.get('mod
 const review=createQ4Review({bridge:app.regularBridge});
 app.connectQ4(review);
 await app.boot();
+
+import {mountIntroduction} from './introduction.mjs';
+mountIntroduction(document);

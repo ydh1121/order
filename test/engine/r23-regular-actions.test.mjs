@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+import {parse} from 'acorn';
+import {mountOrderMenu} from '../../web/order-menu.mjs';
+
+// Exercise the actual result callback without starting the editor, transport or storage.
+const source=await readFile(new URL('../../web/app.mjs',import.meta.url),'utf8');
+const ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});
+const body=ast.body.find(n=>n.declaration?.id?.name==='createOrderApp').declaration.body.body;
+const notice=body.find(n=>n.id?.name==='explainResultAction');
+const screen=body.flatMap(n=>n.declarations||[]).find(d=>d.id.name==='resultScreen');
+const callback=screen.init.arguments[1].properties.find(p=>p.key.name==='onAction');
+function controls({onAuthRequest=null,privateProduct=false,delayedHistory=false}={}){
+ const map=new Map(),events=[],callbacks=[],history={state:null},frames=[];
+ function node(){
+  const children=new Map();
+  return {setAttribute(){},querySelector(key){if(!children.has(key))children.set(key,{});return children.get(key);}};
+ }
+ const document={createElement:node,body:{append(element){map.set(element.id,element);}}};
+ map.set('receipt',node());
+ const $=id=>{if(!map.has(id)&&id!=='result-action-notice')map.set(id,node());return map.get(id);};
+ const shell={
+  open(dialog,config){
+   assert.equal(config.history,true);assert.equal(config.role,'confirm');dialog.open=true;events.push(config);
+   if(delayedHistory)history.state={token:events.length};
+  },
+  close(dialog,{after}={}){dialog.open=false;after?.();}
+ };
+ const ctx=vm.createContext({$,document,window:{OrderModalShell:shell},onAuthRequest,privateProduct,URL,history,
+  performance:{now:()=>0},requestAnimationFrame:fn=>frames.push(fn),
+  issuedId:()=>privateProduct?'issued':null,location:{origin:'https://example.test',assign:url=>callbacks.push(url)},show:page=>callbacks.push(page)});
+ const action=vm.runInContext(source.slice(notice.start,notice.end)+'\n({'+source.slice(callback.start,callback.end)+'}).onAction',ctx);
+ return {action,$,events,callbacks,history,frames};
+}
+test('public result has three specific non-submission notices, one modal and same-mode input return',()=>{
+ const {$,action,events,callbacks}=controls();
+ let previous=null;
+ for(const [id,label] of [['verify','사업자 확인'],['consult','상담'],['delivery','납품']]){
+  action(id);action(id);
+  const dialog=$('result-action-notice');
+  if(previous)assert.equal(dialog,previous);
+  previous=dialog;
+  assert.ok($('result-action-title').textContent.includes(label));
+  assert.equal(events.at(-1).returnFocus,$('receipt').querySelector('[data-action="'+id+'"]'));
+  assert.equal(events.at(-1).initialFocus(),dialog.querySelector('[data-result-close]'));
+  dialog.querySelector(id==='delivery'?'[data-result-inputs]':'[data-result-close]').onclick();
+  assert.equal(dialog.open,false);
+ }
+ assert.equal(events.length,3);
+ assert.deepEqual(callbacks,['form']);
+});
+test('immediate close waits for the dialog history entry to retire before returning to inputs',()=>{
+ const {$,action,frames,callbacks,history}=controls({delayedHistory:true});
+ action('verify');
+ $('result-action-notice').querySelector('[data-result-inputs]').onclick();
+ frames.shift()();
+ assert.deepEqual(callbacks,[]);
+ history.state=null;
+ frames.shift()();
+ assert.deepEqual(callbacks,['form']);
+ assert.equal(frames.length,0);
+});
+test('injected verification and private issued actions retain their own routes',()=>{
+ let attempts=0;
+ const supplied=controls({onAuthRequest:()=>attempts++});
+ supplied.action('verify');assert.equal(attempts,1);assert.equal(supplied.events.length,0);
+ supplied.action('consult');assert.equal(attempts,1);assert.equal(supplied.events.length,1);
+ const issued=controls({privateProduct:true,onAuthRequest:()=>assert.fail('private path')});
+ for(const key of ['verify','consult','delivery'])issued.action(key);
+ assert.equal(issued.events.length,0);
+ assert.deepEqual(issued.callbacks.map(url=>new URL(url).search),['?view=roles-r3&menu=business','?view=roles-r3&menu=consult&quote=issued','?view=roles-r3&menu=delivery&quote=issued']);
+});
+test('menu reads once per visible visit and discards stale responses',async t=>{
+ const reads=[];
+ let menu;
+ const element=()=>Object.assign(new EventTarget(),{setAttribute(){},append(){},focus(){}});
+ const brand={after:el=>{menu=el;}};
+ const win=new EventTarget(),doc=Object.assign(new EventTarget(),{hidden:false,createElement:element,querySelector:()=>({querySelector:()=>brand})});
+ const replacements={window:win,document:doc,fetch:(path,options)=>new Promise(resolve=>reads.push({path,options,resolve}))};
+ for(const [name,value] of Object.entries(replacements)){
+  const previous=Object.getOwnPropertyDescriptor(globalThis,name);
+  Object.defineProperty(globalThis,name,{configurable:true,value});
+  t.after(()=>previous?Object.defineProperty(globalThis,name,previous):delete globalThis[name]);
+ }
+ const visible=flag=>{doc.hidden=!flag;doc.dispatchEvent(new Event('visibilitychange'));};
+ const answer=async(i,enabled)=>{
+  const {path,options,resolve}=reads[i];
+  assert.equal(path,'/api/order/features');assert.equal(options.credentials,'omit');assert.equal(options.cache,'no-store');
+  resolve({ok:true,json:async()=>({orderMenu:enabled})});
+  await new Promise(done=>setImmediate(done));
+ };
+ mountOrderMenu({simple:true,switchMode(){}});
+ await answer(0,true);
+ win.dispatchEvent(new Event('pageshow'));assert.equal(reads.length,1);assert.equal(menu.hidden,false);
+ visible(false);visible(true);assert.equal(reads.length,2);
+ win.dispatchEvent(new Event('pagehide'));visible(false);win.dispatchEvent(new Event('pageshow'));
+ visible(true);win.dispatchEvent(new Event('pageshow'));assert.equal(reads.length,3);
+ await answer(2,false);await answer(1,true);assert.equal(menu.hidden,true);
+});

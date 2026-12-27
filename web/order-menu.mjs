@@ -31,15 +31,21 @@ export function mountOrderMenu({simple, switchMode}) {
   container.addEventListener('focusout',e=>{if(!container.contains(e.relatedTarget))close();});
   window.addEventListener('popstate',()=>close());
   container.append(trigger,panel);brand.after(container);
-  let generation=0;
+  // Mount and the initial pageshow belong to one visit. A bfcache restore
+  // also fires both pageshow and visibilitychange, in browser-specific order.
+  let generation=0,checked=false;
+  function suspend(){checked=false;generation++;}
   async function check(){
+    if(document.hidden||checked)return;
+    checked=true;
     const id=++generation;let enabled=false;
     try{const res=await fetch('/api/order/features',{credentials:'omit',redirect:'error',cache:'no-store'});
       enabled=res.ok && (await res.json()).orderMenu===true;
     }catch{/* Default remains closed. */}
     if(id===generation){container.hidden=!enabled;if(!enabled)close();}
   }
+  window.addEventListener('pagehide',suspend);
   window.addEventListener('pageshow',check);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else void check();});
   check();
 }

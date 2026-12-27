@@ -1839,7 +1839,9 @@ button,input,select,textarea{font-family:inherit}
 #input-review-rows>li{padding:8px 0;border-bottom:1px solid var(--ui-line,#e3e3e3)}
 #input-review-rows>li>div{display:flex;align-items:center;justify-content:space-between}
 #input-review-rows h3{font-size:1rem;margin:0}
-#input-review-rows button{min-height:44px}
+#input-review-rows button{min-width:44px;min-height:44px;margin-inline-start:auto;flex:none}
+#input-review-rows .review-status{margin-inline:8px;padding:3px 7px;border-radius:6px;background:#fff1e9;color:#983500;font-size:.8125rem;font-weight:600;white-space:nowrap}
+#save-checkpoint:disabled:not([aria-busy=true]),#input-review-save:disabled{opacity:.45;cursor:not-allowed}
 #input-review-rows ul{list-style:none;margin:0;padding:0;font-size:.92rem;line-height:1.65;overflow-wrap:anywhere}
 #input-review-dialog .ui-transaction-group{display:flex;flex-wrap:wrap;gap:6px}
 #input-review-dialog .ui-transaction-action{flex:1 1 auto;min-height:44px;white-space:normal}

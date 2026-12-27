@@ -26,7 +26,7 @@ export function quoteReviewSections(model){
   const termsRows=[];
   if(order){
     termsRows.push(kinds[order.kind]||'주문 방식 미입력');
-    if(order.kind==='FLEX'&&order.flexBasis)termsRows.push(order.flexBasis==='MONTH'?'월 기준':'주 기준');
+    if(order.kind==='FLEX')termsRows.push(!order.flexBasis?'주 단위 또는 월 단위를 선택해 주세요.':order.flexBasis==='MONTH'?'월 기준':'주 기준');
     if(order.preferredDate)termsRows.push('납품 희망일 '+order.preferredDate);
   }else{
     for(const term of terms.rows){
@@ -44,18 +44,26 @@ export function quoteReviewSections(model){
   ];
 }
 
-export function bindQuoteInputReview({document:doc,shell,quoteDocument,canReview,editStage}){
+export function bindQuoteInputReview({document:doc,shell,quoteDocument,canReview,editStage,validation}){
   const dialog=doc.getElementById('input-review-dialog'),trigger=doc.getElementById('input-review-open');
   const byId=id=>doc.getElementById(id);
   const create=(tag,content)=>{const node=doc.createElement(tag);node.textContent=content;return node;};
   const close=after=>shell.close(dialog,{after});
   function open(){
     if(dialog.open||!canReview())return false;
-    const model=quoteDocument();
+    const model=quoteDocument(),projection=validation();
     byId('input-review-title').textContent=(model.inputScope.mode==='SIMPLE'?'간편':'상세')+' 견적 입력 검토';
     const sections=quoteReviewSections(model).map(({stage,title,values})=>{
       const item=doc.createElement('li'),head=doc.createElement('div'),list=doc.createElement('ul');
+      item.dataset.reviewStage=stage;
+      const state=projection.stageStates[stage],count=projection.counts[stage];
+      const status=count?'미완료':state.awaiting?'확인 중':state.confirmation?'확인 필요':'';
       head.append(create('h3',title));
+      if(status){
+        const badge=create('span',status);
+        badge.className='review-status';
+        head.append(badge);
+      }
       const edit=create('button','수정');edit.type='button';edit.className='ui-copy-action';edit.setAttribute('aria-label',title+' 수정');
       edit.onclick=()=>close(()=>editStage(stage));head.append(edit);
       for(const value of values.length?values:['미입력'])list.append(create('li',value));
