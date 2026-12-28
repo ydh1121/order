@@ -26,7 +26,7 @@ import {blankSimpleQuote,projectSimpleQuote,upgradeSimpleQuote,projectSimpleInpu
 import {bindQuoteModeSwitch} from './quote-mode-switch.mjs';
 import {createSimpleQuoteUI} from './simple-quote-ui.mjs';
 import {buildQuoteDocumentModel} from './quote-document.mjs';
-export function createOrderApp({quoteProvider=null,quoteMode='detailed',onAuthRequest=null}={}){
+export function createOrderApp({quoteProvider=null,quoteMode='detailed',onAuthRequest=null,onModeRequest=null}={}){
 const simpleMode=quoteMode==='simple';
 let q4ReviewUI=null,simpleUI=null;
 let simpleConsultationGeneration=0,skuConsultationAdvance=false;
@@ -165,7 +165,7 @@ bindQuoteModeSwitch({
   }
   return save(candidate,{publish:false,canCommit:()=>canCommit()&&checkpointSignature(bodyCheckpoint())===signature,errorId:'quote-mode-error'});
  },
- navigate:toSimple=>{const target=new URL(location.href);if(toSimple)target.searchParams.set('mode','simple');else target.searchParams.delete('mode');target.hash='/form';location.assign(target.href);},
+ navigate:toSimple=>{if(onModeRequest)return onModeRequest(toSimple);const target=new URL(location.href);if(toSimple)target.searchParams.set('mode','simple');else target.searchParams.delete('mode');target.hash='/form';location.assign(target.href);},
  preference:{get:()=>{try{return location.protocol!=='file:'&&localStorage.getItem('order_quote_mode_notice_v1')==='dismissed';}catch{return false;}},set:()=>{try{if(location.protocol!=='file:')localStorage.setItem('order_quote_mode_notice_v1','dismissed');}catch{}}}
 });
 // Explicit reset is a revisioned tombstone, never removeItem plus legacy fallback.
@@ -808,6 +808,12 @@ function renderQ2(){
   // The disabled preview lives outside the bound list and has no saved line.
   preview.innerHTML=q2LineMarkup({id:'preview',pack:'30',qty:'',price:'',qtyUnit:'tray'});
   preview.querySelector('fieldset').disabled=true;
+  // A reset must leave zero bound lines, including for form-wide selectors.
+  for(const node of preview.querySelectorAll('*')){
+   for(const key of Object.keys(node.dataset)){
+    if(key.startsWith('line')||key.startsWith('simple')||key==='unitTrigger')delete node.dataset[key];
+   }
+  }
   preview.querySelector('legend')?.remove();
   err('err-q2','');
  }
@@ -936,7 +942,7 @@ function renderDelivery(){
   const fields=saved?deliveryQuantityMarkup(l,a,true):{monthly:null,perDelivery:null};
   return `<div class="allocation-item q4-body-site" data-allocation="${esc(a.id)}"><div class="allocation-summary"${saved?' data-saved-row':''}><div class="allocation-summary-copy"><h4 class="q4-body-site-title">${esc(name)}</h4>${addressLines(locationById(a.locationId)).length?`<span class="q4-body-site-detail ui-location-lines">${addressMarkup(locationById(a.locationId))}</span>`:''}</div>${actions}${deliverySummary(saved?esc(deliveryLabel(a)):null,fields)}</div></div>`;
   }).join('')||'';
-  return `<div class="delivery-product q4-body-item" data-q4-body-line="${esc(key)}" data-expanded="${expanded}" data-complete="${complete}" data-error="${error}"><h3 class="q4-body-heading"><button type="button" class="q4-body-toggle" id="${esc(id)}-header" data-q4-body-toggle="${esc(key)}" aria-expanded="${expanded}" aria-controls="${esc(id)}-panel"><span class="q4-body-heading-copy"><strong class="q4-body-title">${esc(itemIdentity(l))}</strong>${deliverySubtitle(rows)}</span><span class="q4-body-chevron" aria-hidden="true">${CODE1_UI.chevron}</span></button></h3><div class="q4-body-panel" id="${esc(id)}-panel" role="region" aria-labelledby="${esc(id)}-header" aria-hidden="${!expanded}"><div class="q4-body-panel-inner"${expanded?'':' inert'}>${content}${deliveryActions(key,rows,esc)}</div></div></div>`;
+  return `<div class="delivery-product q4-body-item" data-q4-body-line="${esc(key)}" data-expanded="${expanded}" data-complete="${complete}" data-error="${error}"><h3 class="q4-body-heading"><button type="button" class="q4-body-toggle" id="${esc(id)}-header" data-q4-body-toggle="${esc(key)}" aria-expanded="${expanded}" aria-controls="${esc(id)}-panel"><span class="q4-body-heading-copy"><strong class="q4-body-title">${esc(itemIdentity(l))}</strong>${deliverySubtitle(rows)}</span><span class="q4-body-chevron" aria-hidden="true">${CODE1_UI.chevron}</span></button></h3><div class="q4-body-panel" id="${esc(id)}-panel" role="region" aria-labelledby="${esc(id)}-header" aria-hidden="${!expanded}"><div class="q4-body-panel-inner"${expanded?'':' inert'}>${content}${deliveryActions(key,rows,esc,OrderIcons)}</div></div></div>`;
  }).join('');
  updateResultCTA();
 }
@@ -1002,20 +1008,11 @@ async function upsertSku(confirmed=false){
  err('err-q1','');closeSkuDialog(()=>render());
  if(!wasInitial)requestAnimationFrame(()=>$('added-lines').querySelector(`[data-line-id="${CSS.escape(String(copy.id))}"] button`)?.focus({preventScroll:true}));
 }
-function finishQty(){
- if(!q2Numeric.inspect().valid)return;
- if(!S.lines.length)return errorAt('q1','계란을 먼저 선택해 주세요.');
- if(simpleMode?!inspectSimpleQuote(S).stages.q2.ready:buyerTotal()===null){
-  err('err-q2',simpleMode?'월 구매량을 확인해 주세요.':'계란별 월 구매량과 단가를 확인해 주세요.');
-  if(simpleMode)$('q2-lines').querySelector('[data-line-qty]')?.focus();
-  return;
- }
- err('err-q2','');if(changeOpen('q3'))navigateRegularStage('q3');
-}
 function finishAddress(){if(!guardPendingEdits('q3-next'))return;if(!S.locations.length)return err('err-q3','사업장을 먼저 추가해 주세요.');return withStoredEmailProofs('q3-next',proofs=>{const bad=S.locations.find(site=>OrderSiteContract.issues(site,{emailProof:proofs.get(site.id)}).length);if(bad){const issues=OrderSiteContract.issues(bad,{emailProof:proofs.get(bad.id)});if(issues.every(OrderSiteContract.isAwaiting)){refreshCompletionBadges();return false;}err('err-q3',issues[0].message);editSite(bad.id);q3PaintErrors(issues);return false;}err('err-q3','');if(changeOpen('q4'))navigateRegularStage('q4');return true;});}
 function finishMode(){if(!requestValidationFeedback('q4-finish'))return;err('err-q4','');if(changeOpen(''))navigateRegularStage(null)}
 $('guest-detailed').onclick=()=>{
  if(simpleMode){
+  if(onModeRequest)return onModeRequest(false);
   const target=new URL(location.href);
   target.searchParams.delete('mode');
   target.searchParams.delete('quote');
@@ -1032,7 +1029,12 @@ $('q2-prerequisite-action').onclick=backToSpec;
 document.querySelectorAll('.accordion-trigger[data-open]').forEach(b=>b.addEventListener('click',()=>{
  const target=b.dataset.open;
  if(S.open==='q2'&&target==='q1')return backToSpec();
- if(S.open==='q2'&&target==='q3'&&S.lines.length)return finishQty();
+ // Opening a section is not a submission. Keep incomplete rows editable and
+ // use the same transaction guard as every other header. Final validation stays on the CTA.
+ if(S.open==='q2'&&target==='q3'&&S.lines.length){
+  if(changeOpen('q3'))navigateRegularStage('q3');
+  return;
+ }
  if(S.open==='q4'&&target==='q4')return simpleMode?simpleUI.finishOrder():finishMode();
  changeOpen(S.open===target?'':target);
 }));

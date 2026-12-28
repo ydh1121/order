@@ -1997,8 +1997,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 /* Tab uses the same controls as touch and mouse. Native inputs, validation,
    the committed selection and the system's high-contrast focus stay distinct. */
 @media(forced-colors:none){
-  :is(#page-home,#page-form,#page-result,.quote-company,.header,dialog,.ui-quantity-menu,.simple-region-overlay) :is(button,summary,[role=option]):focus-visible:not(:where([aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:0}
+  :is(#page-home,#page-result,.quote-company,.header,.order-sheet) :is(button,summary,[role=option]):focus-visible:not(:where([aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:0}
 }
 @media(forced-colors:active){
-  :is(#page-home,#page-form,#page-result,.quote-company,.header,dialog,.ui-quantity-menu,.simple-region-overlay) :is(button,summary,[role=option]):focus-visible:not(:where([aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:2px solid Highlight;outline-offset:2px}
+  :is(#page-home,#page-result,.quote-company,.header,.order-sheet) :is(button,summary,[role=option]):focus-visible:not(:where([aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:2px solid Highlight;outline-offset:2px}
 }

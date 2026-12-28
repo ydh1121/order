@@ -181,7 +181,7 @@ function formBody(mode){
     </form>${login?`<div class="auth-footer"><span>아직 계정이 없나요?</span>${button('회원가입','signup','text blue')}</div>`:mode==='password'?`<div class="auth-account-lookup">${button('가입한 이메일을 모르겠어요','lookup','text lookup-link')}</div>`:''}`;
 }
 
-export function createAccountAccess(root){
+export function createAccountAccess(root,{signIn}={}){
   const sheet=root.closest('dialog'),scroll=root.parentElement;
   const find=selector=>root.querySelector(selector);
   const now=()=>root.dataset.authScreen;
@@ -269,6 +269,16 @@ export function createAccountAccess(root){
       const target=required.checked?privacy:required;
       notice(required.checked?'개인정보 수집 및 이용 안내를 확인해 주세요.':'필수 약관에 동의해 주세요.',find('.consent-block'));
       target.focus();return;
+    }
+    if(now()==='login'&&typeof signIn==='function'){
+      // Only a caller-provided sign-in service can accept the credentials.
+      const accepted=signIn(email.value.trim(),password.value);
+      password.value='';
+      if(accepted!==true){
+        notice('이메일 또는 비밀번호를 확인해 주세요.',primary);
+        password.focus({preventScroll:true});
+      }
+      return;
     }
     notice(signup?'회원가입과 이메일 인증은 아직 연결되지 않았어요. 가입 정보와 동의 내역은 전송되지 않았어요.':password?'로그인 기능이 아직 연결되지 않았어요. 입력한 정보는 전송되지 않았어요.':'비밀번호 찾기는 아직 연결되지 않았어요. 이메일을 보내지 않았어요.',primary);
   }

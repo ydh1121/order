@@ -3,7 +3,7 @@ import {createAccountAccess} from './account-access.mjs';
 import {createBusinessVerification} from './business-verification.mjs';
 import {mountIntroPagination} from './intro-pagination.mjs';
 
-export function mountIntroduction(doc) {
+export function mountIntroduction(doc,{signIn,onModeRequest}={}) {
   const home=doc.getElementById('page-home');
   if(!home?.querySelector('.intro-track'))return;
   const win=doc.defaultView,rail=home.querySelector('.intro-track'),panel=home.querySelector('.intro-window');
@@ -121,7 +121,13 @@ export function mountIntroduction(doc) {
     finally{selecting=false;}
   });
 
-  const account=createAccountAccess(doc.getElementById('access-content'));
+  const account=createAccountAccess(doc.getElementById('access-content'),{
+    signIn:typeof signIn==='function'?(email,password)=>{
+      if(signIn(email,password)!==true)return false;
+      accessSheet.close();
+      return true;
+    }:undefined
+  });
   const accessSheet=bindBottomSheet(access,{onClose:()=>account.clear()});
   const companySheet=bindBottomSheet(company,{kind:'company'});
   const guest=doc.getElementById('guest-detailed'),openDetailed=guest.onclick;
@@ -142,6 +148,7 @@ export function mountIntroduction(doc) {
   const steps=home.querySelector('.intro-member-actions');
   function startQuote(isSimple){
     if(!isSimple){openDetailed();return;}
+    if(onModeRequest)return onModeRequest(true);
     const target=new URL(win.location.href);
     target.searchParams.delete('quote');target.searchParams.delete('step');
     target.searchParams.set('mode','simple');target.hash='/form';

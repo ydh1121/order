@@ -172,8 +172,11 @@ export function mountBrandAccountMenu(brand, initial = {}) {
     const limit=Math.max(1,Math.min(320,width-24,right-x-12)),bottom=y+height-12;
     const css=win.getComputedStyle(contents),gutters=parseFloat(css.paddingLeft)+parseFloat(css.paddingRight)||0;
     panel.style.setProperty('--obm-page-limit',Math.max(1,limit-gutters)+'px');
-    const natural=pages.at(-1).node.offsetWidth;
-    const w=natural?Math.min(limit,Math.ceil(natural+gutters)):limit;
+    // Keep the approved page widths when glyph metrics round down by a pixel.
+    // Larger text and a narrower visual viewport still take precedence.
+    const page=pages.at(-1),natural=page.node.offsetWidth;
+    const minimum={root:176,profile:180,manage:202}[page.id]||0;
+    const w=natural?Math.min(limit,Math.max(minimum,Math.ceil(natural+gutters))):limit;
     // Use the visible logo's upper-right corner, not its 44px hit target
     // or the padded SVG viewport. The same corner stays fixed for long forms.
     // Give the menu only the space below that origin; its existing scroll

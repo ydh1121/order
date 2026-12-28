@@ -105,7 +105,7 @@ html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96
 }
 #page-form .q4-item-controls{display:flex;align-items:stretch;gap:8px;padding-bottom:12px}
 #page-form .q4-item-controls button{box-sizing:border-box;flex:1 1 0;min-width:0;min-height:44px;margin:0;padding:8px;border:0;border-radius:10px;background:var(--calc-choice-surface,#f1f3f6);color:var(--text-primary,#20272a);font:inherit;font-size:var(--type-small);font-weight:600;display:inline-flex;align-items:center;justify-content:center;text-align:center;word-break:keep-all;cursor:pointer}
-#page-form .q4-item-controls .q4-body-assignment-action{background:#e0e9ff;color:#234cc2}
+#page-form .q4-item-controls .q4-body-assignment-action{gap:4px;background:#e0e9ff;color:#234cc2}
 #page-form .q4-item-controls .q4-item-edit{background:var(--calc-selected,#315dde);color:white}
 @media(hover:hover) and (pointer:fine){
   #page-form .q4-item-controls .q4-item-edit:hover{background:var(--action-hover-blue,#234cc2)}
@@ -118,3 +118,25 @@ html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96
 #q4-regular-dialog #q4-regular-title :is(.ui-badge-label,.q4-spec-badge){display:inline-flex;align-items:center}
 #q4-regular-dialog #q4-regular-title .ui-badge-label{flex-wrap:wrap;gap:4px}
 #q4-regular-dialog #q4-regular-title .q4-spec-badge{padding:3px 7px;border-radius:6px;background:#e8edf3;color:var(--text-primary,#20272a);font-size:var(--type-small);white-space:nowrap}
+
+/* These are product quote controls in both the page and the embedded workspace.
+ * Leave built-in keyboard focus, input errors and confirmed choices independent. */
+@media(forced-colors:none){
+  :is(#page-form, dialog.q1-sku-dialog, dialog.q4-regular-dialog, dialog.ui-editor-dialog, .ui-quantity-menu, .simple-region-overlay) :is(button,summary,[role=option]):focus-visible:not(:where([aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:revert;outline-offset:revert}
+}
+@media(forced-colors:active){
+  :is(#page-form, dialog.q1-sku-dialog, dialog.q4-regular-dialog, dialog.ui-editor-dialog, .ui-quantity-menu, .simple-region-overlay) :is(button,summary,[role=option]):focus-visible{outline:2px solid Highlight;outline-offset:2px}
+}
+#page-form #q2-prerequisite .q2-preview-overlay > button:not(:disabled){
+  width:auto;min-width:96px;min-height:44px;padding:8px 20px;
+  border:0;border-radius:10px;background:#315de6;color:white;
+  font:inherit;font-size:1rem;line-height:1.5;font-weight:600;cursor:pointer;
+}
+@media(hover:hover){
+  #page-form #q2-prerequisite .q2-preview-overlay > button:not(:disabled):hover{background:#284fbd}
+}
+#page-form #q2-prerequisite .q2-preview-overlay > button:not(:disabled):active{background:#284fbd}
+@media(prefers-reduced-motion:no-preference){
+  #page-form #q2-prerequisite .q2-preview-overlay > button:not(:disabled){transition:scale 150ms,background-color 150ms}
+  #page-form #q2-prerequisite .q2-preview-overlay > button:not(:disabled):active{scale:.98}
+}

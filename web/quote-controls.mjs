@@ -13,14 +13,15 @@ export function focusQuotePhoneField(event){
 
 // Formatting only. The form owns allocation ids, quantity validation and saving.
 const configured = row => row.modeExplicit || row.q4Review?.version === '0460';
-export function deliveryActions(key, rows, esc) {
+export function deliveryActions(key, rows, esc, icons) {
   const label = rows.some(configured) ? '수정하기' : '설정하기';
   const edit = rows.length
     ? '<button type="button" class="q4-item-edit" data-q4-edit-line="' + esc(key) + '" data-edit-allocation="' + esc(rows[0].id) + '">' + label + '</button>'
     : '';
   return '<div class="q4-item-controls">' + edit +
-    '<button type="button" class="q4-body-assignment-action" data-q4-select-sites="' + esc(key) + '">' +
-    (rows.length ? '납품 사업장 변경' : '납품 사업장 선택') + '</button></div>';
+    '<button type="button" class="q4-body-assignment-action' + (rows.length ? '' : ' ui-copy-action--primary') +
+    '" data-q4-select-sites="' + esc(key) + '">' +
+    (rows.length ? '납품 사업장 변경' : icons.svg('link') + '<span>납품 사업장 선택</span>') + '</button></div>';
 }
 
 export function deliverySubtitle(rows) {

@@ -35,12 +35,31 @@ test('S05 local LAB reuses a fixed Git product graph and isolates every controll
  const html=await readFile(resolve(root,'web/index.html'),'utf8'),stylePaths=[...html.matchAll(/<link rel="stylesheet" href="(\/[a-zA-Z0-9_.-]+\.css)">/g)].map(m=>'web'+m[1]);
  const imagePaths=[...html.matchAll(/<img\b[^>]*\bsrc="(\/assets\/[a-zA-Z0-9_.-]+\.(?:svg|webp))"/g)].map(m=>'web'+m[1]);
  const fontPath='web/assets/pretendard-variable-9599f12fd42f.woff2';
- const paths=[...modules.keys(),'web/index.html',...stylePaths,...imagePaths,fontPath,'scripts/build-qa-lab.mjs','scripts/engine/build-browser-reference.mjs','scripts/engine/update-iana.mjs','src/engine/reference/iana.mjs','package.json','package-lock.json','src/engine/reference/iana-manifest.json','src/engine/reference/'+manifest.rawFile];
+ const paths=[...modules.keys(),'test/fixtures/buyer-review.mjs','web/index.html',...stylePaths,...imagePaths,fontPath,'scripts/build-qa-lab.mjs','scripts/engine/build-browser-reference.mjs','scripts/engine/update-iana.mjs','src/engine/reference/iana.mjs','package.json','package-lock.json','src/engine/reference/iana-manifest.json','src/engine/reference/'+manifest.rawFile];
  for(const path of paths){await mkdir(dirname(resolve(directory,path)),{recursive:true});await writeFile(resolve(directory,path),await readFile(resolve(root,path)));}
  const git=args=>execFileSync('git',args,{cwd:directory,encoding:'utf8',stdio:['ignore','pipe','ignore']});
  git(['init']);git(['add','.']);git(['-c','user.name=QA fixture','-c','user.email=qa@example.invalid','commit','-m','Isolated source fixture']);
  const result=await buildQaLab({root:directory,now,write:false});
  const imports=JSON.parse(result.html.match(/<script type="importmap">(.*?)<\/script>/s)[1]).imports;
+
+ await t.test('member adapter is opt-in, stays offline, and mounts the same product login',async()=>{
+  const path='test/fixtures/buyer-review.mjs',key='order-qa/source/'+path;
+  assert.equal(imports[key],undefined);
+  assert.equal(modules.has(path),false);
+  const member=await buildQaLab({root:directory,now,write:false,qaEntry:path});
+  const graph=JSON.parse(member.html.match(/<script type="importmap">(.*?)<\/script>/s)[1]).imports;
+  assert.equal(member.identity.sourceState,'EXACT_GIT_COMMIT');
+  assert.equal(member.identity.extraQaEntry,path);
+  assert.match(member.html,/connect-src 'none'/);
+  assert.match(decode(graph[key]),/window\.parent===window/);
+  assert.match(decode(graph[key]),/window\.origin!=='null'/);
+  assert.match(decode(graph['order-qa/source/web/main.mjs']),/test\/fixtures\/buyer-review\.mjs/);
+  for(const id of ['introduction','account-access','app','brand-account-menu','quote-controls','bottom-sheet']){
+   const original='order-qa/source/web/'+id+'.mjs';
+   assert.ok(graph[original]);assert.equal(graph[original],imports[original]);
+  }
+  for(const [name,body] of modules)if(name.startsWith('web/'))assert.doesNotMatch(body.source,/ORDER_MEMBER_REVIEW_V1|buyer@example\.com|buyer-review\.mjs/);
+ });
 
  await t.test('source SHA and all original bytes are traceable; module transformation changes imports only',async()=>{
   assert.equal(result.identity.commitSha,git(['rev-parse','HEAD']).trim());
