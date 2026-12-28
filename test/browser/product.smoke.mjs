@@ -221,7 +221,18 @@ try{
   await editAllocation();await page.locator('[data-qty="0:base"]').fill('12');await page.locator('#q4-regular-save').click();await closed('q4-regular-dialog');
   assert.equal((await persisted()).allocations[0].qty,'12');await page.reload();await editAllocation();assert.equal(await page.locator('[data-qty="0:base"]').inputValue(),'12');
   const field=page.locator('[data-qty="0:base"]'),descriptor=await field.getAttribute('aria-describedby');
-  assert.ok(descriptor&&await page.locator('#'+descriptor).evaluate(el=>el.classList.contains('ui-feedback-sr')));
+  const note=page.locator('[data-quantity-error="0:base"]');
+  assert.ok(descriptor);
+  assert.equal(await note.getAttribute('id'),descriptor);
+  assert.equal(await note.isVisible(),false);
+  await field.fill('');await page.locator('#q4-regular-save').click();
+  assert.equal(await field.getAttribute('aria-invalid'),'true');
+  assert.equal(await field.getAttribute('aria-describedby'),descriptor);
+  assert.ok(await note.evaluate(el=>el.offsetHeight>1&&el.textContent.includes('수량')));
+  assert.equal((await persisted()).allocations[0].qty,'12');
+  await field.fill('12');await field.press('Tab');
+  assert.equal(await field.getAttribute('aria-invalid'),'false');
+  assert.equal(await note.isVisible(),false);
   await page.locator('#q4-regular-cancel').click();await closed('q4-regular-dialog');
  });
  await check('P07_Q4_MONTH_31_AND_LAST_REMAIN_DISTINCT_CANCELLED',async()=>{
