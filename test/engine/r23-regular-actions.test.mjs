@@ -5,6 +5,37 @@ import vm from 'node:vm';
 import {parse} from 'acorn';
 import {mountOrderMenu} from '../../web/order-menu.mjs';
 
+import {paintOneTimeOrders, showAddressReselection} from '../../web/quote-controls.mjs';
+import {addressStatus} from '../../web/address-contract.mjs';
+
+test('Only explicitly one-time allocations of the same product earn one Q2 badge',()=>{
+ const labels=[];
+ const row={dataset:{lineId:'1'},ownerDocument:{createElement:()=>({dataset:{},remove(){labels.splice(labels.indexOf(this),1);}})},
+  querySelector:s=>s==='legend'?{append:node=>labels.push(node)}:labels[0]};
+ const once={lineId:1,mode:'ONCE',modeExplicit:true};
+ const regular={...once,mode:'FIXED',qty:'1'};
+ const paint=allocations=>paintOneTimeOrders([row],allocations);
+ paint([]);assert.equal(labels.length,0);
+ paint([regular]);assert.equal(labels.length,0);
+ paint([{...once,modeExplicit:false}]);assert.equal(labels.length,0);
+ paint([once,{...regular,lineId:2}]);paint([once,once]);
+ assert.equal(labels.length,1);assert.equal(labels[0].textContent,'1회 주문');
+ paint([once,regular]);assert.equal(labels.length,0);
+});
+
+test('A restored text-only road prompts reselection and clears stale validation on replacement',()=>{
+ const attrs=new Map(),lines=[];
+ const trigger={ownerDocument:{createElement:()=>({dataset:{}})},querySelector:()=>({append:n=>lines.push(n)}),
+  setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k)};
+ const paint=issue=>{lines.length=0;showAddressReselection(trigger,issue);};
+ paint(addressStatus({}).issue);assert.equal(lines.length,0);
+ const {issue}=addressStatus({road:'이전 입력'});
+ paint(issue);assert.equal(lines[0].textContent,issue.message);assert.equal(attrs.get('aria-description'),issue.message);
+ for(const key of ['aria-describedby','aria-invalid','data-order-invalid'])attrs.set(key,'true');
+ trigger.nextElementSibling={hasAttribute:n=>n==='data-order-error-note',remove(){trigger.nextElementSibling=null;}};
+ paint(null);assert.equal(lines.length,0);assert.equal(attrs.size,0);assert.equal(trigger.nextElementSibling,null);
+});
+
 // Exercise the actual result callback without starting the editor, transport or storage.
 const source=await readFile(new URL('../../web/app.mjs',import.meta.url),'utf8');
 const ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});

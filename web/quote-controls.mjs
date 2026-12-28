@@ -13,6 +13,39 @@ export function focusQuotePhoneField(event){
   target.setSelectionRange(edge,edge);
 }
 
+// A quantity of one does not establish an order frequency. Use only
+// confirmed delivery choices for this particular product.
+export function paintOneTimeOrders(rows,allocations){
+ for(const row of rows){
+  const linked=allocations.filter(item=>String(item.lineId)===row.dataset.lineId);
+  const once=linked.length>0&&linked.every(item=>item.mode==='ONCE'&&item.modeExplicit);
+  const label=row.querySelector('[data-q2-once]');
+  if(once&&!label){
+   const badge=row.ownerDocument.createElement('span');
+   badge.dataset.q2Once='';badge.textContent='1회 주문';
+   row.querySelector('legend')?.append(badge);
+  }else if(!once)label?.remove();
+ }
+}
+
+// The editor rebuilds its address text on open and after an explicit
+// selection. A historical street string alone is not a selected address.
+export function showAddressReselection(trigger,issue){
+ const previous=trigger.nextElementSibling;
+ if(previous?.hasAttribute('data-order-error-note')){
+  previous.remove();
+  trigger.removeAttribute('data-order-invalid');
+  trigger.removeAttribute('aria-invalid');
+  trigger.removeAttribute('aria-describedby');
+ }
+ trigger.removeAttribute('aria-description');
+ if(issue?.code!=='ADDRESS_SELECTION_REQUIRED')return;
+ const hint=trigger.ownerDocument.createElement('span');
+ hint.dataset.addressReselect='';hint.textContent=issue.message;
+ trigger.querySelector('.ui-location-lines')?.append(hint);
+ trigger.setAttribute('aria-description',issue.message);
+}
+
 // Formatting only. The form owns allocation ids, quantity validation and saving.
 const configured = row => row.modeExplicit || row.q4Review?.version === '0460';
 export function deliveryActions(key, rows, esc, icons) {

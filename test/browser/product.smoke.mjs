@@ -151,6 +151,8 @@ try{
     const mark=el.nextElementSibling,style=getComputedStyle(mark);
     return mark.offsetWidth===20&&style.borderTopColor==='rgb(211, 52, 67)'&&style.borderTopColor===getComputedStyle(el.closest('label')).color;
    },await input.elementHandle(),{timeout:2500});
+   const text=input.locator('..').locator('span');
+   assert.equal(await text.evaluate(el=>getComputedStyle(el).color),input===consent?'rgb(217, 45, 62)':'rgb(211, 52, 67)');
    await input.check();
    assert.notEqual(await input.getAttribute('aria-invalid'),'true');
   };

@@ -21,7 +21,7 @@ import {quantityUnit,quantityDisplayUnit,quantityInputText,quantityDisplayNote,n
 import {CODE1_UI,CODE1_ORDER_VALIDATION,CODE1_ORDER_ERRORS} from './common-ui.mjs';
 import {addressFields,addressStatus,addressLines} from './address-contract.mjs';
 import {createAddressEditor} from './address-ui.mjs';
-import {focusQuotePhoneField,deliveryActions,deliverySubtitle,deliverySummary,bindSimplePriceViewport} from './quote-controls.mjs';
+import {paintOneTimeOrders,showAddressReselection,focusQuotePhoneField,deliveryActions,deliverySubtitle,deliverySummary,bindSimplePriceViewport} from './quote-controls.mjs';
 import {blankSimpleQuote,projectSimpleQuote,upgradeSimpleQuote,projectSimpleInput,inspectSimpleQuote} from './simple-quote-contract.mjs';
 import {bindQuoteModeSwitch} from './quote-mode-switch.mjs';
 import {createSimpleQuoteUI} from './simple-quote-ui.mjs';
@@ -825,6 +825,7 @@ function renderQ2(){
  const rows=S.lines.map(line=>{const previous=existing.get(String(line.id)),key=q2LineRenderKey(line);if(previous?.dataset.q2RenderKey===key)return previous;const template=document.createElement('template');template.innerHTML=q2LineMarkup(line);const node=template.content.firstElementChild;node.dataset.q2RenderKey=key;return node;});
  for(const old of [...list.children])if(!rows.includes(old)){releaseQ2Cost(old.querySelector('[data-line-subtotal]'));old.remove();}
  rows.forEach((node,i)=>{if(list.children[i]!==node)list.insertBefore(node,list.children[i]||null);});
+ if(!simpleMode)paintOneTimeOrders(rows,S.allocations);
  q2Numeric.refresh();q2UnitMenu.refresh();paintQ2Costs();syncQ2Tracks();
  if(orderErrorExposure)paintPageFieldIssues(orderValidationProjection().exposedErrors);
 }
@@ -1211,6 +1212,7 @@ function q3PaintAddress(){
  const trigger=$('q3-address-slot'),hasAddress=!!String(siteEditing?.road||'').trim();
  trigger.innerHTML=hasAddress?`${OrderIcons.svg('search')}<span class="ui-location-lines">${addressMarkup(siteEditing)}</span>`:`${OrderIcons.svg('search')}<span>소재지 검색</span>`;
  trigger.classList.toggle('ui-field-trigger--multiline',hasAddress);trigger.setAttribute('aria-label',hasAddress?'사업장 소재지 변경: '+addressLines(siteEditing).join(', '):'소재지 검색');
+ showAddressReselection(trigger,addressStatus(siteEditing).issue);
 }
 function q3PaintErrors(issues,{focus=true}={}){
  issues=issues.filter(i=>!OrderSiteContract.isAwaiting(i));const dialog=$('site-editor-dialog');dialog.querySelectorAll('[data-q3-field]').forEach(g=>{const issue=issues.find(i=>i.key===g.dataset.q3Field),input=$(q3FieldId(g.dataset.q3Field));g.dataset.error=String(!!issue);input?.setAttribute('aria-invalid',String(!!issue));if(g.dataset.q3Field.endsWith('Phone'))OrderPhone.instance(input)?.setInvalid(!!issue);

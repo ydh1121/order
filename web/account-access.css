@@ -88,6 +88,7 @@
 .order-sheet .access-check input:focus-visible+.order-choice-mark{outline:auto;outline-offset:2px}
 #access-content .access-check:has([aria-invalid=true]){color:var(--danger,#d33443)}
 #access-content .access-check [aria-invalid=true]+.order-choice-mark{border-color:currentColor;color:inherit}
+#access-content .access-check [name=required-consent][aria-invalid=true] ~ span{color:var(--access-error)}
 #access-content .auth-options{display:flex;align-items:center;gap:4px;margin:2px 0 24px}
 #access-content .auth-options .access-check{flex:1;gap:6px;min-height:48px;padding:8px 0;font-size:12px;line-height:1.55}
 #access-content .auth-separator{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--access-muted);font-size:12px;line-height:18px}
