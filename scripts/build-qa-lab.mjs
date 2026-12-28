@@ -77,6 +77,8 @@ modeControl.addEventListener('change',()=>{const target=new URL(location.href);i
 const status=text=>{document.getElementById('qa-lab-status').textContent=text;};
 const comparisonSeed=window.__orderQaEnvelope?.state??(typeof window.name==='string'&&window.name.startsWith('order-qa-seed:')?JSON.parse(window.name.slice(14)):typeof window.name==='string'&&window.name.startsWith('order-qa-envelope:')?JSON.parse(window.name.slice(18)).state:null);
 const seed=mode!=='simple'&&(location.hash==='#qa-allocation-200'||!!comparisonSeed);
+// The detailed comparison frame uses the same synthetic member as the offline tests.
+${identity.extraQaEntry===buyerEntry?'':"if(seed&&comparisonSeed&&location.href==='about:srcdoc'&&window.frameElement?.id==='frame-after')window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};"}
 if(seed){const loaded=await writer.load();const applied=await writer.commit(comparisonSeed||allocationFixture(),{expectedRevision:loaded.revision,expectedToken:loaded.versionToken,transactionId:'qa-explicit-fixture'});if(!applied.ok)throw Error('QA_FIXTURE_REJECTED:'+applied.status);}
 const dnsControl=document.getElementById('qa-lab-dns');
 const addressControl=document.getElementById('qa-lab-address'),addressServices=new Set();

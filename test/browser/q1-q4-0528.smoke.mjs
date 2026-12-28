@@ -66,10 +66,35 @@ async function openCopy(p){await stage(p,'q3');const t=p.locator('#q3-site-qa-si
 async function numericValue(p,index=0,key='base'){return p.evaluate(({index,key})=>OrderQ4Review.draft.values[index][key],{index,key});}
 async function collectStyles(p,selectors){return p.evaluate(selectors=>Object.fromEntries(selectors.map(selector=>{const e=document.querySelector(selector);if(!e)return [selector,null];const c=getComputedStyle(e),r=e.getBoundingClientRect();return [selector,{borderTopWidth:c.borderTopWidth,borderBottomWidth:c.borderBottomWidth,borderTopStyle:c.borderTopStyle,borderRadius:c.borderRadius,backgroundColor:c.backgroundColor,fontSize:c.fontSize,fontFamily:c.fontFamily,lineHeight:c.lineHeight,height:r.height,width:r.width}];})),selectors);}
 const styleOracle=new Map();
+// In authenticated detail mode only reset follows Q4 in the document flow.
+async function memberActionPositions(p){
+ const reset=p.locator('#reset-input');
+ await reset.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+ await reset.click({trial:true});
+ const positions=await p.evaluate(()=>{
+  const rect=e=>{const {x,y,width,bottom}=e.getBoundingClientRect();return {x,y,width,bottom};};
+  const bar=document.querySelector('[data-member-tools] #page-form.active > .form-primary-actions');
+  return {save:rect(bar.querySelector('#save-checkpoint')),cta:rect(bar.querySelector('#to-result')),reset:rect(document.querySelector('#reset-input')),q4:rect(document.querySelector('#section-q4')),bar:rect(bar),position:getComputedStyle(bar).position,vw:innerWidth,vh:innerHeight};
+ });
+ const {save,cta,bar,q4,vw,vh}=positions;
+ assert.equal(positions.position,'fixed');assert.equal(bar.bottom,vh);
+ assert.equal(bar.width,Math.min(vw,480));assert.ok(Math.abs(bar.x+bar.width/2-vw/2)<2);
+ assert.equal(save.y,cta.y);assert.ok(Math.abs(cta.x-save.x-save.width-8)<1);
+ assert.ok(save.y>=bar.y&&cta.bottom<=bar.bottom&&save.x>=bar.x&&cta.x+cta.width<=bar.x+bar.width);
+ assert.ok(positions.reset.y-q4.bottom>=18,'body actions retain the shared section gap');
+ assert.ok(positions.reset.y>=0&&positions.reset.bottom<=bar.y,'reset must be reachable above the member actions');
+ assert.ok(Math.abs(positions.reset.x+positions.reset.width/2-vw/2)<2);
+ return positions;
+}
 async function matched0528(base,phase){
  for(const width of [320,375,390,768,1440])await scenario(base,`C28_MATCHED_${phase}_${width}`,async({p,row})=>{
   await stage(p,'q2');await capture(p,phase,'q2',width,['.numeric-field','.input-unit','[data-line-qty]','[data-line-price]']);
-  if(phase==='after'){row.purchaseRow=await p.evaluate(()=>{const qty=document.querySelector('[data-line-qty]').getBoundingClientRect(),price=document.querySelector('[data-line-price]').getBoundingClientRect(),actions=document.querySelector('.form-primary-actions').getBoundingClientRect(),q4=document.querySelector('#section-q4').getBoundingClientRect();return {sameRow:Math.abs(qty.x-price.x)>1,quantityY:qty.y,priceY:price.y,quantityHeight:qty.height,priceHeight:price.height,actionGap:actions.top-q4.bottom};});if(row.purchaseRow.sameRow)assert.ok(Math.abs(row.purchaseRow.quantityY-row.purchaseRow.priceY)<1,'Q2 helper text must not lower the price baseline');assert.equal(row.purchaseRow.quantityHeight,row.purchaseRow.priceHeight);assert.ok(row.purchaseRow.actionGap>=18,'body actions retain the shared section gap');}
+  if(phase==='after'){
+   const positions=await memberActionPositions(p);
+   row.purchaseRow=await p.evaluate(()=>{const qty=document.querySelector('[data-line-qty]').getBoundingClientRect(),price=document.querySelector('[data-line-price]').getBoundingClientRect();return {sameRow:Math.abs(qty.x-price.x)>1,quantityY:qty.y,priceY:price.y,quantityHeight:qty.height,priceHeight:price.height};});
+   row.purchaseRow.actionGap=positions.reset.y-positions.q4.bottom;
+   if(row.purchaseRow.sameRow)assert.ok(Math.abs(row.purchaseRow.quantityY-row.purchaseRow.priceY)<1,'Q2 helper text must not lower the price baseline');assert.equal(row.purchaseRow.quantityHeight,row.purchaseRow.priceHeight);
+  }
   await site(p);const selectors=['#site-name','#site-email','#site-contact-phone'];const styles=await collectStyles(p,selectors);row.nonNumericStyles=styles;
   if(phase==='style-oracle')styleOracle.set(width,styles);
   if(phase==='after'){const old=styleOracle.get(width);assert.ok(old,'frozen 6768 style oracle exists');for(const selector of selectors)for(const prop of ['borderTopWidth','borderBottomWidth','borderRadius','backgroundColor','fontSize'])assert.equal(styles[selector][prop],old[selector][prop],selector+' '+prop+' must match requested pre-0526 appearance');}
@@ -148,7 +173,7 @@ async function nestedMotion0528(base,phase){
 async function checkpoints0528(base){
  const incomplete=quantityFixture0528('N05');incomplete.lines[0].price='';incomplete.locations[0].road='';incomplete.locations[0].postal='';incomplete.locations[0].providerId='';incomplete.locations[0].addressState='ADDRESS_UI_PENDING';incomplete.locations[0].basicInfoDraft=true;
  await scenario(base,'C28_03_CHECKPOINT_INCOMPLETE_DUPLICATE_RECEIPT_NEW_TAB',async({p,context,row})=>{
-  const before=await envelope(p);const button=p.locator('#save-checkpoint');assert.equal(await button.innerText(),'임시저장');const positions=await p.evaluate(()=>{const rect=id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,bottom:r.bottom};};return {save:rect('save-checkpoint'),cta:rect('to-result'),reset:rect('reset-input'),vw:innerWidth};});assert.ok(positions.save.x<positions.cta.x);assert.ok(positions.reset.y>=positions.cta.bottom);assert.ok(Math.abs(positions.reset.x+positions.reset.width/2-positions.vw/2)<2);assert.equal(await p.locator('#reset-input svg').count(),1);row.positions=positions;
+  const before=await envelope(p);const button=p.locator('#save-checkpoint');assert.equal(await button.innerText(),'임시저장');row.positions=await memberActionPositions(p);assert.equal(await p.locator('#reset-input svg').count(),1);
   await button.evaluate(e=>{e.click();e.click();});await p.waitForFunction(()=>document.getElementById('checkpoint-status').dataset.state==='saved');await ready(p);const saved=await envelope(p);assert.equal(saved.revision,before.revision+1);assert.equal(await writes(p),1);assert.deepEqual(saved.data.lines,before.data.lines);assert.equal(saved.data.locations[0].road,'');assert.match(await p.locator('#to-result').innerText(),/미완료/);assert.equal(await p.locator('#checkpoint-status').getAttribute('data-revision'),String(saved.revision));row.receipt={revision:saved.revision,status:await p.locator('#checkpoint-status').getAttribute('data-state'),receipts:saved.receipts};
   const tab=await context.newPage();await tab.goto(base+'/#/form');await ready(tab);assert.deepEqual((await envelope(tab)).data,saved.data);await tab.close();await p.reload();await ready(p);assert.deepEqual((await envelope(p)).data,saved.data);
  },{data:incomplete});
