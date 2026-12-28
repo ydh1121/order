@@ -138,7 +138,12 @@ try{
   assert.equal(await reset.innerText(),'임시 비밀번호 받기');
   await email.fill('sample@example.invalid');await email.press('Enter');
   assert.match(await sheet.locator('.access-notice').innerText(),/보내지 않았/);
-  await sheet.locator('[data-action=login]').click();
+  assert.equal(await sheet.locator('[data-action=login]').count(),0);
+  await sheet.locator('#guest-close').click();await sheet.waitFor({state:'hidden'});
+  await page.locator('#start:focus').waitFor();
+  await page.locator('#start').click();await sheet.waitFor();
+  assert.equal(await sheet.locator('.sheet-title h1').innerText(),'로그인');
+  assert.equal(await email.inputValue(),'');assert.equal(await password.inputValue(),'');
   await sheet.locator('[data-action=signup]').click();
   assert.equal(await sheet.locator('.sheet-title h1').innerText(),'Order 시작하기');
   await sheet.locator('[data-action=submit-signup]').click();

@@ -27,6 +27,17 @@ try{
   const dots=p.locator('[data-mf-intro]');
   const anchors=()=>p.locator('.intro-dots,#start,.intro-info').evaluateAll(list=>list.map(e=>e.getBoundingClientRect().top));
   const positions=await anchors();
+  const guidance=[
+   ['우리 사업장에 맞는\n계란 최저가를 알아보세요','초기 창업자, 일반 매장 뿐만 아니라\n엔터프라이즈급 사업장까지 지원해요'],
+   ['최저가에\n놀라지 마세요','가격 거품을 최대한 걷어내고\n국내 최대 규모의 농장에서 직접 배송해요'],
+   ['다수 사업장도\n간편하게 견적하세요','사업장이 많거나 지역이 달라도\n자동으로 합산해서 견적을 알려드려요']
+  ];
+  const copy=i=>p.locator('.intro-track > section').nth(i).locator('.ob-copy > :is(h1,h2,p)').allInnerTexts();
+  assert.deepEqual(await copy(0),guidance[0]);
+  assert.deepEqual(await p.locator('.intro-track .ob-art-caption').allTextContents(),[
+   '1일 출하량 약 12만 구 이상 규모난각번호 1번, 2번 합산 기준',
+   '당사 1일 출하량 약 120,000 구 이상난각번호 1번, 2번 합산 기준전국 1일 평균 : 약 16,000구'
+  ]);
   await shot(1);
   assert.equal(await p.locator('#start').innerText(),'로그인');
   assert.equal(await p.locator('#intro-signup').innerText(),'회원가입');
@@ -37,6 +48,7 @@ try{
   for(const i of [1,2,3]){
    await dots.nth(i).click();
    await p.locator('.intro-track').evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+   if(i<3)assert.deepEqual(await copy(i),guidance[i]);
    assert.deepEqual(await anchors(),positions);
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await shot(i+1);
@@ -143,11 +155,12 @@ try{
   await p.locator('#quote-company').click();await company.waitFor();
   await p.keyboard.press('Escape');await company.waitFor({state:'hidden'});
   await p.locator('#quote-company:focus').waitFor();
-  await p.locator('#quote-mode-switch').click();await access.waitFor();
+  assert.equal(await p.locator('.quote-tools,#form-back,#input-review-open,#input-review-dialog,#quote-mode-switch:visible,.order-menu-trigger:visible').count(),0);
+  await p.goto(new URL('#/home',p.url()).href);await p.locator('#page-home.active').waitFor();
+  await dots.nth(3).click();await prompt(detail,'로그인');
   assert.equal(await p.locator('#quote-mode-dialog[open],#guest-detailed').count(),0);
-  await p.keyboard.press('Escape');await p.locator('#quote-mode-switch:focus').waitFor();
+  await p.keyboard.press('Escape');await closed('.intro-modes .detail');
   assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');
-  await p.locator('#form-back').click();await p.locator('#page-home.active').waitFor();
   await prompt(p.locator('#start'),'로그인');await p.keyboard.press('Escape');await access.waitFor({state:'hidden'});
   for(const target of ['/?step=review#/form','/#/result']){
     await p.goto(url+target);await access.waitFor();

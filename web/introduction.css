@@ -17,14 +17,17 @@ html:not([data-storage-ready="true"]) #app:has(>#page-home.active){opacity:0;poi
 .intro-track:not(.dragging) section[inert]{visibility:hidden;transition:visibility 0s var(--intro-settle,0ms)}
 .intro-track.dragging{transition:none;cursor:grabbing}
 .intro-track section{flex:0 0 100%;min-width:0;display:grid;grid-template-rows:var(--intro-copy) 1fr}
-.intro-copy{padding-top:var(--intro-top);text-align:left;color:#20272b}
-#page-home .intro-copy :is(h1,h2){margin:0;font:700 26px/35.5px Arial,"Noto Sans KR",sans-serif;letter-spacing:-1.05px;word-break:keep-all}
-#page-home .intro-copy h1{font-size:25px}
-#page-home section:last-child .intro-copy h2{text-align:center}
+.ob-copy{padding-top:var(--intro-top);text-align:left;color:#20272b}
+#page-home .ob-copy :is(h1,h2){margin:0;font:700 26px/35.5px Arial,"Noto Sans KR",sans-serif;letter-spacing:-1.05px;word-break:keep-all}
+#page-home .intro-track section:first-child .ob-copy h1{font-size:25px}
+#page-home section:last-child .ob-copy h2{text-align:center}
 .intro-track p{margin:15px 0 0;color:#6b7684;font-size:14px;line-height:22.5px;letter-spacing:-.5px;word-break:keep-all}
-.intro-art{padding-top:var(--intro-art-top);text-align:center}
-.intro-art img{display:block;width:min(100%,287px);height:var(--intro-art);object-fit:contain;margin-inline:auto;pointer-events:none}
-.intro-art p{margin-top:12px;line-height:24px}
+.intro-track .ob-visual{padding-top:var(--intro-art-top);text-align:center;min-width:0}
+.intro-track .ob-illustration{display:flex;flex-direction:column;align-items:center}
+.intro-track .ob-art{display:block;width:min(100%,287px);height:var(--intro-art);object-fit:contain;margin-inline:auto;pointer-events:none}
+.intro-track .ob-art-caption{margin-top:12px;line-height:24px}
+.intro-track .ob-art-caption :is(span,small){display:block;font-size:inherit;line-height:inherit}
+body[data-member-tools] .intro-track .ob-art-caption small{font-size:10px}
 .intro-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-self:start;justify-self:center;width:min(100%,380px);margin-top:var(--intro-card-top)}
 .intro-modes button{display:flex;width:100%;flex-direction:column;align-items:center;justify-content:center;gap:10px;aspect-ratio:1;min-width:0;border-radius:16px;border:1px solid var(--intro-blue);background:var(--intro-blue);color:white;font-size:17px;font-weight:700}
 .intro-modes .simple{border:3px solid currentColor;color:var(--intro-blue);background:white}

@@ -122,7 +122,19 @@ export function createSimpleQuoteUI({bridge}){
    regionOwner(host,site.id,'사업장 '+(index+1),site.regionSelection,site.region);
   });
  }
- function paintOrder(){const {orderKind,flexBasis}=get();period(flexBasis,orderKind);}
+ function paintOrder(){
+  const value=get();period(value.flexBasis,value.orderKind);paintOrderFeedback(!$('err-q4').hidden);
+ }
+ function paintOrderFeedback(show){
+  if(!mounted)return;
+  const value=get();
+  for(const [id,missing] of [['simple-order-kinds',!value.orderKind],['simple-flex-basis',value.orderKind==='FLEX'&&!value.flexBasis]]){
+   const field=$(id).querySelector('[role=listbox]');
+   if(!field)continue;
+   field.setAttribute('aria-invalid',String(!!show&&missing));
+   if(show&&missing)field.setAttribute('aria-describedby','err-q4');else field.removeAttribute('aria-describedby');
+  }
+ }
  function disposeDate(){for(const [node,type,listener]of dateListeners)node.removeEventListener(type,listener);dateListeners=[];date?.destroy();date=null;}
  function renderDate(){
   const mode=get().orderKind==='ONCE'?'ONCE':'FIXED';
@@ -156,5 +168,5 @@ export function createSimpleQuoteUI({bridge}){
  function focusDraft(){const field=$('simple-preferred-date');const inputs=[...field?.querySelectorAll('[data-order-date-part]')||[]];(inputs.find(input=>!input.value)||inputs.at(-1))?.focus({preventScroll:true});}
  function resetLocal(){localGeneration++;countDraft=false;closeRegions();for(const owner of regionOwners.values())owner.destroy();regionOwners.clear();$('simple-site-regions')?.replaceChildren();disposeDate();dateMode=null;dateDirty=false;dateBaselineParts=null;dateLocalValue='';forceSync=true;}
  function render(){mount();const value=get();if(forceSync||!countDraft&&document.activeElement!==$('simple-site-count'))numeric.replace($('simple-site-count'),value.siteCount);$('simple-regions-differ').checked=value.regionsDiffer;renderRegions(value);paintOrder();renderDate();refreshDateClear();forceSync=false;}
- return Object.freeze({render,resetLocal,focusDraft,focusQ3,revealRegions,finishOrder,hasDraft:dateEditing,inspect:()=>({draft:dateEditing()?{preferredDate:dateLocalValue,parts:date?.parts()}:null,dateParts:date?.parts()??null,q3InputValid:q3InputValid(),regions:activeRegions().map(owner=>owner.inspect()),state:structuredClone(get()),authStatus:'UNAVAILABLE',lastHandoff:null}),resumeAuth:()=>({ok:false,status:'UNAVAILABLE'})});
+ return Object.freeze({render,resetLocal,paintOrderFeedback,focusDraft,focusQ3,revealRegions,finishOrder,hasDraft:dateEditing,inspect:()=>({draft:dateEditing()?{preferredDate:dateLocalValue,parts:date?.parts()}:null,dateParts:date?.parts()??null,q3InputValid:q3InputValid(),regions:activeRegions().map(owner=>owner.inspect()),state:structuredClone(get()),authStatus:'UNAVAILABLE',lastHandoff:null}),resumeAuth:()=>({ok:false,status:'UNAVAILABLE'})});
 }

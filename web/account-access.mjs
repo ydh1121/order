@@ -322,7 +322,7 @@ export function createAccountAccess(root,{signIn}={}){
     notice(signup?'회원가입과 이메일 인증은 아직 연결되지 않았어요. 가입 정보와 동의 내역은 전송되지 않았어요.':password?'로그인 기능이 아직 연결되지 않았어요. 입력한 정보는 전송되지 않았어요.':'비밀번호 찾기는 아직 연결되지 않았어요. 이메일을 보내지 않았어요.',primary);
   }
 
-  function readTerms(opener,topic){
+  function readTerms(opener,topic,focus=false){
     returnButton=opener;
     if(opener){
       find('.access-body').hidden=true;
@@ -333,9 +333,10 @@ export function createAccountAccess(root,{signIn}={}){
     page.className='terms-page';
     page.innerHTML=`<div class="segmented" role="group" aria-label="약관 종류"><span class="policy-thumb" aria-hidden="true"></span>${Object.entries(policyNames).map(([id,label])=>`<button type="button" data-term="${id}">${label}</button>`).join('')}</div>
       <div class="terms-reading"><div class="terms-body" role="region" tabindex="0" aria-label="약관 내용">
-      <h2></h2><p role="status" data-policy-status id="policy-note">아직 게시된 본문이 없어 내용을 확인할 수 없어요.${opener?' 동의 내역은 저장되지 않아요.':''}</p></div></div>
+      <h2 tabindex="-1"></h2><p role="status" data-policy-status id="policy-note">아직 게시된 본문이 없어 내용을 확인할 수 없어요.${opener?' 동의 내역은 저장되지 않아요.':''}</p></div></div>
       ${opener?`<div class="bottom-actions">${button('뒤로','back','secondary')}<button class="access-button primary" type="button" aria-describedby="policy-note" disabled>확인</button></div>`:''}`;
-    root.append(page);selectTerm(topic,!!opener);
+    root.append(page);selectTerm(topic,focus);
+    if(!focus)find('.terms-body h2').focus({preventScroll:true});
   }
   function showPolicy(topic){
     clear();life=new AbortController();
@@ -385,8 +386,8 @@ export function createAccountAccess(root,{signIn}={}){
       return;
     }
     const consent=consents.find(v=>v[2]===action);
-    if(consent){readTerms(button,consent[4]);return;}
-    if(action==='signup'||action==='reset-password'||action==='login'){
+    if(consent){readTerms(button,consent[4],event.detail===0);return;}
+    if(action==='signup'||action==='reset-password'){
       render(action==='reset-password'?'password':action);
       focusEntry();return;
     }
@@ -423,8 +424,7 @@ export function createAccountAccess(root,{signIn}={}){
     const opts={signal:life.signal};
     stage(mode,mode==='login'?'로그인':mode==='signup'?'회원가입':'비밀번호 재설정');
     root.innerHTML=`<div class="access-body${mode==='login'?' auth-layout compact':''}">${formBody(mode)}
-      <p class="access-notice" role="status" aria-live="polite" hidden></p>
-      ${mode==='password'?button('로그인으로 돌아가기','login','text wide'):''}</div>`;
+      <p class="access-notice" role="status" aria-live="polite" hidden></p></div>`;
     const choices=window.OrderEmailUI.mount(find('[name=email]'),{suggestionsOnly:true});
     life.signal.addEventListener('abort',()=>choices.cancel(),{once:true});
     if(mode==='password'){

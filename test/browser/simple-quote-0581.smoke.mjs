@@ -45,7 +45,7 @@ const moneyText=async locator=>(await locator.locator('.order-counter-value').co
 const simple=async p=>(await envelope(p)).data.simpleQuote;
 const waitSimple=(p,path,value)=>p.waitForFunction(({key,path,value})=>{let current=JSON.parse(localStorage.getItem(key)||'null')?.data.simpleQuote;for(const part of path.split('.'))current=current?.[part];return document.documentElement.dataset.storagePending!=='true'&&JSON.stringify(current)===JSON.stringify(value);},{key:SIMPLE_KEY,path,value});
 async function unknown(p){await start(p);await p.locator('#simple-spec-unknown').click();await waitSimple(p,'specUnknown',true);assert.equal(await p.locator('#section-q1').getAttribute('data-open'),'true');}
-async function unknownQ2(p,qty='23'){await unknown(p);await p.locator('#q1-next').click();await p.locator('[data-simple-unknown-qty]').fill(qty);await waitSimple(p,'unknownMonthly.qty',qty);}
+async function unknownQ2(p,qty='23'){await unknown(p);assert.equal(await p.locator('#q1-next').isVisible(),false);await stage(p,'q2');await p.locator('[data-simple-unknown-qty]').fill(qty);await waitSimple(p,'unknownMonthly.qty',qty);}
 async function editSku(p){await stage(p,'q1');await p.locator('#added-lines [data-edit]').click();await p.locator('#sku-dialog[open]').waitFor();}
 async function confirmSku(p){await p.locator('#commit-sku').click();await p.locator('#sku-dialog').waitFor({state:'hidden'});await ready(p);}
 async function switchUnknown(p){await editSku(p);await p.locator('#simple-spec-unknown').click();await confirmSku(p);await waitSimple(p,'specUnknown',true);}
@@ -78,7 +78,14 @@ async function check(id,fn,{mode='simple',width=390,authenticated=mode==='detail
    window.__simple0581Writes=[];const original=Storage.prototype.setItem;
    Storage.prototype.setItem=function(key,value){const result=original.call(this,key,value);if(this===localStorage&&keys.includes(String(key)))window.__simple0581Writes.push({key:String(key)});return result;};
   },{clock:browserTime,keys:[SIMPLE_KEY,DETAIL_KEY]});
-  await context.route('**/*',async route=>{const request=route.request(),url=new URL(request.url());if(url.origin===base&&request.method()==='GET')return route.continue();report.unexpectedNetwork.push({id,method:request.method(),url:url.origin+url.pathname});return route.abort('blockedbyclient');});
+  await context.route('**/*',async route=>{
+   const request=route.request(),url=new URL(request.url());
+   if(url.origin===base&&request.method()==='GET'){
+    if(authenticated&&url.pathname==='/api/order/features')return route.fulfill({json:{orderMenu:true}});
+    return route.continue();
+   }
+   report.unexpectedNetwork.push({id,method:request.method(),url:url.origin+url.pathname});return route.abort('blockedbyclient');
+  });
   p=await context.newPage();p.setDefaultTimeout(12000);await p.goto(`${base}/${mode==='simple'?'?mode=simple':''}#/home`);await ready(p);await p.bringToFront();
   await fn({p,context,row});row.status='PASS';
  }catch(error){row.status='FAIL';row.error=String(error.stack||error);process.exitCode=1;if(p)await p.screenshot({path:join(evidence,id+'-FAIL.png'),fullPage:true}).catch(()=>{});}
@@ -97,10 +104,15 @@ try{
 
 
  for(const [mode,width] of [['simple',390],['detailed',1440]]){
-  await check('S85_INPUT_REVIEW_'+mode.toUpperCase(),async({p,row})=>{
+  await check('S85_FORM_RETURN_'+mode.toUpperCase(),async({p,row})=>{
    const prefix=mode==='simple'?'?mode=simple&':'?';
    await p.goto(base+'/'+prefix+'step=review#/form');await ready(p);
-   assert.equal(await p.locator('#input-review-dialog').isVisible(),false);
+   await p.locator('#page-form.active').waitFor();
+   assert.equal(await p.locator('.quote-tools,#form-back,#input-review-open,#input-review-dialog,#input-review-save,#input-review-result').count(),0);
+   assert.equal(await p.locator('#quote-mode-switch').isVisible(),false);
+   assert.equal(await p.locator('#page-form').getByRole('button',{name:/^(처음으로(?: 돌아가기)?|입력 내용 검토|(?:상세|간편) 견적으로 전환)$/}).count(),0);
+   const sections=p.locator('#page-form > .stack > .accordion');
+   assert.deepEqual(await sections.evaluateAll(nodes=>nodes.map(el=>el.id)),['section-q1','section-q2','section-q3','section-q4']);
    if(mode==='simple'){
     assert.equal(await p.locator('#save-checkpoint').isDisabled(),true);
     const initial=await raw(p),n=await writes(p);
@@ -118,40 +130,39 @@ try{
    await p.waitForFunction(()=>document.querySelector('#section-q2').dataset.open==='true');
    await p.locator('[data-line-qty]').fill('17');await p.locator('[data-line-price]').fill('8000');await ready(p);
    const key=mode==='simple'?SIMPLE_KEY:DETAIL_KEY,before=await raw(p,key);
-   await p.locator('#input-review-open').click();
-   const dialog=p.locator('#input-review-dialog');await dialog.waitFor();
-   assert.deepEqual(await dialog.locator('h3').allTextContents(),['계란 규격','월 구매정보',mode==='simple'?'사업장 수와 지역':'납품 사업장','주문과 납품 조건']);
-   assert.match(await dialog.innerText(),/월 17판/);assert.match(await dialog.innerText(),/8,000원/);
-   assert.equal(await raw(p,key),before);await capture(p,'input-review-'+mode+'-'+width);
-   await dialog.getByRole('button',{name:'월 구매정보 수정'}).click();await dialog.waitFor({state:'hidden'});
-   await p.waitForFunction(()=>document.querySelector('#section-q2').dataset.open==='true');
+   async function checkPurchase(){
+    assert.equal(await p.locator('[data-line-qty]').inputValue(),'17');
+    assert.equal(await p.locator('[data-line-qty-unit]').inputValue(),'tray');
+    assert.equal((await p.locator('[data-line-price]').inputValue()).replaceAll(',',''),'8000');
+    assert.match(await moneyText(p.locator('#q2-total')),/136,000/);
+   }
    await p.locator('#q2-back').click();await p.waitForFunction(()=>document.querySelector('#section-q1').dataset.open==='true');
-   await p.goto(base+'/'+prefix+'step=review#/form');await ready(p);await dialog.waitFor();
-   const save=dialog.getByRole('button',{name:'임시저장'});
+   await stage(p,'q2');await checkPurchase();
+   assert.equal(await raw(p,key),before);await capture(p,'form-return-'+mode+'-'+width);
+   await p.goto(base+'/'+prefix+'step=review#/form');await ready(p);
+   assert.equal(new URL(p.url()).searchParams.has('step'),false);
+   assert.equal(await p.locator('dialog[open]').count(),0);
+   const save=p.locator('#save-checkpoint'),result=p.locator('#to-result');
    if(mode==='simple'){
     const n=await writes(p),partial=await raw(p);
-    assert.deepEqual(await dialog.locator('.review-status').evaluateAll(badges=>badges.map(b=>b.closest('li').dataset.reviewStage)),['q3','q4']);
+    assert.deepEqual(await sections.evaluateAll(nodes=>nodes.filter(el=>el.dataset.complete==='false').map(el=>el.id)),['section-q3','section-q4']);
     assert.equal(await save.isDisabled(),true);
-    assert.equal(await p.locator('#save-checkpoint').isDisabled(),true);
-    await save.evaluate(button=>button.click());
-    assert.equal(await dialog.isVisible(),true);
-    await dialog.getByRole('button',{name:'돌아가기'}).click();await dialog.waitFor({state:'hidden'});
-    await p.locator('#save-checkpoint').evaluate(button=>button.onclick());
+    await save.evaluate(button=>button.onclick());
     assert.equal(await raw(p),partial);assert.equal(await writes(p),n);
    }else{
     await save.click();
     await p.waitForFunction(()=>document.querySelector('#checkpoint-status').dataset.state==='saved');
    }
    await p.reload();await ready(p);
-   await p.locator('#input-review-open').click();await dialog.waitFor();assert.match(await dialog.innerText(),/월 17판/);
-   assert.match(await dialog.locator('#input-review-result').innerText(),/^미완료 항목 \d+개 확인$/);
-   await dialog.locator('#input-review-result').click();await dialog.waitFor({state:'hidden'});
+   await stage(p,'q2');await checkPurchase();
+   assert.match(await result.innerText(),/^미완료 항목 \d+개 확인$/);
+   await result.click();
    assert.equal(await p.locator('#page-result').isVisible(),false);
    assert.match(await p.locator('#to-result').innerText(),/미완료|확인/);
    if(mode==='simple'){
     await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
     assert.equal(await p.locator('#simple-region-root').evaluate(input=>document.activeElement===input),true,
-     'Closing the review must leave focus on the first missing region');
+     'The result action must leave focus on the first missing region');
    }
    row.observed={width,mode,groups:4,q1Guard:true,restoredQuantity:'17판',packPrice:'8000',incompleteSaveBlocked:mode==='simple',saveReceipt:mode==='detailed',invalidResultBlocked:true};
   },{mode,width});
@@ -160,11 +171,9 @@ try{
   await known(p);await region(p);await order(p);await ready(p);
   const n=await writes(p),before=await envelope(p);
   assert.equal(await p.locator('#save-checkpoint').isEnabled(),true);
-  await p.locator('#input-review-open').click();
-  const dialog=p.locator('#input-review-dialog');await dialog.waitFor();
-  assert.equal(await dialog.locator('.review-status').count(),0);
-  assert.equal(await dialog.locator('#input-review-result').innerText(),'납품가 비교 결과 보기');
-  await dialog.getByRole('button',{name:'임시저장'}).click();
+  assert.equal(await p.locator('#page-form > .stack > .accordion[data-complete=true]').count(),4);
+  assert.equal(await p.locator('#to-result').innerText(),'납품가 비교 결과 보기');
+  await p.locator('#save-checkpoint').click();
   await p.waitForFunction(()=>document.querySelector('#checkpoint-status').dataset.state==='saved');
   assert.equal(await writes(p),n+1);
   const saved=await envelope(p);assert.equal(saved.revision,before.revision+1);
@@ -242,12 +251,13 @@ try{
  });
  await check('SIMPLE_FLEX_INCOMPLETE_AND_CHECKPOINT_RETRY',async({p})=>{
   await known(p);await region(p);await order(p,'FLEX');
-  const checkpoint=p.locator('#save-checkpoint'),dialog=p.locator('#input-review-dialog');
+  const checkpoint=p.locator('#save-checkpoint'),result=p.locator('#to-result');
   assert.equal(await checkpoint.isDisabled(),true);
-  await p.locator('#input-review-open').click();await dialog.waitFor();
-  assert.match(await dialog.innerText(),/주 단위 또는 월 단위를 선택해 주세요/);
-  assert.equal(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
-  await dialog.locator('#input-review-result').click();await dialog.waitFor({state:'hidden'});
+  assert.equal(await result.innerText(),'미완료 항목 1개 확인');
+  await result.click();
+  assert.equal(await p.locator('#page-result.active').count(),0);
+  assert.match(await p.locator('#err-q4').textContent(),/주 단위 또는 월 단위를 선택해 주세요/);
+  assert.equal(await p.locator('#section-q4').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
   assert.equal(await p.locator('#section-q4').getAttribute('data-open'),'true');
   const basis=p.locator('#simple-flex-basis [role=listbox]');
   assert.equal(await basis.getAttribute('aria-invalid'),'true');
@@ -279,7 +289,7 @@ try{
   await unknown(p);assert.equal(await p.locator('#added-lines .sku-entry').count(),1);assert.equal(await p.locator('#simple-consultation-interest').isChecked(),false);assert.equal(await p.locator('#add-line').isVisible(),false);
   const state=(await envelope(p)).data;assert.equal(state.lines.length,1);for(const key of ['housing','size','pack','price'])assert.equal(state.lines[0][key],'');
   assert.equal(state.simpleQuote.siteCount,'1');assert.equal(state.simpleQuote.siteCountConfirmed,true);assert.equal(state.simpleQuote.version,'provisional-0583-1');
-  await capture(p,'candidate-q1-unknown-390');await p.locator('#q1-next').click();await p.locator('[data-simple-unknown-qty]').waitFor({state:'visible'});assert.equal((await simple(p)).consultationInterest,false);
+  await capture(p,'candidate-q1-unknown-390');assert.equal(await p.locator('#q1-next').isVisible(),false);await stage(p,'q2');await p.locator('[data-simple-unknown-qty]').waitFor({state:'visible'});assert.equal((await simple(p)).consultationInterest,false);
  });
  await check('S83_03_EXPLICIT_CHECK_WAITS_FOR_MATCHING_SUCCESS',async({p})=>{
   await unknown(p);await holdSave(p);await p.locator('#simple-consultation-interest').check();await p.waitForFunction(()=>document.documentElement.dataset.storagePending==='true');assert.equal(await p.locator('#section-q1').getAttribute('data-open'),'true');assert.equal((await simple(p)).consultationInterest,false);
@@ -337,13 +347,19 @@ try{
   const seed={lines:[{id:'detail-existing',housing:'4',size:'대란',pack:'20',qty:'31',qtyUnit:'each',price:'7000'}],current:'detail-existing',locations:[],allocations:[],open:'q1',allocationRevision:0};
   const result=await p.evaluate(async({seed,legacyKey})=>{const {createBrowserStorage}=await import('/storage.mjs'),store=createBrowserStorage(),loaded=await store.load();const result=await store.commit(seed,{expectedRevision:loaded.revision,expectedToken:loaded.versionToken,transactionId:'candidate0583-detailed-isolation'});if(result.ok)sessionStorage.setItem(legacyKey,JSON.stringify(seed));return result;},{seed,legacyKey:LEGACY_KEY});assert.equal(result.ok,true);
   const detail=await raw(p,DETAIL_KEY),legacy=await p.evaluate(key=>sessionStorage.getItem(key),LEGACY_KEY);await p.reload();await ready(p);assert.equal(await raw(p),null);await known(p);assert.equal(await raw(p,DETAIL_KEY),detail);assert.equal(await p.evaluate(key=>sessionStorage.getItem(key),LEGACY_KEY),legacy);
+  // A legacy detailed link must not expose the saved member draft to the guest.
+  const guest=await raw(p);
+  await p.goto(base+'/?step=review#/form');await ready(p);await p.locator('#guest-access[open]').waitFor();
+  assert.equal(new URL(p.url()).hash,'#/home');
+  assert.equal(await p.locator('#guest-detailed,#page-form.active,#page-result.active').count(),0);
+  assert.equal(await raw(p,DETAIL_KEY),detail);assert.equal(await raw(p),guest);assert.equal(await writes(p,DETAIL_KEY),0);
   const tab=await context.newPage();await tab.addInitScript(()=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};});
   await tab.goto(base+'/#/form');await ready(tab);await tab.locator('#page-form.active').waitFor();assert.equal(await raw(tab,DETAIL_KEY),detail);assert.equal((await envelope(tab,DETAIL_KEY)).data.lines[0].id,'detail-existing');await tab.close();
  });
  await check('S83_10_SCHEMA9_READ_ZERO_WRITES_EXPLICIT_SCHEMA10_UPGRADE',async({p,context})=>{
   await seedLegacy(p,legacyEnvelope());const before=await raw(p);assert.equal((await envelope(p)).schemaVersion,9);assert.equal(await writes(p),0);let view=await inspect(p);assert.equal(view.state.siteCount,'1');assert.equal(view.state.siteCountConfirmed,false);assert.equal(view.state.legacySiteCount,'0');assert.equal(view.state.unknownMonthly.budget,'');assert.equal(view.state.sharedRegion,'서울특별시 관악구 신림동');assert.equal(view.state.sharedRegionSelection,null);
   await p.reload();await ready(p);assert.equal(await raw(p),before);assert.equal(await writes(p),0);const tab=await context.newPage();await tab.goto(base+'/?mode=simple#/home');await ready(tab);assert.equal(await raw(tab),before);assert.equal(await writes(tab),0);await tab.close();await p.bringToFront();
-  await start(p);await p.locator('#q1-next').click();await p.locator('[data-simple-unknown-qty]').fill('23');await waitSimple(p,'unknownMonthly.qty','23');const saved=await envelope(p);assert.equal(saved.schemaVersion,10);assert.equal(saved.data.lines[0].price,'10000');assert.equal(saved.data.simpleQuote.unknownMonthly.budget,'');assert.equal(saved.data.simpleQuote.siteCountConfirmed,false);assert.equal(saved.data.simpleQuote.sharedRegionSelection,null);assert.equal(saved.data.simpleQuote.sharedRegion,'서울특별시 관악구 신림동');assert.equal(await writes(p),1);await p.reload();await ready(p);assert.equal((await envelope(p)).schemaVersion,10);assert.deepEqual(await envelope(p),saved);assert.equal(await writes(p),0);
+  await start(p);assert.equal(await p.locator('#q1-next').isVisible(),false);await stage(p,'q2');await p.locator('[data-simple-unknown-qty]').fill('23');await waitSimple(p,'unknownMonthly.qty','23');const saved=await envelope(p);assert.equal(saved.schemaVersion,10);assert.equal(saved.data.lines[0].price,'10000');assert.equal(saved.data.simpleQuote.unknownMonthly.budget,'');assert.equal(saved.data.simpleQuote.siteCountConfirmed,false);assert.equal(saved.data.simpleQuote.sharedRegionSelection,null);assert.equal(saved.data.simpleQuote.sharedRegion,'서울특별시 관악구 신림동');assert.equal(await writes(p),1);await p.reload();await ready(p);assert.equal((await envelope(p)).schemaVersion,10);assert.deepEqual(await envelope(p),saved);assert.equal(await writes(p),0);
  });
  await check('S83_11_DEFAULT_COUNT_TRANSIENT_BLANK_ZERO_NO_WRITE',async({p})=>{
   await known(p);await stage(p,'q3');const field=p.locator('#simple-site-count'),before=await raw(p),n=await writes(p);assert.equal(await field.inputValue(),'1');
@@ -406,14 +422,21 @@ try{
  });
  await check('R85_MODE_SWITCH_CANCEL_IMPORT_RESTORE',async({p})=>{
   await known(p,{quantity:'6050',price:'10000'});const source=(await envelope(p)).data.lines[0];
-  const opener=p.locator('#quote-mode-switch'),dialog=p.locator('#quote-mode-dialog');
-  await opener.click();assert.equal(await dialog.locator('[data-mode-option]').isChecked(),false);
-  await dialog.locator('[data-mode-cancel]').click();await dialog.waitFor({state:'hidden'});assert.equal(await raw(p,DETAIL_KEY),null);
-  await opener.click();await dialog.locator('[data-mode-option]').check();await dialog.locator('[data-mode-confirm]').click();
+  const opener=p.locator('.order-menu-trigger'),dialog=p.locator('#quote-mode-dialog');
+  async function openMode(label){
+   await opener.click();
+   await p.locator('#order-mode-menu').getByRole('menuitem',{name:label,exact:true}).click();
+   await dialog.waitFor();
+  }
+  await openMode('상세 견적');assert.equal(await dialog.locator('[data-mode-option]').isChecked(),false);
+  await dialog.locator('[data-mode-cancel]').click();await dialog.waitFor({state:'hidden'});
+  await p.locator('.order-menu-trigger:focus').waitFor();assert.equal(await raw(p,DETAIL_KEY),null);
+  assert.deepEqual((await envelope(p)).data.lines,[source]);
+  await openMode('상세 견적');await dialog.locator('[data-mode-option]').check();await dialog.locator('[data-mode-confirm]').click();
   await p.waitForURL(url=>!url.searchParams.has('mode'));await ready(p);
   const copied=(await envelope(p,DETAIL_KEY)).data;assert.deepEqual(copied.lines,[source]);assert.equal(Object.hasOwn(copied,'simpleQuote'),false);
   await p.reload();await ready(p);assert.deepEqual((await envelope(p,DETAIL_KEY)).data.lines,[source]);
-  await opener.click();assert.equal(await dialog.locator('[data-mode-option]').isChecked(),false);
+  await openMode('간편 견적');assert.equal(await dialog.locator('[data-mode-option]').isChecked(),false);
   await dialog.locator('[data-mode-confirm]').click();await p.waitForURL(url=>url.searchParams.get('mode')==='simple');await ready(p);
   assert.deepEqual((await envelope(p)).data.lines,[source]);assert.deepEqual((await envelope(p,DETAIL_KEY)).data.lines,[source]);
  },{authenticated:true});
@@ -474,7 +497,7 @@ try{
   const winner=await p.evaluate(async key=>{const {createBrowserStorage}=await import('/storage.mjs'),store=createBrowserStorage({key,lockName:'order-simple-prework-0581',migrateLegacy:false}),loaded=await store.load(),data=structuredClone(loaded.data);data.simpleQuote.consultationInterest=true;return await store.commit(data,{expectedRevision:loaded.revision,expectedToken:loaded.versionToken,transactionId:'candidate0583-other-writer'});},SIMPLE_KEY);assert.equal(winner.ok,true);const winningRaw=await raw(p),n=await writes(p);await field.locator('[data-order-date-part="day"]').press('Enter');await p.waitForFunction(()=>document.documentElement.dataset.storageStatus==='CONFLICT');await ready(p);assert.equal(await raw(p),winningRaw);assert.equal(await writes(p),n);assert.equal((await simple(p)).preferredDate,'');assert.equal((await simple(p)).consultationInterest,true);assert.deepEqual(await dateParts(p),{year:String(Number(year)),month:String(Number(month)),day:String(Number(day))});assert.equal(await p.locator('#section-q4').getAttribute('data-open'),'true');
  });
  await check('S83_21_UNKNOWN_BUDGET_AND_MISSING_COST_NEVER_PROVE_QUOTE',async({p})=>{
-  await unknownQ2(p);await p.locator('[data-simple-budget]').fill('200000');await waitSimple(p,'unknownMonthly.budget','200000');await region(p);await order(p);const before=await raw(p),n=await writes(p);const {view,purchase}=await noFalseProof(p);assert.equal(view.input.monthly.scope,'UNCONFIRMED');assert.equal(purchase.currentPurchaseTotal,null);assert.equal(purchase.monthlyBudget,'200000');await p.locator('#to-result').click();await p.locator('#page-result.active').waitFor();for(const id of ['quote-current-value','quote-supply-value','quote-outcome-value'])assert.doesNotMatch(await p.locator('#'+id).innerText(),/\d/);assert.equal(await raw(p),before);assert.equal(await writes(p),n);assert.doesNotMatch(await p.locator('#receipt').innerText(),/주문 확정|재고 확보|납품 보장|가입 완료/);await capture(p,'candidate-unknown-unresolved-result-390');
+  await unknownQ2(p);await p.locator('[data-simple-budget]').fill('200000');await waitSimple(p,'unknownMonthly.budget','200000');await region(p);await order(p);const before=await raw(p),n=await writes(p);const {view,purchase}=await noFalseProof(p);assert.equal(view.input.monthly.scope,'UNCONFIRMED');assert.equal(purchase.currentPurchaseTotal,null);assert.equal(purchase.monthlyBudget,'200000');await p.locator('#to-result').click();await p.locator('#page-result.active').waitFor();await p.locator('#receipt .oq-lock').waitFor();assert.equal(await p.locator('#result-detail-content').innerHTML(),'');assert.equal(await p.locator('#result-details').isVisible(),false);assert.equal(await raw(p),before);assert.equal(await writes(p),n);assert.doesNotMatch(await p.locator('#receipt').innerText(),/주문 확정|재고 확보|납품 보장|가입 완료/);await capture(p,'candidate-unknown-unresolved-result-390');
  });
  await check('S83_22_KNOWN_MISSING_PRICE_UNCONFIRMED_SCOPE_NO_FALSE_QUOTE',async({p})=>{
   await known(p,{price:''});await region(p);await order(p,'FLEX','WEEK');
@@ -485,7 +508,7 @@ try{
    const before=await raw(p),n=await writes(p),{view,purchase}=await noFalseProof(p);
    assert.equal(view.input.monthly.price,value);assert.equal(purchase.currentPurchaseTotal,null);
    assert.deepEqual(view.verdict.stages.q2.issues,['CURRENT_PRICE_REQUIRED']);
-   assert.equal(await save.isDisabled(),true);assert.equal(await p.locator('#input-review-save').isDisabled(),true);
+   assert.equal(await save.isDisabled(),true);assert.equal(await p.locator('#input-review-save').count(),0);
    await save.evaluate(button=>button.onclick());
    assert.equal(await result.innerText(),'미완료 항목 1개 확인');
    await result.click();await price.waitFor({state:'visible'});
@@ -501,7 +524,7 @@ try{
   assert.equal(await save.isEnabled(),true);assert.equal(await result.innerText(),'납품가 비교 결과 보기');
   assert.match(await moneyText(p.locator('#q2-total')),/136,000/);
   const corrected=await raw(p);await noFalseProof(p);await result.click();await p.locator('#page-result.active').waitFor();
-  for(const id of ['quote-supply-value','quote-outcome-value'])assert.doesNotMatch(await p.locator('#'+id).innerText(),/\d/);
+  await p.locator('#receipt .oq-lock').waitFor();assert.equal(await p.locator('#result-detail-content').innerHTML(),'');assert.equal(await p.locator('#result-details').isVisible(),false);
   assert.equal(await raw(p),corrected);
  });
 

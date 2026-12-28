@@ -40,5 +40,30 @@ export function mountIntroPagination(nav,reduced){
   select(selected,true);
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>select(selected,true)):null;
   observer?.observe(nav);
-  return {select,destroy(){if(frame!==null)cancelAnimationFrame(frame);observer?.disconnect();active.remove();nav.classList.remove('has-active-pill');}};
+  return {select,
+    pause(){if(frame!==null){cancelAnimationFrame(frame);frame=null;last=null;}},
+    resume(){if(frame===null)select(selected);},
+    destroy(){if(frame!==null)cancelAnimationFrame(frame);observer?.disconnect();active.remove();nav.classList.remove('has-active-pill');}};
+}
+
+// Both the initial slide and its swipe neighbour use this markup. The artwork
+// slot is filled by the host from its own static assets, never account input.
+export function introSlide(step){
+  const copy=[
+    ['우리 사업장에 맞는<br>계란 최저가를 알아보세요','초기 창업자, 일반 매장 뿐만 아니라<br>엔터프라이즈급 사업장까지 지원해요','1일 출하량 약 12만 구 이상 규모'],
+    ['최저가에<br>놀라지 마세요','가격 거품을 최대한 걷어내고<br>국내 최대 규모의 농장에서 직접 배송해요','당사 1일 출하량 약 120,000 구 이상'],
+    ['다수 사업장도<br>간편하게 견적하세요','사업장이 많거나 지역이 달라도<br>자동으로 합산해서 견적을 알려드려요']
+  ];
+  const [title,description,volume]=copy[step-1];
+  const detail=step===2?'<small>전국 1일 평균 : 약 16,000구</small>':'';
+  const caption=volume?'<p class="ob-art-caption"><span>'+volume+'</span><span class="ob-art-detail">난각번호 1번, 2번 합산 기준</span>'+detail+'</p>':'';
+  return '<div class="ob-copy"><h1>'+title+'</h1><p>'+description+'</p></div>'+
+    '<div class="ob-visual"><div class="ob-illustration"><img data-intro-art>'+caption+'</div></div>';
+}
+
+export function introOffset(dx,width,hasNeighbour){
+  return hasNeighbour?Math.max(-width,Math.min(width,dx)):Math.sign(dx)*Math.min(26,Math.abs(dx)*.16);
+}
+export function introDuration(from,to,width){
+  return to===0?180:Math.min(300,110+190*Math.abs(to-from)/width);
 }

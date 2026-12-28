@@ -474,3 +474,346 @@ export const businessDirectoryCss = `
 .ds .mgmt-business form .field{margin:16px 0}
 .ds .mgmt-business form :is(h2,[data-business-ref=business-title]){font-size:24px;margin:0 0 20px}
 `;
+
+// The directory supplies records. Only the quote owner can commit the selection.
+export function createSavedBusinessBridge(deps){
+ const {getState,guard,save,render,blankSite,addressFields,addressStatus,projectSimpleQuote,resetSimple,regionSelection}=deps;
+ let directory=[];
+ const sitesFor=records=>records.map(row=>{
+  const raw=row.profile.regionSelection,selection=(raw&&regionSelection(raw.rootCode,raw.leafCode))||deps.resolveSiteRegion?.(row.profile);
+  return {id:'saved-'+row.id,region:selection?[selection.rootLabel,selection.leafLabel].filter(Boolean).join(' '):row.profile.region||'',regionSelection:selection||null};
+ });
+ return Object.freeze({
+  nameFor:id=>directory.find(row=>'saved-'+row.id===id)?.profile.name||'',
+  expandKnownSites(value){
+   if(directory.length<2||value.sites.some(site=>site.region||site.regionSelection)||value.siteCount!=='1')return;
+   value.sites=sitesFor(directory);value.siteCount=String(value.sites.length);value.siteCountConfirmed=true;
+  },
+  async registerDirectory(rows,isCurrent){
+   directory=rows.filter(row=>typeof row?.id==='string'&&row.profile);
+   if(!deps.simpleMode||!isCurrent())return;
+   deps.refreshLabels?.();
+   // A multi-site directory does not imply any single delivery region.
+   if(!directory.length||(deps.resolveSiteRegion&&directory.length!==1))return;
+   const single=directory.length===1?sitesFor(directory)[0]:null;
+   const selection=single?single.regionSelection:deps.defaultRegion?.();
+   if(!selection&&!single?.region)return;
+   // An initial quote restore can finish while the address book is being read.
+   // Rebase once on that committed state without replacing a user's Q3 edit.
+   for(let attempt=0;attempt<2&&isCurrent();attempt++){
+    const before=getState(),simple=before.simpleQuote;
+    if(!simple||simple.regionsDiffer||simple.sharedRegion||simple.sharedRegionSelection||simple.sites.length||simple.siteCount!=='1'||deps.hasDraft?.())return;
+    const original=JSON.stringify(before),candidate=structuredClone(before);
+    candidate.simpleQuote=projectSimpleQuote({...simple,sharedRegion:single?single.region:[selection.rootLabel,selection.leafLabel].join(' '),sharedRegionSelection:selection,sites:single?[single]:[]});
+    const result=await save(candidate,{errorId:'err-q3',canCommit:()=>isCurrent()&&!deps.hasDraft?.()&&JSON.stringify(getState())===original});
+    if(result.ok){if(isCurrent()){resetSimple();render();}return;}
+    if(result.status!=='CANCELLED')return;
+   }
+  },
+  canOpen:()=>guard('saved-business-open'),
+  async load(records,{isCurrent=()=>true}={}){
+   if(!Array.isArray(records)||records.length<1||records.length>200||new Set(records.map(x=>x.id)).size!==records.length||records.some(x=>!x?.profile||typeof x.id!=='string'))return {ok:false,status:'INVALID_SELECTION'};
+   if(!isCurrent()||!guard('saved-business-load'))return {ok:false,status:'EDIT_PENDING'};
+   const original=JSON.stringify(getState()),candidate=structuredClone(getState());
+   if(deps.simpleMode){
+    const rows=sitesFor(records);
+    const value={...candidate.simpleQuote,siteCount:String(rows.length),siteCountConfirmed:true,legacySiteCount:null,regionsDiffer:rows.length>1,sharedRegion:rows[0].region,sharedRegionSelection:rows[0].regionSelection,sites:rows};
+    candidate.simpleQuote=projectSimpleQuote(value);
+   }else{
+    for(const row of records){
+     const id='saved-'+row.id,index=candidate.locations.findIndex(site=>site.id===id);
+     const p=row.profile,site={...(index<0?blankSite():candidate.locations[index]),id,name:p.name,...addressFields(p),contactPhone:p.contactPhone||'',storePhone:p.storePhone||'',email:p.email||''};
+     site.addressState=addressStatus(site).state;site.basicInfoDraft=true;
+     if(index<0)candidate.locations.push(site);else candidate.locations[index]=site;
+    }
+   }
+   const result=await save(candidate,{errorId:'err-q3',canCommit:()=>isCurrent()&&JSON.stringify(getState())===original});
+   if(result.ok){if(deps.simpleMode)resetSimple();render();}
+   return result;
+  }
+ });
+}
+
+// Filter in place. A checked site in another folder is still selected, and
+// the existing bridge owns loading, revalidation and quantity preservation.
+export function attachSavedFolderView(picker,env,mountFilter){
+  const {dialog}=picker,doc=dialog.ownerDocument;
+  const list=dialog.querySelector('.qa-copy-targets'),manage=dialog.querySelector('a.ui-copy-action');
+  const heading=dialog.querySelector('.qa-copy-target-heading');
+  if(heading){heading.hidden=true;heading.textContent='';}
+  list.setAttribute('role','group');list.setAttribute('aria-label','저장된 사업장 목록');
+  list.classList.add('directory-sites');
+  const svg=(path,size)=>{
+    const el=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+    for(const [key,value] of Object.entries({viewBox:'0 0 20 20',width:size,height:size,fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))el.setAttribute(key,value);
+    const line=doc.createElementNS(el.namespaceURI,'path');line.setAttribute('d',path);el.append(line);
+    return el;
+  };
+  manage.className='directory-link';
+  manage.append(svg('M4 16 16 4M5 4h11v11',14));
+  manage.removeAttribute('target');
+  manage.href=env.manageHref;
+  manage.addEventListener('click',event=>{
+    event.preventDefault();
+    if(!dialog.open||picker.trigger.disabled||dialog.classList.contains('is-closing'))return;
+    // Wait for the native modal to exit before entering the full page.
+    dialog.addEventListener('close',()=>{
+      if(picker.trigger.isConnected&&!dialog.open)env.openBusinessDirectory(picker.trigger);
+    },{once:true});
+    dialog.querySelector('[data-copy-cancel]').click();
+  });
+  const simple=env.simple;
+  const header=doc.createElement('div'),box=doc.createElement(simple?'div':'label');
+  header.className='directory-toolbar';box.className='directory-scope';
+  const scope=doc.createElement('select');scope.setAttribute('aria-label',simple?'사업장 분류':'사업장 폴더');
+  const counter=doc.createElement('span');counter.className='directory-count';counter.setAttribute('aria-live','polite');
+  const advance=simple?null:doc.createElement('button');
+  function scrollHint(){
+    if(!advance)return;
+    advance.hidden=list.scrollHeight<=list.clientHeight+1;
+    const end=list.scrollTop+list.clientHeight>=list.scrollHeight-2;
+    advance.setAttribute('aria-label',end?'처음 사업장 보기':'다음 사업장 보기');
+    advance.dataset.end=String(end);
+  }
+  box.append(svg('M2 5a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5ZM2 8h16',18),scope);
+  header.append(box,counter);list.before(header);
+  if(advance){
+    box.append(svg('m5 8 5 5 5-5',14));
+    advance.type='button';advance.className='directory-next';
+    advance.append(svg('m5 8 5 5 5-5',18));header.append(advance);
+    list.addEventListener('scroll',scrollHint,{passive:true});
+    advance.onclick=()=>{
+      if(advance.dataset.end==='true')list.scrollTop=0;
+      else list.scrollTop+=Math.max(50,list.clientHeight-58);
+      scrollHint();
+    };
+  }
+  let release;
+  const unmount=()=>{release?.();release=null;};
+  dialog.addEventListener('close',()=>{if(!dialog.open)unmount();});
+  env.window.addEventListener('pagehide',unmount);
+  const selected=()=>{counter.textContent=list.querySelectorAll('input:checked').length+'개 선택';};
+  const option=(value,label)=>{
+    const node=doc.createElement('option');node.value=value;node.textContent=label;scope.append(node);
+  };
+  const filter=()=>{
+    for(const row of list.querySelectorAll('[data-directory-folder]'))
+      row.hidden=scope.value!=='*'&&scope.value!=='f:'+row.dataset.directoryFolder;
+    list.scrollTop=0;scrollHint();
+  };
+  scope.addEventListener('change',filter);list.addEventListener('change',selected);
+  return {
+    reset(){unmount();header.hidden=true;scope.replaceChildren();counter.textContent='';list.scrollTop=0;},
+    refresh(){
+      const rows=list.querySelectorAll('[data-directory-folder]'),folders=new Map();
+      for(const row of rows){
+        const path=row.dataset.directoryFolder;
+        folders.set(path,(folders.get(path)||0)+1);
+        if(path){
+          const folder=doc.createElement('span');folder.className='directory-prefix';folder.textContent=path+' / ';
+          row.querySelector('strong').prepend(folder);
+        }
+      }
+      header.hidden=rows.length<2&&!rows[0]?.dataset.directoryFolder;
+      option('*',(simple?'전체':'전체 폴더')+' ('+rows.length+')');
+      for(const [folder,n]of folders)option('f:'+folder,(folder||'미분류')+' ('+n+')');
+      if(simple&&!header.hidden)release=mountFilter(scope);
+      selected();filter();
+      if(advance)env.requestAnimationFrame(scrollHint);
+    }
+  };
+}
+
+export function mountBusinessSelection(app,env,folders=attachSavedFolderView){
+ const {document,window,member,readBusinesses}=env;
+ const add=document.getElementById('add-site'),row=add?.closest('.add-row');
+ if(!row)return;
+ row.classList.add('r3-saved-business-actions');
+ add.dataset.orderNewBusiness='';add.textContent='신규 사업장 추가';
+ const shell=window.OrderModalShell,copy=window.OrderCopyDialog;
+ if(!member){row.hidden=true;add.hidden=true;add.onclick=null;return;}
+ if(!app.savedBusinessBridge||!shell||!copy)return;
+ const trigger=document.createElement('button');trigger.type='button';trigger.dataset.orderSavedBusinessOpen='';trigger.textContent='저장된 사업장 추가';trigger.hidden=true;
+ row.insertBefore(trigger,add);
+ const manage=document.createElement('a');manage.className='ui-copy-action';manage.href=env.manageHref;manage.target='_blank';manage.rel='noopener noreferrer';manage.textContent='사업장 관리';
+ // Reuse the production copy presentation and transaction actions. Selection is
+ // not a child-copy editor, so its dialog takes the canonical selection class.
+ const dialog=copy.create({id:'saved-business-picker',title:'저장된 사업장',fields:'',targets:'',applyLabel:'불러오기',presentation:'contact'});
+ dialog.className='q4-regular-dialog r3-saved-business-dialog';
+ dialog.querySelector('.qa-copy-accordion-area').hidden=true;
+ dialog.querySelector('[data-copy-preview]').hidden=true;
+ dialog.querySelector('.qa-copy-target-heading').textContent='견적에 사용할 사업장';
+ const list=dialog.querySelector('.qa-copy-targets'),status=dialog.querySelector('[role=status]');
+ const close=dialog.querySelector('[data-copy-cancel]'),apply=dialog.querySelector('[data-copy-apply]');
+ dialog.querySelector('.qa-copy-targets').after(manage);
+ document.body.append(dialog);
+ const stage=add.closest('#section-q3');
+ let availabilityRevision=0;
+ async function refreshAvailability(){
+  if(!row.isConnected||stage?.dataset.open!=='true')return;
+  const revision=++availabilityRevision;
+  try{
+   const rows=await readBusinesses(),current=()=>row.isConnected&&revision===availabilityRevision&&stage.dataset.open==='true';
+   if(!current())return;
+   await app.savedBusinessBridge.registerDirectory?.(rows,current);
+   if(current())trigger.hidden=!rows.length;
+  }
+  catch{if(row.isConnected&&revision===availabilityRevision)trigger.hidden=true;}
+ }
+ if(stage){
+  stage.addEventListener('order-q3-account-ready',refreshAvailability);
+  new MutationObserver(changes=>{if(changes.some(change=>change.oldValue!==stage.dataset.open))refreshAvailability();}).observe(stage,{attributes:true,attributeFilter:['data-open'],attributeOldValue:true});
+  window.addEventListener('focus',refreshAvailability);
+  refreshAvailability();
+ }
+ let records=[],pending=false,generation=0,active=false;
+ const dismiss=()=>{generation++;active=false;return shell.close(dialog);};
+ close.onclick=()=>shell.requestClose(dialog,'cancel');
+ shell.bind(dialog,dismiss,{onExitIntent:()=>{generation++;active=false;}});
+ const currentSession=id=>active&&id===generation&&dialog.open;
+ const updateSelection=()=>{apply.disabled=pending||!list.querySelector('input:checked');};
+ list.addEventListener('change',updateSelection);
+ trigger.onclick=async()=>{
+  if(trigger.hidden||pending||!app.savedBusinessBridge.canOpen?.())return;
+  const current=++generation;active=true;records=[];list.replaceChildren();status.textContent='사업장을 불러오고 있습니다.';apply.disabled=true;
+  shell.open(dialog,{variant:'copy',role:'selection',history:true,returnFocus:()=>trigger.hidden?add:trigger,initialFocus:()=>close});
+  try{
+   const rows=await readBusinesses();if(!currentSession(current))return;
+   records=rows;trigger.hidden=!records.length;
+   for(const record of records){
+    const label=document.createElement('label');label.className='q4-check-row q4-check-row--multiline';
+    const check=document.createElement('input');check.type='checkbox';check.value=record.id;
+    const icon=document.createElement('span');icon.className='q4-check-icon';icon.setAttribute('aria-hidden','true');icon.textContent='✓';
+    const text=document.createElement('span');text.className='q4-check-copy';
+    const name=document.createElement('strong');name.textContent=record.profile.name;
+    const address=document.createElement('span');address.className='q4-regular-muted';address.textContent=[record.profile.road,record.profile.detail].filter(Boolean).join(' ')||record.profile.region||'소재지 미입력';
+    text.append(name,document.createElement('br'),address);label.append(check,icon,text);label.dataset.directoryFolder=record.profile.folder||'';list.append(label);
+   }
+   status.textContent=records.length?(env.simple?'선택한 사업장의 수와 지역으로 바뀝니다. 기존 주문 방식과 희망일은 유지됩니다.':'견적에 사용할 사업장을 선택해 주세요. 이미 불러온 사업장은 최신 정보로 갱신하며, 납품 수량과 일정은 유지됩니다.'):'저장된 사업장이 없습니다. 사업장 관리에서 먼저 등록해 주세요.';
+   updateSelection();return current;
+  }catch(error){if(currentSession(current))status.textContent=error.message==='AUTH'?'로그인 후 다시 불러와 주세요.':'사업장을 불러오지 못했습니다. 닫고 다시 시도해 주세요.';}
+ };
+ apply.onclick=async()=>{
+  if(pending||!active)return;
+  const ids=new Set([...list.querySelectorAll('input:checked')].map(x=>x.value));if(!ids.size){status.textContent='사업장을 하나 이상 선택해 주세요.';return;}
+  pending=true;apply.disabled=true;trigger.disabled=true;
+  const current=generation,isCurrent=()=>currentSession(current);
+  try{const result=await app.savedBusinessBridge.load(records.filter(x=>ids.has(x.id)),{isCurrent});if(!isCurrent())return;if(result.ok)dismiss();else status.textContent=result.status==='EDIT_PENDING'?'작성 중인 입력을 저장하거나 취소한 후 다시 불러와 주세요.':'입력을 반영하지 못했습니다. 기존 입력을 확인한 후 다시 시도해 주세요.';}
+  catch{if(isCurrent())status.textContent='입력을 반영하지 못했습니다. 다시 시도해 주세요.';}
+  finally{pending=false;trigger.disabled=false;updateSelection();}
+ };
+ const picker={dialog,trigger,refreshAvailability};
+ if(!env.openBusinessDirectory)return picker;
+  const folderView=folders(picker,env,env.mountFilter);
+  const detailed=!env.simple;
+  const open=picker.trigger.onclick;
+  const guide=['견적에 사용할 사업장을 선택해 주세요.','이미 불러온 사업장은 최신 정보로 갱신하며,','납품 수량과 일정은 유지됩니다.'];
+  const clearGuide=()=>status.removeAttribute('data-directory-guide');
+  picker.dialog.querySelector('[data-copy-apply]').addEventListener('click',clearGuide);
+  picker.trigger.onclick=async()=>{
+    clearGuide();folderView.reset();
+    const current=await open();
+    if(!currentSession(current))return;
+    folderView.refresh();
+    if(!detailed&&picker.dialog.querySelector('[data-directory-folder]'))status.textContent='';
+    if(detailed&&status.textContent===guide.join(' ')){
+      status.dataset.directoryGuide='';status.textContent=guide.join('\n');
+    }
+  };
+ return picker;
+}
+
+export const savedBusinessActionsCss = `
+#page-form #section-q3 .r3-saved-business-actions{gap:8px;width:100%;padding-inline:0}
+#page-form #section-q3 .r3-saved-business-actions>button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:0;width:100%;min-height:60px;padding:8px;border:1px dashed #bdc9d5;border-radius:10px;background:transparent;color:var(--text-secondary,#576579);font:inherit;font-size:var(--type-body,.875rem);font-weight:600;line-height:1.45;word-break:keep-all;cursor:pointer}
+#page-form #section-q3 .r3-saved-business-actions>[data-order-saved-business-open]{border-color:#a7bced;background:#f3f6ff;color:#365dab}
+#page-form #section-q3 .r3-saved-business-actions>button:hover{background:#f4f6f8}
+#page-form #section-q3 .r3-saved-business-actions>[data-order-saved-business-open]:hover{background:#e9efff}
+#page-form #section-q3 .add-row.r3-saved-business-actions:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr)}
+#page-form #section-q3 .r3-saved-business-actions:has(>[data-order-saved-business-open]:not([hidden])):not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#page-form #section-q3 .r3-saved-business-actions[hidden],
+#page-form #section-q3 .r3-saved-business-actions>#add-site[hidden]{display:none}
+`;
+
+// Resolve text-only directory entries against the original legal-area catalog.
+// Never infer a district from its name alone, or upgrade a road to address proof.
+export function resolveSiteRegion(profile,roots,leaves,select){
+  const aliases={'서울시':'서울','부산시':'부산','대구시':'대구','인천시':'인천','대전시':'대전','울산시':'울산','세종시':'세종','경상남도':'경남','경상북도':'경북','충청남도':'충남','충청북도':'충북','전라북도':'전북','강원도':'강원','제주도':'제주'};
+  const short=label=>aliases[label]||label.replace(/(특별자치시|특별자치도|특별시|광역시|도)$/,'');
+  for(const raw of [profile.region,profile.road,profile.jibun]){
+    const [prefix,...rest]=String(raw||'').trim().split(/\s+/);
+    const root=roots().find(row=>row.label===prefix||short(row.label)===short(prefix));
+    if(!root)continue;
+    const direct=select(root.code,root.code);if(direct)return direct;
+    const district=leaves(root.code).find(row=>row.label===rest[0]||row.label===rest.slice(0,2).join(' '));
+    if(district)return select(root.code,district.code);
+  }
+  return null;
+}
+
+// The business name and premises identify a branch. Retain genuine branches
+// of the same chain and distinguish two units in the same building.
+export function sameQuoteBusiness(left,right){
+  const key=value=>String(value||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();
+  if(!key(left.name)||key(left.name)!==key(right.name)||key(left.detail)!==key(right.detail))return false;
+  // Place and road searches can issue different provider IDs for the same
+  // premises. A matching ID is sufficient, a mismatch still needs the road.
+  if(left.providerId&&left.providerId===right.providerId&&left.addressProvider===right.addressProvider)return true;
+  if(left.road||right.road)return key(left.road)===key(right.road);
+  const phone=value=>String(value||'').replace(/\D/g,'');
+  return !!phone(left.contactPhone)&&phone(left.contactPhone)===phone(right.contactPhone);
+}
+
+// A write is available only through an explicitly attached directory.
+export function mountSiteDirectoryChoice(root,{active,adapter,signal,lockName}){
+  const anchor=root.querySelector?.('#site-editor-error');
+  if(!anchor||!active())return null;
+  if(!root.querySelector('#site-save-directory'))anchor.insertAdjacentHTML('beforebegin','<label hidden class="q4-check-row" id="site-directory-choice"><input type="checkbox" id="site-save-directory" aria-describedby="site-directory-error"><span class="q4-check-icon" aria-hidden="true">✓</span><span class="q4-check-copy">내 사업장에 저장</span></label><p id="site-directory-error" class="ui-field-error" role="alert" hidden></p>');
+  const check=root.querySelector('#site-save-directory'),owner=check.closest('label'),error=root.querySelector('#site-directory-error');
+  const window=anchor.ownerDocument.defaultView;
+  let attempt=null;
+  function feedback(text=''){
+    error.textContent=text;error.hidden=!text;
+    check.setAttribute('aria-invalid',String(!!text));
+    return false;
+  }
+  root.querySelector('#site-editor-dialog').addEventListener('input',()=>feedback(),{signal});
+  const directory=async()=>{
+    if(!active())throw Error('AUTHENTICATION_REQUIRED');
+    const result=await adapter.roleRequest('/businesses',null,signal);
+    if(!Array.isArray(result?.businesses))throw Error('BUSINESS_DIRECTORY_UNAVAILABLE');
+    return result.businesses;
+  };
+  const duplicate=()=>feedback('이미 저장된 사업장입니다. 저장된 사업장에서 불러와 주세요.');
+  return {
+    directory,duplicate,
+    reset(isNew){owner.hidden=!isNew||!active();check.checked=false;attempt=null;feedback();},
+    get checked(){return !owner.hidden&&check.checked;},
+    async save(profile,isCurrent){
+      const current=()=>active()&&this.checked&&isCurrent();
+      const persist=async()=>{
+        if(!current())return false;
+        const rows=await directory();
+        if(!current())return false;
+        const signature=JSON.stringify(profile);
+        const match=rows.find(row=>sameQuoteBusiness(profile,row.profile));
+        if(match)return attempt?.signature===signature&&attempt.body.id===match.id&&match.revision===1?match.id:duplicate();
+        if(attempt?.signature!==signature){
+          attempt={signature,body:{id:window.crypto.randomUUID(),requestKey:window.crypto.randomUUID(),expectedRevision:0,deleted:false,profile}};
+        }
+        const {body}=attempt;
+        const result=await adapter.roleRequest('/businesses',body,signal);
+        if(!current())return false;
+        if(result?.id!==body.id||result.revision!==1)throw Error('SAVE_UNCONFIRMED');
+        return body.id;
+      };
+      try{
+        const locks=lockName&&window.navigator.locks;
+        return await (locks?locks.request(lockName,{signal},persist):persist());
+      }catch{
+        if(current())feedback('사업장을 저장하지 못했습니다. 입력 내용을 확인하고 다시 시도해 주세요.');
+        return false;
+      }
+    }
+  };
+}

@@ -1,7 +1,7 @@
 import {bindBottomSheet} from './bottom-sheet.mjs';
 import {createAccountAccess} from './account-access.mjs';
 import {createBusinessVerification} from './business-verification.mjs';
-import {mountIntroPagination} from './intro-pagination.mjs';
+import {mountIntroPagination,introSlide,introOffset,introDuration} from './intro-pagination.mjs';
 
 import {mountSavedQuotePanel,savedQuoteCss} from './saved-quote-panel.mjs';
 import {issuedPassCss} from './issued-pass.mjs';
@@ -9,7 +9,7 @@ import {mountManagement,mountManagementPanel,managementCss} from './management.m
 import {mountNotifications,notificationCss} from './notifications.mjs';
 import {createCommonControlPaint,sharedArrowCss} from './notification-preferences-ui.mjs';
 import {createFieldControls} from './address-ui.mjs';
-import {mountBusinessDirectory,businessDirectoryCss,memberFormCss} from './business-directory.mjs';
+import {mountBusinessDirectory,businessDirectoryCss,savedBusinessActionsCss,memberFormCss} from './business-directory.mjs';
 import * as regions from './region-reference.mjs';
 
 export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDetailed}={}) {
@@ -18,6 +18,13 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   const win=doc.defaultView,rail=home.querySelector('.intro-track'),panel=home.querySelector('.intro-window');
   const pages=Array.from(rail.children),nav=home.querySelector('.intro-dots');
   const motion=win.matchMedia('(prefers-reduced-motion: reduce)');
+  pages.slice(0,3).forEach((slide,index)=>{
+    const art=slide.querySelector('[data-intro-art]');
+    const template=doc.createElement('template');
+    template.innerHTML=introSlide(index+1);
+    template.content.querySelector('[data-intro-art]').replaceWith(art);
+    slide.replaceChildren(template.content);
+  });
   const pagination=mountIntroPagination(nav,()=>motion.matches);
   const access=doc.getElementById('guest-access'),company=doc.getElementById('order-company');
   const detail=home.querySelector('.intro-modes .detail'),simple=home.querySelector('.intro-modes .simple');
@@ -60,8 +67,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
       panel.setPointerCapture(e.pointerId);rail.classList.add('dragging');start.drag=true;
     }
     if(motion.matches)return;
-    if((page===0&&dx>0)||(page===pages.length-1&&dx<0))dx=Math.sign(dx)*Math.min(26,Math.abs(dx)*.16);
-    start.distance=Math.max(-panel.clientWidth,Math.min(panel.clientWidth,dx));
+    start.distance=introOffset(dx,panel.clientWidth,pages[page-Math.sign(dx)]);
     rail.style.transform='translate3d(calc('+(-page*100)+'% + '+start.distance+'px),0,0)';
   });
   const end=e=>{
@@ -75,9 +81,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     const next=page+(advance?-Math.sign(dx):0);
     // Only a released drag settles. Dots and arrow keys switch directly.
     const width=panel.clientWidth||1;
-    const duration=next!==page&&pages[next]
-      ?Math.min(300,110+190*Math.abs((page-next)*width-(origin.distance||0))/width)
-      :180;
+    const duration=introDuration(origin.distance||0,pages[next]?(page-next)*width:0,width);
     skipClick=true;move(next,false,duration);
   };
   for(const name of ['pointerup','pointercancel','lostpointercapture'])panel.addEventListener(name,end);
@@ -291,6 +295,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
       return;
     }
     leavePage();
+    if(directory)doc.getElementById('section-q3')?.dispatchEvent(new win.Event('order-q3-account-ready'));
   },{capture:true});
   win.addEventListener('pagehide',()=>{
     if(access.open){account.clear();accessSheet.close({immediate:true});}
@@ -303,12 +308,12 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   if(menu&&adapter){
     const style=doc.createElement('style');
     style.nonce=doc.querySelector('script[nonce],style[nonce]')?.nonce||'';
-    style.textContent=memberFormCss+sharedArrowCss+issuedPassCss+savedQuoteCss+managementCss+notificationCss+businessDirectoryCss+createCommonControlPaint(doc).switchCss;
+    style.textContent=memberFormCss+sharedArrowCss+issuedPassCss+savedQuoteCss+managementCss+notificationCss+businessDirectoryCss+savedBusinessActionsCss+createCommonControlPaint(doc).switchCss;
     doc.head.append(style);
     const renderProfile=context.renderPanel;
     const setUnread=count=>{if(member()){context.unread=count;menu.setUnread(count);}};
     const inbox={adapter,createCommonControlPaint,setUnread};
-    async function onNavigate({screen,selectedId}){
+    async function onNavigate({screen,selectedId,opener}){
       if(!member()||!await menu.requestClose({focus:false})||!member())return false;
       if(previous&&!previous.view||previous?.directory?.pending())return false;
       if(previous?.directory?.dirty()&&!await previous.directory.cancelEdit())return false;
@@ -323,7 +328,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
       const back=registration.querySelector('[data-app-back]').cloneNode(true);
       back.onclick=()=>win.history.back();
       view.id='member-view';view.className='ds';view.append(back,container);
-      previous={view,life,opener:menu.trigger,y:previous?.y??win.scrollY};
+      previous={view,life,opener:opener||menu.trigger,y:previous?.y??win.scrollY};
       app.hidden=true;app.after(view);win.scrollTo({top:0,behavior:'instant'});
       back.focus({preventScroll:true});
       const signal=life.signal;
@@ -338,7 +343,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
       }else mountManagement({container,adapter,screen,signal});
       return true;
     }
-    context.openBusiness=()=>onNavigate({screen:'business'});
+    context.openBusiness=opener=>onNavigate({screen:'business',opener});
     context.renderPanel=args=>{
       if(!member()||args.signal.aborted)return;
       const {id}=args;
@@ -355,7 +360,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   return function requestVerification(request){
     if(previous)return;
     if(request?.afterLogin){showAccess(request.opener||login,'login',request.afterLogin);return;}
-    const opener=doc.querySelector('#page-result.active [data-action=verify]')||doc.activeElement;
+    const opener=doc.querySelector('#page-result.active :is([data-action=verify],[data-action=signup])')||doc.activeElement;
     if(!member()){showAccess(opener,'signup');return;}
     previous={opener,y:win.scrollY};
     win.history.pushState({businessRegistration:true},'',win.location.href);

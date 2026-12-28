@@ -1,3 +1,5 @@
+import {quoteLockMarkup,mountQuoteLock,quoteLockCss} from './quote-controls.mjs';
+
 // This surface accepts an already authorized projection, or an explicitly isolated design fixture.
 // It owns no network transport, credentials, quote persistence, contract rates or fixture amounts.
 export function mountQuoteResult(host, options = {}) {
@@ -71,9 +73,6 @@ export function mountQuoteResult(host, options = {}) {
   guide.onclick = dismissGuide;
   const notice = node('div','notice',stage);
   const note = node('p','note',notice), basis = node('p','basis',notice);
-  const consult = node('button','consult',stage);
-  consult.type='button';text(consult,'상담 예약');
-  consult.onclick=()=>options.onAction?.('consult');
   const footer = node('footer','actions',stage);
   const first = node('button','secondary',footer), second = node('button','primary',footer);
   first.type = second.type = 'button';
@@ -92,7 +91,12 @@ export function mountQuoteResult(host, options = {}) {
     host.replaceChildren(); delete host.dataset.state;
     // Remove sensitive text even from detached nodes owned by the controller.
     for(const el of [number,lead,ending,sub,...dates,note,basis,...Object.values(series).flatMap(s => [s.name,s.priceValue,s.priceUnit,s.detailName,s.detailValue,s.detailUnit,s.annual,s.rate,s.expiry,s.expiryNote,s.back])]) text(el,'');
-    for(const s of Object.values(series)) s.button.removeAttribute('aria-label');
+    delete stage.dataset.state;delete stage.dataset.kind;delete stage.dataset.selection;
+    for(const {button} of Object.values(series)){
+      button.removeAttribute('aria-label');button.removeAttribute('aria-pressed');
+      delete button.dataset.front;delete button.dataset.accent;
+      button.style.removeProperty('--level');button.style.removeProperty('--grow');
+    }
   };
   function chooseConditions() {
     if (dialog?.open) return;
@@ -181,17 +185,20 @@ export function mountQuoteResult(host, options = {}) {
     if (available.includes(m.state) && Number.isFinite(m.end) && m.end<=clock()) m={state:'expired',end:m.end,issued:m.issued};
     // A denied detail can follow an authorized price. Discard even the bar
     // proportions and use only the existing brand context for membership.
-    const locked=m.state==='unverified';
-    if(locked)m={state:'unverified'};
+    const account=options.brandAccount||doc.defaultView.ORDER_BRAND_ACCOUNT_CONTEXT||{};
+    if(m.state==='unverified'){
+      clear();
+      plot.setAttribute('aria-hidden','true');
+      const audience=account.authenticated===true?'unverified':'guest';
+      mountQuoteLock(host,quoteLockMarkup(audience),action=>options.onAction?.(action));
+      return;
+    }
     model=m;
     const active=available.includes(m.state), detail=active && (selected==='proposed' || selected==='current' && m.current!==undefined);
     selection=detail ? selected : null;
     if (stage.parentNode !== host) host.replaceChildren(stage);
-    const account=options.brandAccount||doc.defaultView.ORDER_BRAND_ACCOUNT_CONTEXT||{};
     syncBrand(account);
-    const member=account.authenticated===true;
-    consult.hidden=!locked;consult.dataset.action=locked?'consult':'';
-    plot.setAttribute('aria-hidden',String(locked));
+    plot.setAttribute('aria-hidden','false');
     stage.dataset.state=host.dataset.state=m.state;
     stage.dataset.selection=selection||'';
     // The source uses a zoomed price axis. Its two original unequal states
@@ -208,7 +215,7 @@ export function mountQuoteResult(host, options = {}) {
     const reduced=!motion();
     stage.toggleAttribute('data-static',!active || reduced);
     stage.dataset.kind=m.state==='saving'?'saving':m.state;
-    const summaryTitles = {equal:'현재 납품가와\n가격이 동일해요','current-lower':'현재 납품가가\n더 낮아요',offer:'현재 가격 없이\n새 납품가를 확인해요',expired:'견적이 만료됐어요',recompare:'어떤 조건으로\n다시 비교할까요?',unverified:'사업자 확인 후\n납품가를 볼 수 있어요','no-offer':'길을 잃으셨나요?',unavailable:'견적을 불러올 수 없어요',pending:'납품가를 비교하고 있어요'};
+    const summaryTitles = {equal:'현재 납품가와\n가격이 동일해요','current-lower':'현재 납품가가\n더 낮아요',offer:'현재 가격 없이\n새 납품가를 확인해요',expired:'견적이 만료됐어요',recompare:'어떤 조건으로\n다시 비교할까요?','no-offer':'길을 잃으셨나요?',unavailable:'견적을 불러올 수 없어요',pending:'납품가를 비교하고 있어요'};
     const labels={equal:'거래 변경 혜택을 확인해보세요','current-lower':'필요한 납품 조건을 요청해 주세요',offer:'이번 조건의 제안 납품가를 확인하세요.',expired:'새 견적으로 납품가를 확인해 보세요','no-offer':'표시할 견적을 찾을 수 없어요.',unavailable:'사업장과 견적 조건을 확인해 주세요.'};
     const saving = m.state==='saving', numeric=saving && Boolean(amount(m.difference));
     const currentSelected=selection==='current';
@@ -247,7 +254,7 @@ export function mountQuoteResult(host, options = {}) {
     text(basis,active && Number.isSafeInteger(m.annualCount) && m.annualCount>0 ? '연 '+m.annualCount+'회 납품 기준' : '');
     guide.hidden=!(active && !detail && !guideSeen && (options.guide===true || m.guide===true));
     const buttons=active || m.state==='expired' ? [['consult','상담 예약'],detail?['delivery','납품 요청']:['recompare','다시 비교하기']]:
-      m.state==='recompare'?[['new','새로운 견적'],['same','동일한 조건']]:locked?[['back','내 입력 내용'],['verify',member?'사업장 인증하기':'사업장 회원가입']]:[['back','이전 페이지로 돌아가기']];
+      m.state==='recompare'?[['new','새로운 견적'],['same','동일한 조건']]:[['back','이전 페이지로 돌아가기']];
     [first,second].forEach((b,i)=>{const choice=buttons[i];b.hidden=!choice;if(!choice)return;
       const action=bindAction(b,i?'var(--blue)':'#f1f3f6');
       if(action)action.setLabel(choice[1]);else text(b,choice[1]);b.dataset.action=choice[0];b.onclick=()=>choice[0]==='recompare'?chooseConditions():options.onAction?.(choice[0]);});
@@ -331,15 +338,10 @@ export const quoteResultScreenCss = `
 [data-order-result] .oq-actions button{flex:1;min-width:0;height:54px;margin:0;padding:0 6px;border-radius:12px;font:700 17px/1.3 Arial,"Noto Sans KR","Noto Sans CJK KR",sans-serif;letter-spacing:-.045em}
 [data-order-result] .oq-secondary{background:#f1f3f6;color:#353e4a}
 [data-order-result] .oq-primary{background:var(--blue);color:white}
-[data-order-result][data-state=unverified]{font-family:var(--font,Pretendard,sans-serif);letter-spacing:-.025em}
-[data-order-result][data-state=unverified] :is(.oq-heading,.oq-plot,.oq-actions){max-width:384px;margin-inline:auto}
-[data-order-result][data-state=unverified] .oq-plot{filter:blur(8px);background:linear-gradient(#dadada,#dadada) 35% bottom / 15% 72% no-repeat,linear-gradient(#697ea9,#697ea9) 65% bottom / 15% 54% no-repeat}
-[data-order-result][data-state=unverified] .oq-actions button{font-family:inherit}
-[data-order-result] .oq-consult{position:absolute;bottom:104px;left:50%;transform:translateX(-50%);min-height:44px;padding-inline:12px;background:transparent;color:var(--grey);font-size:var(--type-body);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 [data-order-result] .oq-dialog{border:0;border-radius:16px;padding:20px;max-width:calc(100% - 32px);color:var(--ink);background:white}
 [data-order-result] .oq-dialog::backdrop{background:rgba(0,0,0,.35)}
 [data-order-result] .oq-dialog-title{font-size:17px;font-weight:700;margin:0 0 15px}
 [data-order-result] .oq-choice{min-height:44px;padding:0 12px;background:#f1f3f6;border-radius:8px;margin:2px;color:var(--ink)}
 @media(max-height:720px){[data-order-result] .oq-meta{bottom:calc(164px + var(--detail))}[data-order-result] .oq-heading{top:74px}[data-order-result] .oq-number{font-size:38px;line-height:44px}[data-order-result] .oq-plot{bottom:156px}[data-order-result] .oq-expiry-note{display:none}[data-order-result] .oq-card-price{font-size:22px;line-height:28px}[data-order-result] .oq-annual,[data-order-result] .oq-rate{margin-top:2px}}
 @media(prefers-reduced-motion:reduce){[data-order-result] .oq-series,[data-order-result] .oq-card-copy{animation:none!important;transition:none!important}}
-`;
+`+quoteLockCss;

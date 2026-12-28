@@ -2,6 +2,7 @@
 // All member state is synthetic. The host can retain only expiry and read state.
 import {createOrderApp as boot} from '../../web/app.mjs';
 import {mountIntroduction as mount} from '../../web/introduction.mjs';
+import {mountSiteDirectoryChoice} from '../../web/business-directory.mjs';
 import {validNotificationPreferences} from '../../web/notification-preferences-ui.mjs';
 
 const url=new URL(location.href);
@@ -25,7 +26,22 @@ let code='',ended=false;
 // Use the owner's existing buyer examples once per signed-in frame. Only
 // the read flag crosses back. Edits and preferences live in this frame.
 let ready=false,requested=false,examples,preferences,resolveReady;
-const memberAdapter={ready:new Promise(resolve=>{resolveReady=resolve;}),request,roleRequest:request};
+let deviceAlerts=false;
+const session=new AbortController();
+const memberAdapter={
+  mountSiteDirectory(root){
+    return mountSiteDirectoryChoice(root,{adapter:memberAdapter,signal:session.signal,
+      active:()=>!ended&&account.authenticated===true});
+  },
+  ready:new Promise(resolve=>{resolveReady=resolve;}),request,roleRequest:request,
+  mountNotificationPush({mountDevice}){
+    if(ended||!account.authenticated)return;
+    return mountDevice({state:'review',checked:deviceAlerts,onChange(value){
+      if(ended||!account.authenticated)return false;
+      deviceAlerts=value;return true;
+    }});
+  }
+};
 const replay=new Map();
 function requestExamples(){
   if(!ready||!account.authenticated||ended||requested)return;
@@ -44,8 +60,8 @@ function receiveExamples(value){
   resolveReady();
 }
 function endSession(){
-  ended=true;code='';account.authenticated=false;account.unread=0;
-  examples=preferences=null;replay.clear();resolveReady();
+  ended=true;session.abort();code='';account.authenticated=false;account.unread=0;
+  deviceAlerts=false;examples=preferences=null;replay.clear();resolveReady();
 }
 function check(signal){
   if(ended||signal?.aborted)throw new DOMException('Review ended','AbortError');
