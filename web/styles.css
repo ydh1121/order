@@ -31,7 +31,7 @@ small{font-size:var(--type-meta)}
 .home{padding-top:clamp(76px,14vh,125px)}
 .home h1{font-size:var(--type-home-title);line-height:1.46;letter-spacing:-.049em;font-weight:var(--type-weight-page)}
 .primary{width:100%;min-height:51px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--blue);border:0;border-radius:11px;color:#fff;font-size:var(--type-label);font-weight:730;text-align:left}
-.primary:hover{background:#284fbd}
+@media (hover:hover){.primary:hover{background:#284fbd}}
 .home .primary{margin-top:28px}
 .arr{font-size:var(--type-brand)}
 .nav{height:39px;display:flex;align-items:center}

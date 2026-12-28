@@ -17,12 +17,12 @@ export function copySimpleLine(source,destination){
  return {status:'READY',data:next};
 }
 
-export function bindQuoteModeSwitch({simple,dialog,trigger,shell,source,guard,saveCurrent,detailedStore,navigate,preference}){
+export function bindQuoteModeSwitch({simple,dialog,trigger,shell,source,guard,saveCurrent,detailedStore,navigate,preference,menuTrigger=null}){
  const option=dialog.querySelector('[data-mode-option]'),row=option.closest('label');
  const cancel=dialog.querySelector('[data-mode-cancel]'),confirm=dialog.querySelector('[data-mode-confirm]');
  const error=dialog.querySelector('[data-mode-error]'),other=simple?'상세 견적':'간편 견적';
- mountOrderMenu({simple,switchMode:()=>trigger.click()});
- const returnTarget=()=>dialog.ownerDocument?.querySelector('.order-menu:not([hidden]) .order-menu-trigger')||dialog.ownerDocument?.getElementById('form-title')||trigger;
+ if(!menuTrigger)mountOrderMenu({simple,switchMode:()=>trigger.click()});
+ const returnTarget=()=>menuTrigger?.()||dialog.ownerDocument?.querySelector('.order-menu:not([hidden]) .order-menu-trigger')||dialog.ownerDocument?.getElementById('form-title')||trigger;
  dialog.querySelector('[data-mode-title]').textContent=other+'으로 전환할까요?';
  dialog.querySelector('[data-mode-option-label]').textContent=simple?'선택한 계란 규격과 구매정보도 가져가기':'다시 표시하지 않기';
  let attempt=null,destinationAtOpen=null;
@@ -57,7 +57,11 @@ export function bindQuoteModeSwitch({simple,dialog,trigger,shell,source,guard,sa
     }
    }
    if(!simple&&!skipDialog&&option.checked)preference.set();
-   if(active())navigate(!simple);
+   if(active()){
+    // A retained host changes mode in place. Close its old modal before remounting.
+    if(menuTrigger&&dialog.open)shell.close(dialog,{immediate:true});
+    navigate(!simple);
+   }
   }catch(e){
    if(active()){
     if(!dialog.open)shell.open(dialog,{role:'confirm',variant:'compact',history:true,returnFocus:returnTarget(),initialFocus:()=>cancel});

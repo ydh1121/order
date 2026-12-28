@@ -232,7 +232,8 @@ try{
   assert.notEqual(await method.getAttribute('aria-invalid'),'true');
   await final.click();
   assert.ok(await method.evaluate(el=>document.activeElement===el&&el.getAttribute('aria-invalid')==='true'));
-  assert.match(await p.locator('#err-q4').textContent(),/주문 방식을 선택/);
+  assert.equal(await p.locator('#err-q4').textContent(),'주문 유형을 선택해주세요');
+  assert.equal(await p.locator('#simple-order-kinds .period-placeholder').textContent(),await p.locator('#err-q4').textContent());
   assert.equal(await raw(p),empty);
   await p.locator('[data-simple-kind="FLEX"]').click();await waitSimple(p,'orderKind','FLEX');
   await toggle(null,false);
@@ -372,7 +373,11 @@ try{
   await known(p);await region(p,{count:'2'});await p.locator('#simple-regions-differ').check();await ready(p);let sites=(await simple(p)).sites;assert.equal(sites.length,2);
   for(const [i,rootCode,leafCode]of [[0,'1100000000','1114000000'],[1,'2600000000','2611000000']])await selectRegion(p,rootCode,leafCode,p.locator(`[data-simple-site-region-host="${sites[i].id}"]`));
   const original=(await simple(p)).sites;assert.deepEqual(original.map(s=>s.regionSelection.leafCode),['1114000000','2611000000']);assert.notEqual(original[0].id,original[1].id);
-  const field=p.locator('#simple-site-count');for(const value of ['','1','12']){await field.fill(value);await ready(p);assert.deepEqual((await simple(p)).sites.slice(0,2),original);}assert.equal((await simple(p)).sites.length,12);await field.fill('1');await ready(p);assert.equal((await simple(p)).sites.length,12);await field.press('Tab');await p.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).data.simpleQuote.sites.length===1,SIMPLE_KEY);await ready(p);assert.deepEqual((await simple(p)).sites,[original[0]]);
+  const field=p.locator('#simple-site-count');
+  await field.fill('501');await p.locator('#simple-regions-differ').click();await ready(p);
+  assert.equal(await p.locator('#simple-regions-differ').isChecked(),true);
+  assert.equal(await field.getAttribute('aria-invalid'),'true');assert.deepEqual((await simple(p)).sites,original);
+  for(const value of ['','1','12']){await field.fill(value);await ready(p);assert.deepEqual((await simple(p)).sites.slice(0,2),original);}assert.equal((await simple(p)).sites.length,12);await field.fill('1');await ready(p);assert.equal((await simple(p)).sites.length,12);await field.press('Tab');await p.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).data.simpleQuote.sites.length===1,SIMPLE_KEY);await ready(p);assert.deepEqual((await simple(p)).sites,[original[0]]);
   await p.locator('#simple-regions-differ').uncheck();await ready(p);await p.locator('#simple-regions-differ').check();await ready(p);assert.deepEqual((await simple(p)).sites,[original[0]]);const saved=await raw(p);await p.reload();await ready(p);assert.equal(await raw(p),saved);
  });
  await check('S83_12_REGION_RECOVERY_AFTER_CLOSING_THE_LIST',async({p})=>{
@@ -423,6 +428,10 @@ try{
  await check('R85_MODE_SWITCH_CANCEL_IMPORT_RESTORE',async({p})=>{
   await known(p,{quantity:'6050',price:'10000'});const source=(await envelope(p)).data.lines[0];
   const opener=p.locator('.order-menu-trigger'),dialog=p.locator('#quote-mode-dialog');
+  async function assertModeEntry(){
+   await p.locator('#section-q1[data-open="true"] > .accordion-trigger[aria-expanded="true"]:focus').waitFor();
+   assert.equal(new URL(p.url()).searchParams.has('step'),false);
+  }
   async function openMode(label){
    await opener.click();
    await p.locator('#order-mode-menu').getByRole('menuitem',{name:label,exact:true}).click();
@@ -435,10 +444,12 @@ try{
   assert.deepEqual((await envelope(p)).data.lines,[source]);
   await openMode('상세 견적');await dialog.locator('[data-mode-option]').check();await dialog.locator('[data-mode-confirm]').click();
   await p.waitForURL(url=>!url.searchParams.has('mode'));await ready(p);
+  await assertModeEntry();
   const copied=(await envelope(p,DETAIL_KEY)).data;assert.deepEqual(copied.lines,[source]);assert.equal(Object.hasOwn(copied,'simpleQuote'),false);
   await p.reload();await ready(p);assert.deepEqual((await envelope(p,DETAIL_KEY)).data.lines,[source]);
   await openMode('간편 견적');assert.equal(await dialog.locator('[data-mode-option]').isChecked(),false);
   await dialog.locator('[data-mode-confirm]').click();await p.waitForURL(url=>url.searchParams.get('mode')==='simple');await ready(p);
+  await assertModeEntry();
   assert.deepEqual((await envelope(p)).data.lines,[source]);assert.deepEqual((await envelope(p,DETAIL_KEY)).data.lines,[source]);
  },{authenticated:true});
  await check('R85_E02_E03_REGION_OVERLAY_AND_TARGETS',async({p,row})=>{
@@ -518,10 +529,12 @@ try{
    assert.ok(await price.evaluate(el=>document.activeElement===el&&el.getAttribute('aria-invalid')==='true'));
    assert.notEqual(await p.locator('[data-line-qty]').getAttribute('aria-invalid'),'true');
    assert.match(await p.locator('#err-q2').innerText(),/현재 구매가격을 확인해 주세요/);
+   assert.equal(await p.locator('#section-q2 [role="alert"]:visible:not(.ui-feedback-sr)').count(),1);
    assert.equal(await raw(p),before);assert.equal(await writes(p),n);
   }
   await price.fill('8000');await price.blur();await ready(p);
   assert.notEqual(await price.getAttribute('aria-invalid'),'true');assert.equal(await p.locator('#err-q2').isVisible(),false);
+  assert.equal(await p.locator('#section-q2 [role="alert"]:visible:not(.ui-feedback-sr)').count(),0);
   assert.equal(await save.isEnabled(),true);assert.equal(await result.innerText(),'납품가 비교 결과 보기');
   assert.match(await moneyText(p.locator('#q2-total')),/136,000/);
   const corrected=await raw(p);await noFalseProof(p);await result.click();await p.locator('#page-result.active').waitFor();

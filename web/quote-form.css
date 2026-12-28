@@ -36,6 +36,7 @@
 #page-form > .stack > .t-acc > .accordion-trigger .qcopy strong { color: var(--text-primary); font-weight: var(--type-weight-title); letter-spacing: -.035em }
 #page-form > .stack > .t-acc:is([data-error=true],[data-order-error-stage=true],:has(.picks[aria-invalid=true])) > .accordion-trigger :is(.t-acc-chevron,.qcopy strong) { color: var(--ui-danger) }
 @media(prefers-reduced-motion:no-preference) {
+  #page-form > .stack > .t-acc { transition: outline-color 180ms ease }
   #page-form :is(.ui-choice,.stage-submit,.ui-transaction-action,#to-result):not(:disabled),#sku-dialog .ui-choice,
   :is(#reset-input-confirm,#quote-mode-dialog,#site-editor-dialog,#address-editor-dialog) .ui-transaction-action:not(:disabled) {
     transition-property:scale,background-color,color,border-color;
@@ -79,6 +80,10 @@
 [data-quote-mode=simple] #section-q1 .sku-manager { margin-bottom: 0 }
 #section-q1 #added-lines > .sku-entry { min-height: 68px; padding-block: 12px }
 #page-form :is(#add-line, #add-site):not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
   width: 100%;
   min-height: 60px;
   border: 1px dashed #cbd3de;
@@ -146,7 +151,7 @@
 #page-form #section-q4 [data-saved-row] .q4-allocation-item-actions > .saved-actions-toggle { display: none }
 #page-form #section-q4 [data-saved-row] .q4-allocation-item-actions > .code1-text-action:nth-child(2) { display: inline-flex; align-items: center; justify-content: center }
 
-#page-form { padding-block-start: var(--ui-icon-target) }
+#page-form { padding-block-start: 22px }
 #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err:only-child) { margin-block: 0 }
 #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err[hidden]:only-child) { display: none }
 
@@ -202,7 +207,10 @@ body:not([data-member-tools]) #page-form #save-checkpoint { font-size: var(--typ
 /* The content carries the card. Keep the native dialog and its backdrop still. */
 #quote-mode-dialog { padding: 0; overflow: visible; background: transparent; box-shadow: none }
 #quote-mode-dialog > .q1-confirm {
+  box-sizing: border-box;
   max-height: inherit;
+  margin: 0;
+  transform-origin: center;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 1.3rem var(--ui-modal-inline) 1.2rem;
@@ -216,4 +224,13 @@ body:not([data-member-tools]) #page-form #save-checkpoint { font-size: var(--typ
   #quote-mode-dialog::backdrop { transition: backdrop-filter var(--ui-modal-fade-open) var(--ui-ease) }
   @starting-style { #quote-mode-dialog[open]::backdrop { backdrop-filter: blur(0) } }
   #quote-mode-dialog.is-closing::backdrop { backdrop-filter: blur(0); transition-duration: var(--ui-modal-fade-close) }
+}
+/* Extend the document only while its focused mobile region editor needs room. */
+#page-form:has(.simple-region-field:focus-within){padding-bottom:var(--region-room,0px)}
+/* The touch list stays in the control's scroll layer, including during a
+   keyboard pan. Release only the active accordion's two clipping wrappers. */
+#page-form #section-q3[data-open=true]:has(.simple-region-overlay:not([hidden],[popover])){position:relative;z-index:3}
+#page-form #section-q3[data-open=true] :is(#body-q3,.t-acc-panel-inner):has(.simple-region-overlay:not([hidden],[popover])){overflow:visible}
+#page-form .simple-region-field .qa-combo>.simple-region-overlay:not([popover]){
+  position:absolute;inset:calc(100% + 5px) 0 auto;width:100%;max-height:190px
 }

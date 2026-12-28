@@ -173,7 +173,7 @@ bindQuoteModeSwitch({
   }
   return save(candidate,{publish:false,canCommit:()=>canCommit()&&checkpointSignature(bodyCheckpoint())===signature,errorId:'quote-mode-error'});
  },
- navigate:toSimple=>{if(onModeRequest)return onModeRequest(toSimple);const target=new URL(location.href);if(toSimple)target.searchParams.set('mode','simple');else target.searchParams.delete('mode');target.hash='/form';location.assign(target.href);},
+ navigate:toSimple=>{if(onModeRequest)return onModeRequest(toSimple);const target=new URL(location.href);if(toSimple)target.searchParams.set('mode','simple');else target.searchParams.delete('mode');target.searchParams.set('step','q1');target.hash='/form';location.assign(target.href);},
  preference:{get:()=>{try{return location.protocol!=='file:'&&localStorage.getItem('order_quote_mode_notice_v1')==='dismissed';}catch{return false;}},set:()=>{try{if(location.protocol!=='file:')localStorage.setItem('order_quote_mode_notice_v1','dismissed');}catch{}}}
 });
 // Explicit reset is a revisioned tombstone, never removeItem plus legacy fallback.
@@ -329,16 +329,18 @@ function legacyErrorState(id,message,missingChoices=message?.includes('난각번
   target.setAttribute('aria-invalid','true');target.setAttribute('aria-describedby',id);
   const controls=id==='err-q1'?[...target.querySelectorAll('[data-pick]')]:[target];
   if(id==='err-q1')target.previousElementSibling?.setAttribute('data-order-invalid','true');
-  for(const control of controls){control.setAttribute('aria-invalid','true');control.setAttribute('aria-describedby',id);if(!matchMedia('(prefers-reduced-motion: reduce)').matches){control.classList.remove('legacy-error-shake');void control.offsetWidth;control.classList.add('legacy-error-shake');control.addEventListener('animationend',()=>control.classList.remove('legacy-error-shake'),{once:true});}}
+  for(const control of controls){control.setAttribute('aria-invalid','true');control.setAttribute('aria-describedby',id);if(id!=='err-q2'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){control.classList.remove('legacy-error-shake');void control.offsetWidth;control.classList.add('legacy-error-shake');control.addEventListener('animationend',()=>control.classList.remove('legacy-error-shake'),{once:true});}}
  }
 }
 const err=(id,message,missingChoices=false)=>{
  const node=$(id);if(!node)return;
  if(id==='err-q1')node.toggleAttribute('data-missing-choices',!!message&&missingChoices);
+ if(id==='err-q2')node.classList.toggle('ui-feedback-sr',!simpleMode);
  node.textContent=message||'';node.hidden=!message;legacyErrorState(id,message,missingChoices);
+ if(id==='err-q2')refreshCompletionBadges();
 };
-function missingSpecification(){
- err('err-q1','난각번호·계란 크기·포장을 모두 선택해 주세요.',true);
+function missingSpecification(message='난각번호·계란 크기·포장을 모두 선택해 주세요.'){
+ err('err-q1',message,true);
  const first=$('sku-editor').querySelector('.picks[aria-invalid=true] [data-pick]');
  first?.focus({preventScroll:true});first?.scrollIntoView({block:'nearest',behavior:'instant'});
  return !!first;
@@ -347,7 +349,7 @@ const lineById=id=>S.lines.find(x=>String(x.id)===String(id));
 const orderVerdict=(scope='full',target=null,confirmation=null)=>simpleMode?simpleVerdict():q4ReviewVerdict(S,confirmation);
 function simpleVerdict(){
  const v=inspectSimpleQuote(S);
- const messages={q1:'계란 규격을 선택해 주세요.',q2:'월 구매량을 확인해 주세요.',q3:'사업장 수와 지역을 확인해 주세요.',q4:'주문 방식을 선택해 주세요.'};
+ const messages={q1:'계란 규격을 선택해 주세요.',q2:'월 구매량을 확인해 주세요.',q3:'사업장 수와 지역을 확인해 주세요.',q4:'주문 유형을 선택해주세요'};
  const details={CURRENT_PRICE_REQUIRED:'현재 구매가격을 확인해 주세요.',REGION_REQUIRED:'납품받을 지역을 선택해 주세요.',SITE_COUNT_REQUIRED:'사업장 수를 확인해 주세요.',FLEX_BASIS_REQUIRED:'주 단위 또는 월 단위를 선택해 주세요.'};
  return {valid:v.readyToAdvance,confirmations:[],fieldErrors:Object.entries(v.stages).flatMap(([stage,value])=>value.issues.map(code=>({
   stage,fieldKey:code==='CURRENT_PRICE_REQUIRED'?'price':stage==='q2'?'qty':stage,issueId:`simple:${stage}:${code}`,lineId:stage==='q2'?S.lines[0]?.id:undefined,message:details[code]||messages[stage]
@@ -407,7 +409,7 @@ function changeOpen(target,persist=true){if(target!==S.open&&!guardPendingEdits(
 function pickGroup(id,field,values){
  const widths={'왕란':24,'특란':22,'대란':20,'중란':18,'소란':16};
  $(id).innerHTML=values.map(t=>{
-  const egg=field==='size'?`<span class="q1-egg-space" aria-hidden="true"><svg class="q1-egg" style="--egg-width:${widths[t]}px" viewBox="0 0 30 36" focusable="false"><path d="M15 3C9 3 4.6 11.5 4.6 20.7C4.6 28.7 9.3 33 15 33S25.4 28.7 25.4 20.7C25.4 11.5 21 3 15 3Z"/></svg></span>`:'';
+  const egg=field==='size'?`<span class="q1-egg-space" aria-hidden="true"><svg class="q1-egg" style="--egg-width:${widths[t]}px" viewBox="0 0 30 36" focusable="false"><defs><clipPath id="order-egg-inner-${widths[t]}"><path d="M15 3C9 3 4.6 11.5 4.6 20.7C4.6 28.7 9.3 33 15 33S25.4 28.7 25.4 20.7C25.4 11.5 21 3 15 3Z"/></clipPath></defs><path class="egg-shape" d="M15 3C9 3 4.6 11.5 4.6 20.7C4.6 28.7 9.3 33 15 33S25.4 28.7 25.4 20.7C25.4 11.5 21 3 15 3Z" vector-effect="non-scaling-stroke" clip-path="url(#order-egg-inner-${widths[t]})"/></svg></span>`:'';
   return `<button type="button" class="pick ui-choice ${field==='size'?'ui-choice--tile':'ui-choice--pill'}" data-pick="${field}" data-value="${esc(t)}" aria-pressed="${String(editing[field]===t)}">${egg}<span>${esc(t)}${field==='pack'?'구':''}</span></button>`;
  }).join('');
 }
@@ -462,7 +464,8 @@ function orderValidationProjection(scope='full'){
   if(!['numeric','simple-count','simple-order'].includes(owner)||visibleErrors.some(issue=>issue.stage===stage))continue;
   visibleErrors.push({stage,fieldKey:stage,issueId:'simple:editing:'+stage,blocker:true,message:'입력한 내용을 확인해 주세요.'});
  }
- const exposedErrors=orderErrorExposure?visibleErrors:[];
+ const exposedErrors=orderErrorExposure?visibleErrors:visibleErrors.filter(issue=>
+  issue.stage==='q2'&&!$('err-q2').hidden&&(!simpleMode||issue.message===$('err-q2').textContent));
  const stored=storedStageCompletion(verdict),stageStates=Object.fromEntries(['q1','q2','q3','q4'].map(stage=>{
   const editing=editingScopes.some(x=>x.stages.includes(stage)),awaiting=pendingIssues.some(x=>x.stage===stage),confirmation=verdict.confirmations.some(x=>(x.stage||'q4')===stage);
   return [stage,{valid:!issues.some(x=>x.stage===stage),storedComplete:stored[stage],complete:stored[stage]&&!editing&&!awaiting&&!confirmation&&!storagePending&&!storageFailure&&!inlineDraft,editing,awaiting,confirmation,errorExposed:exposedErrors.some(x=>x.stage===stage)}];
@@ -524,7 +527,7 @@ function orderShake(target){
 function navigateOrderIssue(issue,{animate=true}={}){
  if(issue?.stage==='q1'&&editorMode==='initial'&&!S.lines.length&&!selected(editing)&&!(simpleMode&&editing.specUnknown)){
   if(S.open!=='q1'&&!changeOpen('q1'))return false;
-  return missingSpecification();
+  return missingSpecification(issue.message);
  }
  if(!issue)return false;if(OrderSiteContract.isAwaiting(issue)){window.OrderEmailLifecycle?.retry();return false;}
  if(simpleMode){
@@ -1001,7 +1004,7 @@ function renderInvoice(){
  $('result-detail-content').innerHTML=invoiceDetails(stats)+status;
 }
 
-function errorAt(q,msg){changeOpen(q);err('err-'+q,msg)}
+function errorAt(q,msg){changeOpen(q);err('err-'+q,msg,q==='q1'&&editorMode==='initial'&&!S.lines.length)}
 let skuSaving=false;
 async function upsertSku(confirmed=false){
  if(skuSaving)return;
@@ -1238,7 +1241,7 @@ function q3PaintAddress(){
  const trigger=$('q3-address-slot'),hasAddress=!!String(siteEditing?.road||'').trim();
  trigger.innerHTML=hasAddress?`${OrderIcons.svg('search')}<span class="ui-location-lines">${addressMarkup(siteEditing)}</span>`:`${OrderIcons.svg('search')}<span>소재지 검색</span>`;
  trigger.classList.toggle('ui-field-trigger--multiline',hasAddress);trigger.setAttribute('aria-label',hasAddress?'사업장 소재지 변경: '+addressLines(siteEditing).join(', '):'소재지 검색');
- showAddressReselection(trigger,addressStatus(siteEditing).issue);
+ showAddressReselection(trigger,addressStatus(siteEditing).issue,siteEditing?.road);
 }
 function q3PaintErrors(issues,{focus=true}={}){
  issues=issues.filter(i=>!OrderSiteContract.isAwaiting(i));const dialog=$('site-editor-dialog');dialog.querySelectorAll('[data-q3-field]').forEach(g=>{const issue=issues.find(i=>i.key===g.dataset.q3Field),input=$(q3FieldId(g.dataset.q3Field));g.dataset.error=String(!!issue);input?.setAttribute('aria-invalid',String(!!issue));if(g.dataset.q3Field.endsWith('Phone'))OrderPhone.instance(input)?.setInvalid(!!issue);
@@ -1629,9 +1632,11 @@ function openRequestedInput(){
  if(current!=='form')return;
  const url=new URL(location.href),step=url.searchParams.get('step');
  // Legacy review links return to the restored form.
- if(step==='review'||step==='q2'){
+ if(step==='review'||step==='q2'||step==='q1'){
   url.searchParams.delete('step');history.replaceState(history.state,'',url.href);
  }
+ // A confirmed mode change starts at the first question. A reload keeps its saved stage.
+ if(step==='q1'){moveToInputStage('q1');return;}
  if(step==='q2'){
   if(!guardPendingEdits('q2-repair'))return;
   const issue=orderVerdict().fieldErrors.find(error=>error.stage==='q1');

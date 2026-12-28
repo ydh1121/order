@@ -42,7 +42,21 @@ export function paintOneTimeOrders(rows,allocations){
 
 // The editor rebuilds its address text on open and after an explicit
 // selection. A historical street string alone is not a selected address.
-export function showAddressReselection(trigger,issue){
+export function showAddressReselection(trigger,issue,road=''){
+ const map=trigger.parentElement?.querySelector('#q3-view-map');
+ if(map){
+  const street=typeof road==='string'?road.trim():'',view=trigger.ownerDocument.defaultView;
+  const blocked=!view||view.origin==='null';
+  // Only a road goes to the map. An isolated document cannot open an external page.
+  map.hidden=!street;
+  if(street&&!blocked){
+   map.href='https://map.kakao.com/link/search/'+encodeURIComponent(street);
+   map.removeAttribute('aria-disabled');
+  }else{
+   map.removeAttribute('href');
+   if(blocked)map.setAttribute('aria-disabled','true');
+  }
+ }
  const previous=trigger.nextElementSibling;
  if(previous?.hasAttribute('data-order-error-note')){
   previous.remove();

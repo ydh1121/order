@@ -49,7 +49,7 @@ export function bindSimpleRegion(host,{idPrefix,label='사업장 1',value=null,l
    const missing=exposed&&!field.wrap.hidden&&field.control.dataset.selected!=='true';
    field.control.dataset.error=String(missing&&!field.composing);
    field.input.setAttribute('aria-invalid',String(missing));
-   if(missing)field.input.setAttribute('aria-describedby','err-q3');
+   if(missing&&doc.getElementById('err-q3')?.textContent)field.input.setAttribute('aria-describedby','err-q3');
    else field.input.removeAttribute('aria-describedby');
   }
   if(exposed&&fields.root.control.dataset.selected==='true'&&(direct||fields.leaf.control.dataset.selected==='true'))exposed=false;
@@ -60,15 +60,37 @@ export function bindSimpleRegion(host,{idPrefix,label='사업장 1',value=null,l
   for(const f of Object.values(fields)){f.popup.hidden=true;f.list.hidden=true;f.empty.hidden=true;f.index=-1;f.input.setAttribute('aria-expanded','false');f.input.removeAttribute('aria-activedescendant');f.toggle.setAttribute('aria-expanded','false');}
   if(notifyChange){paint();notify();}
  }
+ const touch=view.matchMedia?.('(any-pointer:coarse)')?.matches;
+ const form=host.closest('#page-form');
+ function clearRoom(){form?.style.removeProperty('--region-room');}
+ on(host,'focusout',event=>{if(!host.contains(event.relatedTarget))clearRoom();});
  function placeOpenMenu(f){
+  if(touch)f.popup.removeAttribute('popover');
   const {popup,control}=f;
   popup.hidden=false;
   if(!control.getBoundingClientRect)return;
-  const native=typeof popup.showPopover==='function';
-  if(native)popup.showPopover();else doc.body.append(popup);
-  const position=()=>{
-   const rect=control.getBoundingClientRect(),viewport=menuViewport(view);
+  const native=!touch&&typeof popup.showPopover==='function';
+  if(native)popup.showPopover();else if(!touch)doc.body.append(popup);
+  const position=event=>{
+   const viewport=menuViewport(view);
+   if(event?.type==='resize'&&viewport.height>=view.innerHeight-1)clearRoom();
+   let rect=control.getBoundingClientRect();
+   if(touch&&(!event||event.type==='resize'||event.target===view.visualViewport)){
+    const scroller=doc.scrollingElement;
+    const delta=Math.min(rect.top-viewport.top-8,rect.bottom+116-viewport.top-viewport.height);
+    if(scroller&&delta>0){
+     const missing=delta+scroller.scrollTop+scroller.clientHeight-scroller.scrollHeight;
+     if(form&&missing>0)form.style.setProperty('--region-room',Math.ceil(missing+(parseFloat(form.style.getPropertyValue('--region-room'))||0))+'px');
+     scroller.scrollTop+=Math.ceil(delta);
+     rect=control.getBoundingClientRect();
+    }
+   }
    if(!rect.width||rect.bottom<=viewport.top||rect.top>=viewport.top+viewport.height){close();return;}
+   if(touch){
+    const room=viewport.top+viewport.height-rect.bottom-13;
+    popup.style.maxHeight=Math.max(44,Math.min(190,Math.floor(room)))+'px';
+    return;
+   }
    popup.style.width=Math.min(rect.width,viewport.width-16)+'px';
    const height=Math.min(190,popup.scrollHeight+popup.offsetHeight-popup.clientHeight);
    const placement=getMenuPlacement(rect,{width:rect.width,height},viewport);
@@ -80,7 +102,7 @@ export function bindSimpleRegion(host,{idPrefix,label='사업장 1',value=null,l
   releaseMenu=()=>{
    doc.removeEventListener('scroll',scroll,true);view.removeEventListener('resize',position);
    view.visualViewport?.removeEventListener('resize',position);view.visualViewport?.removeEventListener('scroll',position);
-   if(native)popup.hidePopover();else f.wrap.append(popup);
+   if(native)popup.hidePopover();else if(!touch)f.wrap.append(popup);
   };
   position();
  }
@@ -136,7 +158,7 @@ export function bindSimpleRegion(host,{idPrefix,label='사업장 1',value=null,l
  for(const level of ['root','leaf']){
   const f=fields[level];
   on(f.input,'blur',paint);
-  on(f.input,'pointerdown',()=>{f.control.dataset.error='false';});
+  for(const type of ['pointerdown','click'])on(f.input,type,()=>{f.control.dataset.error='false';});
   on(f.input,'input',()=>{if(destroyed)return;generation++;paint();if(!f.composing)open(level);else notify();});
   on(f.input,'compositionstart',()=>{if(destroyed)return;generation++;f.composing=true;close({notifyChange:false});paint();notify();});
   on(f.input,'compositionend',()=>{if(destroyed)return;generation++;f.composing=false;paint();open(level);});
@@ -160,7 +182,13 @@ export function bindSimpleRegion(host,{idPrefix,label='사업장 1',value=null,l
   on(f.list,'click',event=>{const option=event.target.closest?.('[data-region-option]');if(option&&f.list.contains(option))choose(level,option.dataset.regionOption,'pointer');});
  }
  const outside=event=>{if(openLevel&&!host.contains(event.target)&&!fields[openLevel].popup.contains(event.target))close();};on(doc,'pointerdown',outside);on(doc,'focusin',outside);
- const destroy=()=>{if(destroyed)return;generation++;close({notifyChange:false});destroyed=true;listeners.forEach(([el,type,fn])=>el.removeEventListener(type,fn));owners.delete(host);};
+ const destroy=()=>{if(destroyed)return;generation++;clearRoom();close({notifyChange:false});destroyed=true;listeners.forEach(([el,type,fn])=>el.removeEventListener(type,fn));owners.delete(host);};
  setValue(value,{legacyText,force:true});
- const api=Object.freeze({setValue,close,inspect,reveal,destroy});owners.set(host,api);return api;
+ function setLabel(name){
+      title.textContent=name;for(const [level,caption] of [['root','시·도'],['leaf','시·군·구']]){
+        fields[level].input.setAttribute('aria-label',name+' '+caption);fields[level].list.setAttribute('aria-label',name+' '+caption);
+        fields[level].toggle.setAttribute('aria-label',name+' '+caption+' 선택 목록');
+      }
+    }
+ const api=Object.freeze({setValue,setLabel,close,inspect,reveal,destroy});owners.set(host,api);return api;
 }
