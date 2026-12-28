@@ -21,6 +21,7 @@ import {quantityUnit,quantityDisplayUnit,quantityInputText,quantityDisplayNote,n
 import {CODE1_UI,CODE1_ORDER_VALIDATION,CODE1_ORDER_ERRORS} from './common-ui.mjs';
 import {addressFields,addressStatus,addressLines} from './address-contract.mjs';
 import {createAddressEditor} from './address-ui.mjs';
+import {focusQuotePhoneField,deliveryActions,deliverySubtitle,deliverySummary,bindSimplePriceViewport} from './quote-controls.mjs';
 import {blankSimpleQuote,projectSimpleQuote,upgradeSimpleQuote,projectSimpleInput,inspectSimpleQuote} from './simple-quote-contract.mjs';
 import {bindQuoteModeSwitch} from './quote-mode-switch.mjs';
 import {createSimpleQuoteUI} from './simple-quote-ui.mjs';
@@ -294,7 +295,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pageshow',e=>{if(e.persisted&&current==='result'&&issuedId())void loadIssuedResult(issuedId());});
 // Field-owned error state, never animate or paint the entire accordion/dialog.
-function legacyErrorState(id,message){
+function legacyErrorState(id,message,missingChoices=message?.includes('난각번호')){
  const candidates=id==='err-q1'?[...document.querySelectorAll('#sku-editor .picks')]:id==='err-q2'?[...document.querySelectorAll('#q2-lines input')]:id==='err-q3'?[...document.querySelectorAll('#site-editor input:not([type=hidden]),#q3-address-slot')]:[];
  for(const target of candidates){
   for(const control of [target,...target.querySelectorAll('[data-pick]')]){control.removeAttribute('aria-invalid');control.removeAttribute('aria-describedby');control.classList.remove('legacy-error-shake');}
@@ -302,8 +303,11 @@ function legacyErrorState(id,message){
  }
  if(!message)return;
  let invalid=[];
- if(id==='err-q1'&&message.includes('난각번호'))invalid=[!editing.housing?$('picks-housing'):null,!editing.size?$('picks-size'):null,!editing.pack?$('picks-pack'):null].filter(Boolean);
- if(id==='err-q2')invalid=S.lines.flatMap(l=>[!validMonthlyQuantity(l)?document.getElementById('qty-'+l.id):null,!valid(l.price)?document.getElementById('price-'+l.id):null]).filter(Boolean);
+ if(id==='err-q1'&&missingChoices)invalid=[!editing.housing?$('picks-housing'):null,!editing.size?$('picks-size'):null,!editing.pack?$('picks-pack'):null].filter(Boolean);
+ if(id==='err-q2'&&simpleMode){
+  // An optional unit price or budget is never a missing quantity.
+  if(!inspectSimpleQuote(S).stages.q2.ready)invalid=[...$('q2-lines').querySelectorAll('[data-line-qty]')];
+ }else if(id==='err-q2')invalid=S.lines.flatMap(l=>[!validMonthlyQuantity(l)?document.getElementById('qty-'+l.id):null,!valid(l.price)?document.getElementById('price-'+l.id):null]).filter(Boolean);
  if(id==='err-q3'&&siteEditing){invalid=OrderSiteContract.issues(siteEditing).filter(i=>!OrderSiteContract.isAwaiting(i)).map(i=>$(q3FieldId(i.key))).filter(Boolean);}
  for(const target of invalid){
   if(!target||target.closest('[hidden]'))continue;
@@ -313,7 +317,17 @@ function legacyErrorState(id,message){
   for(const control of controls){control.setAttribute('aria-invalid','true');control.setAttribute('aria-describedby',id);if(!matchMedia('(prefers-reduced-motion: reduce)').matches){control.classList.remove('legacy-error-shake');void control.offsetWidth;control.classList.add('legacy-error-shake');control.addEventListener('animationend',()=>control.classList.remove('legacy-error-shake'),{once:true});}}
  }
 }
-const err=(id,message)=>{const node=$(id);if(!node)return;node.textContent=message||'';node.hidden=!message;legacyErrorState(id,message)};
+const err=(id,message,missingChoices=false)=>{
+ const node=$(id);if(!node)return;
+ if(id==='err-q1')node.toggleAttribute('data-missing-choices',!!message&&missingChoices);
+ node.textContent=message||'';node.hidden=!message;legacyErrorState(id,message,missingChoices);
+};
+function missingSpecification(){
+ err('err-q1','난각번호·계란 크기·포장을 모두 선택해 주세요.',true);
+ const first=$('sku-editor').querySelector('.picks[aria-invalid=true] [data-pick]');
+ first?.focus({preventScroll:true});first?.scrollIntoView({block:'nearest',behavior:'instant'});
+ return !!first;
+}
 const lineById=id=>S.lines.find(x=>String(x.id)===String(id));
 const orderVerdict=(scope='full',target=null,confirmation=null)=>simpleMode?simpleVerdict():q4ReviewVerdict(S,confirmation);
 function simpleVerdict(){
@@ -488,6 +502,10 @@ function orderShake(target){
  target.addEventListener('animationend',()=>target.classList.remove('code1-validation-shake'),{once:true});
 }
 function navigateOrderIssue(issue,{animate=true}={}){
+ if(issue?.stage==='q1'&&editorMode==='initial'&&!S.lines.length&&!selected(editing)&&!(simpleMode&&editing.specUnknown)){
+  if(S.open!=='q1'&&!changeOpen('q1'))return false;
+  return missingSpecification();
+ }
  if(!issue)return false;if(OrderSiteContract.isAwaiting(issue)){window.OrderEmailLifecycle?.retry();return false;}
  if(simpleMode){
   if(S.open!==issue.stage&&!changeOpen(issue.stage))return false;
@@ -505,9 +523,9 @@ function navigateOrderIssue(issue,{animate=true}={}){
   const saved=S.allocations.find(a=>a.lineId===issue.lineId&&(!issue.siteId||a.locationId===issue.siteId));
   if(!saved){if(issue.lineId){openQ4Assignment(issue.lineId,document.querySelector(`[data-q4-select-sites="${CSS.escape(issue.lineId)}"]`));return true;}return false;}
   if(S.open!=='q4'&&!changeOpen('q4'))return false;
-  const edit=document.querySelector(`[data-edit-allocation="${CSS.escape(saved.id)}"]`);
+  const edit=document.querySelector(`[data-q4-edit-line="${CSS.escape(saved.lineId)}"]`);
   if(!edit)return false;
-  edit.click();
+  q4BodySetExpanded(edit.closest(".q4-body-item"),true);openRegularQ4(saved.id,edit);
   requestAnimationFrame(()=>q4ReviewUI.validate());return true;
  }
  if(S.open!==issue.stage&&!changeOpen(issue.stage))return false;
@@ -536,7 +554,7 @@ function paintStageCompletion(projection=orderValidationProjection()){
 // MSG0298: closed headers retain their fixed title and disclosure chevron.
 function updateResultCTA(){
  const button=$('to-result');if(!button)return;const p=orderValidationProjection();button.disabled=!!emailGateAttempt;button.removeAttribute('aria-disabled');button.dataset.actionState=p.valid?'result':'review';
- const label=emailGateAttempt?'확인 중':p.valid?'납품가 비교 결과 보기':p.visibleErrors.length?`미완료 ${p.visibleErrors.length}개 확인`:'입력 내용 확인';if(button.textContent!==label)button.textContent=label;
+ const label=emailGateAttempt?'확인 중':p.valid?'납품가 비교 결과 보기':p.visibleErrors.length?`미완료 항목 ${p.visibleErrors.length}개 확인`:'입력 내용 확인';if(button.textContent!==label)button.textContent=label;
  const checkpoint=$('save-checkpoint');
  checkpoint.disabled=!storageReady||!!checkpointAttempt?.pending||!p.canCheckpoint;
  if(!p.canCheckpoint&&checkpoint.dataset.state==='saved')clearCheckpointStatus();
@@ -669,6 +687,10 @@ function savedRowActions(label,edit,remove,id,editLabel='수정',removeLabel='�
 
 function render(){reconcileQuoteInput();if(editorMode==='initial'&&S.lines.length)editorMode=null;
  pickGroup('picks-housing','housing',H);pickGroup('picks-size','size',SZ);pickGroup('picks-pack','pack',PK);
+ if($('err-q1').hasAttribute('data-missing-choices')){
+  if(selected(editing)||editing.specUnknown||!editorMode)err('err-q1','');
+  else legacyErrorState('err-q1',$('err-q1').textContent,true);
+ }
  if(simpleMode)renderSimpleQ1();
  for(const q of ['q1','q2','q3','q4']){
   const exp=S.open===q,btn=document.querySelector(`.accordion-trigger[data-open="${q}"]`);
@@ -779,8 +801,16 @@ function q2LineMarkup(line){
  ${unknown?'':`<div class="line-subtotal" hidden data-cost-visible="false"><span>현재 월 구매비용</span><output data-line-subtotal="${id}"></output></div>`}</fieldset>`;
 }
 function renderQ2(){
- $('q2-purpose').classList.toggle('ui-feedback-sr',simpleMode&&S.lines.length>0&&!simpleUnknown());
- $('q2-purpose').textContent=simpleUnknown()?'예상 월 구매량을 입력해 주세요. 예산은 선택사항이에요.':simpleMode?'월 구매량을 입력해 주세요. 단가는 아는 경우에만 입력하세요.':'품목별 월 구매량과 포장당 단가를 입력해 주세요.';
+ const gate=$('q2-prerequisite'),preview=gate.firstElementChild;
+ gate.hidden=S.lines.length>0;
+ if(gate.hidden)preview.replaceChildren();
+ else if(!preview.firstElementChild){
+  // The disabled preview lives outside the bound list and has no saved line.
+  preview.innerHTML=q2LineMarkup({id:'preview',pack:'30',qty:'',price:'',qtyUnit:'tray'});
+  preview.querySelector('fieldset').disabled=true;
+  preview.querySelector('legend')?.remove();
+  err('err-q2','');
+ }
  q2UnitMenu.close();
  const list=$('q2-lines'),existing=new Map([...list.children].map(node=>[node.dataset.lineId,node]));
  const rows=S.lines.map(line=>{const previous=existing.get(String(line.id)),key=q2LineRenderKey(line);if(previous?.dataset.q2RenderKey===key)return previous;const template=document.createElement('template');template.innerHTML=q2LineMarkup(line);const node=template.content.firstElementChild;node.dataset.q2RenderKey=key;return node;});
@@ -836,24 +866,25 @@ const addressEditor=createAddressEditor({
   q3PaintErrors(OrderSiteContract.issues(siteEditing).filter(i=>exposed.includes(i.key)),{focus:false});refreshCompletionBadges();return true;
  }
 });
-function deliveryQuantityMarkup(line,allocation){
+function deliveryQuantityMarkup(line,allocation,review=false){
  const tag=label=>`<span class="saved-quantity-tag">${esc(label)}</span>`;
- if(!line)return '회당 수량 미설정';
+ if(!line)return review?{monthly:null,perDelivery:null}:'회당 수량 미설정';
  const suffix=unit(line.pack);
  const split=q4SitesForLine(allocation.lineId).length>=2;
  if(allocation.mode==='ONCE'&&split){
   const quantity=`1회 ${allocation.oneTimeDeliveryQty||'미입력'}${suffix}`;
-  return valid(allocation.oneTimeDeliveryQty)?tag(quantity):esc(quantity);
+  const onceQuantity=valid(allocation.oneTimeDeliveryQty)?tag(quantity):null;
+  return review?{perDelivery:onceQuantity}:onceQuantity||esc(quantity);
  }
- let perDelivery='회당 수량 미설정';
+ let perDelivery=review?null:'회당 수량 미설정';
  if(!split||valid(allocation.qty)){
   if(allocation.variableQty&&valid(allocation.qtyMin)&&valid(allocation.qtyMax))perDelivery=tag(`1회 ${allocation.qtyMin}~${allocation.qtyMax}${suffix}`);
   else if(valid(allocation.qty))perDelivery=tag(`1회 ${allocation.qty}${suffix}`);
  }
- if(allocation.mode==='ONCE')return perDelivery;
+ if(allocation.mode==='ONCE')return review?{perDelivery}:perDelivery;
  const monthly=monthlyPlanSnapshot(line,allocation);
- const monthlyLabel=monthly.status==='VALID'?tag(`월 ${showComma(monthly.qty)}${suffix}`):'월 수량 —';
- return `${monthlyLabel} · ${perDelivery}`;
+ const monthlyLabel=monthly.status==='VALID'?tag(`월 ${showComma(monthly.qty)}${suffix}`):review?null:'월 수량 —';
+ return review?{monthly:monthlyLabel,perDelivery}:`${monthlyLabel} · ${perDelivery}`;
 }
 function renderAddress(){
  const host=$('q3-sites');if(!host)return;const ids=new Set(S.locations.map(s=>s.id));for(const id of q3Expanded.keys())if(!ids.has(id))q3Expanded.delete(id);
@@ -867,6 +898,7 @@ function renderAddress(){
   const items=itemCount?`<section class="q3-products-frame" aria-label="납품받을 품목"><h4 class="q3-delivered-title"><span>납품받을 품목</span><span class="q3-product-count">${itemCount}종</span></h4>${savedItems.map(a=>{const line=lineById(a.lineId);return `<div class="q3-delivered-item" data-saved-row data-q3-item="${esc(a.id)}"><div class="q3-item-copy"><strong>${esc(itemIdentity(line))}</strong><span>${esc(deliveryLabel(a))}</span><span data-q3-summary-fields="monthly qty min max">${deliveryQuantityMarkup(line,a)}</span></div>${savedRowActions(itemIdentity(line),'q3-q4-edit','q3-unlink',a.id,'수정','해제')}</div>`;}).join('')}</section>`:'';
   return CODE1_UI.accordion({id:'q3-site-'+site.id,label:esc(siteName(site)),content:`<div class="q3-information-group"><div class="q3-address-row" data-saved-row><div><h4 class="q3-information-title q3-info-label" data-q3-summary-label="address">사업장 소재지</h4>${address}</div>${actions}</div>${contacts}</div>${items}`,complete:siteValid(site),expanded:q3Expanded.get(site.id)||false,extraClass:'q3-site-accordion'});
  }).join('');$('q3-empty').hidden=S.locations.length>0;
+ if(!simpleMode)$('q3-next').hidden=!S.locations.length;
 }
 
 // Q4 body view-state only. Saved business data, modal state and validation remain unchanged.
@@ -893,17 +925,18 @@ function renderDelivery(){
   const edited=projection.editingScopes.some(x=>x.lineId===l.id||x.owner==='site'&&rows.some(a=>a.locationId===x.siteId));
   const complete=!edited&&rows.length>0&&rows.every(allocationValid)&&issues.length===0;
   const error=projection.exposedErrors.some(issue=>issue.stage==='q4'&&(!issue.lineId||issue.lineId===l.id));
-  const modes=[...new Set(rows.map(a=>a.mode))];
-  const modeLabel=modes.length>1?'혼합 주문':({FLEX:'소진 시 주문',FIXED:'정기 주문',ONCE:'1회 주문'}[modes[0]]||'주문 방식 미설정');
-  const summary=`${new Set(rows.map(a=>a.locationId)).size}개 사업장 · ${modeLabel}`;
   const id='q4-body-'+encodeURIComponent(key);
   const content=rows.map(a=>{
   const name=siteName(locationById(a.locationId));
   const saved=a.modeExplicit||a.q4Review?.version==='0460';
-  const actions=saved?savedRowActions(name,'edit-allocation','delete-allocation',a.id,'수정','삭제','q4-allocation-item-actions'):`<div class="q4-allocation-item-actions code1-text-actions">${CODE1_UI.textAction('설정하기','edit-allocation',esc(a.id))}${CODE1_UI.textAction('삭제','delete-allocation',esc(a.id),false)}</div>`;
-  return `<div class="allocation-item q4-body-site" data-allocation="${esc(a.id)}"><div class="allocation-summary"${saved?' data-saved-row':''}><div class="allocation-summary-copy"><h4 class="q4-body-site-title">${esc(name)}</h4>${addressLines(locationById(a.locationId)).length?`<span class="q4-body-site-detail ui-location-lines">${addressMarkup(locationById(a.locationId))}</span>`:''}<span class="q4-body-site-detail" data-q4-summary-fields="mode repeat">${esc(deliveryLabel(a))}</span><span class="allocation-quantity q4-body-site-detail" data-q4-summary-fields="monthly qty min max">${deliveryQuantityMarkup(l,a)}</span></div>${actions}</div></div>`;
+  // Keep a saved row tappable and swipeable as well as the visible line editor.
+  const actions=saved
+   ?savedRowActions(name,'q4-row-edit','delete-allocation',a.id,'수정','해제','q4-allocation-item-actions')
+   :'<span class="q4-site-unlink code1-text-actions">'+CODE1_UI.textAction('해제','delete-allocation',esc(a.id),false,esc(name+' 연결 해제'))+'</span>';
+  const fields=saved?deliveryQuantityMarkup(l,a,true):{monthly:null,perDelivery:null};
+  return `<div class="allocation-item q4-body-site" data-allocation="${esc(a.id)}"><div class="allocation-summary"${saved?' data-saved-row':''}><div class="allocation-summary-copy"><h4 class="q4-body-site-title">${esc(name)}</h4>${addressLines(locationById(a.locationId)).length?`<span class="q4-body-site-detail ui-location-lines">${addressMarkup(locationById(a.locationId))}</span>`:''}</div>${actions}${deliverySummary(saved?esc(deliveryLabel(a)):null,fields)}</div></div>`;
   }).join('')||'';
-  return `<div class="delivery-product q4-body-item" data-q4-body-line="${esc(key)}" data-expanded="${expanded}" data-complete="${complete}" data-error="${error}"><h3 class="q4-body-heading"><button type="button" class="q4-body-toggle" id="${esc(id)}-header" data-q4-body-toggle="${esc(key)}" aria-expanded="${expanded}" aria-controls="${esc(id)}-panel"><span class="q4-body-heading-copy"><strong class="q4-body-title">${esc(itemIdentity(l))}</strong><span class="q4-body-subtitle">${esc(summary)}</span></span><span class="q4-body-chevron" aria-hidden="true">${CODE1_UI.chevron}</span></button></h3><div class="q4-body-panel" id="${esc(id)}-panel" role="region" aria-labelledby="${esc(id)}-header" aria-hidden="${!expanded}"><div class="q4-body-panel-inner"${expanded?'':' inert'}>${content}<button type="button" class="q4-body-assignment-action ${rows.length?'':'ui-copy-action--primary'}" data-q4-select-sites="${esc(key)}">${OrderIcons.svg(rows.length?'swap':'link')}<span>${rows.length?'납품 사업장 변경':'납품 사업장 선택'}</span></button></div></div></div>`;
+  return `<div class="delivery-product q4-body-item" data-q4-body-line="${esc(key)}" data-expanded="${expanded}" data-complete="${complete}" data-error="${error}"><h3 class="q4-body-heading"><button type="button" class="q4-body-toggle" id="${esc(id)}-header" data-q4-body-toggle="${esc(key)}" aria-expanded="${expanded}" aria-controls="${esc(id)}-panel"><span class="q4-body-heading-copy"><strong class="q4-body-title">${esc(itemIdentity(l))}</strong>${deliverySubtitle(rows)}</span><span class="q4-body-chevron" aria-hidden="true">${CODE1_UI.chevron}</span></button></h3><div class="q4-body-panel" id="${esc(id)}-panel" role="region" aria-labelledby="${esc(id)}-header" aria-hidden="${!expanded}"><div class="q4-body-panel-inner"${expanded?'':' inert'}>${content}${deliveryActions(key,rows,esc)}</div></div></div>`;
  }).join('');
  updateResultCTA();
 }
@@ -918,7 +951,7 @@ function invoiceDetails(stats){
  let terms=shippingRows().map(({line,allocation:a,site})=>`<div class="invoice-term"><span>${esc(siteName(site))} · ${esc(itemIdentity(line))}</span><strong>${esc(deliveryLabel(a))}</strong><span>1회 ${valid(a.mode==='ONCE'&&q4SitesForLine(a.lineId).length>=2?a.oneTimeDeliveryQty:a.qty)?esc(Number(a.mode==='ONCE'&&q4SitesForLine(a.lineId).length>=2?a.oneTimeDeliveryQty:a.qty).toLocaleString('ko-KR')):'입력 필요'}${unit(line.pack)}</span></div>`).join('');
  if(simpleMode){const documentModel=buildQuoteDocumentModel({state:S,snapshot:quoteService.snapshot(),inputRevision:quoteInputRevision,observedAt:Date.now()}),region=documentModel.groups.find(g=>g.id==='assignment').regionIntent,order=documentModel.groups.find(g=>g.id==='terms').orderIntent;
   bySite=region.regionsDiffer?region.sites.map((site,i)=>`<div class="invoice-row"><span>사업장 ${i+1}</span><span>${esc(site.region)}</span></div>`).join(''):`<div class="invoice-row"><span>${esc(region.siteCount)}개 사업장</span><span>${esc(region.sharedRegion)}</span></div>`;
-  const title={FLEX:'소진 시 주문',FIXED:'정기 주문 · 협의',ONCE:'1회 주문'}[order.kind]||'입력 필요';terms=`<div class="invoice-term"><strong>${esc(title)}</strong>${order.kind==='FLEX'?`<span>${order.flexBasis==='WEEK'?'주 단위':'월 단위'}</span>`:''}${order.preferredDate?`<span>${esc(order.preferredDate)}</span>`:''}</div>`;
+  const title={FLEX:'소진 시 주문',FIXED:'정기 주문 · 협의',ONCE:'1회 주문'}[order.kind]||'입력 필요';terms=`<div class="invoice-term"><strong>${esc(title)}</strong>${order.kind==='FLEX'?`<span>${order.flexBasis==='WEEK'?'1주 단위':'월 단위'}</span>`:''}${order.preferredDate?`<span>${esc(order.preferredDate)}</span>`:''}</div>`;
  }
  const comparison='<div class="invoice-row invoice-compare"><span id="quote-current-label">입력한 월 구매비용</span><strong id="quote-current-value">비교 조건 확인 필요</strong></div><div class="invoice-row invoice-compare"><span>납품비용</span><strong id="quote-supply-value">비교 조건 확인 필요</strong></div><div class="invoice-row invoice-compare"><span>비용 차이</span><strong id="quote-detail-difference-value">비교 조건 확인 필요</strong></div><p class="invoice-pending" id="quote-detail-status">실제 공급가와 비용 조건 확인이 필요합니다.</p>';
  return `<section class="invoice-block r1-buyer-lines"><h2>구매 내역</h2><div role="table" aria-label="계란별 구매 내역">${buyRows}</div><div class="invoice-total"><span>월 구매비용 합계</span><strong>${stats.buyer===null?'입력 필요':w(stats.buyer)}</strong></div></section><section class="invoice-block delivery-detail-card"><h2>납품지별 배정</h2>${bySite||'<p class="invoice-pending">등록된 납품지가 없습니다.</p>'}</section><section class="invoice-block invoice-terms"><h2>납품 조건</h2>${terms||'<p class="invoice-pending">설정된 납품 조건이 없습니다.</p>'}</section><section class="invoice-block invoice-comparison"><h2>비용 비교</h2>${comparison}</section>`;
@@ -939,7 +972,7 @@ let skuSaving=false;
 async function upsertSku(confirmed=false){
  if(skuSaving)return;
  if($('sku-dialog').classList.contains('is-closing'))return;
- if(!selected(editing)&&!(simpleMode&&editing.specUnknown)){err('err-q1','난각번호·계란 크기·포장을 모두 선택해 주세요.');return;}
+ if(!selected(editing)&&!(simpleMode&&editing.specUnknown)){missingSpecification();return;}
  const index=S.lines.findIndex(l=>l.id===editing.id),prev=index>=0?S.lines[index]:null;
  if(simpleMode&&index<0&&S.lines.length)return;
  const duplicate=S.lines.find(l=>l.id!==editing.id&&l.housing===editing.housing&&l.size===editing.size&&l.pack===editing.pack);
@@ -969,7 +1002,16 @@ async function upsertSku(confirmed=false){
  err('err-q1','');closeSkuDialog(()=>render());
  if(!wasInitial)requestAnimationFrame(()=>$('added-lines').querySelector(`[data-line-id="${CSS.escape(String(copy.id))}"] button`)?.focus({preventScroll:true}));
 }
-function finishQty(){if(!q2Numeric.inspect().valid)return;if(!S.lines.length)return errorAt('q1','계란을 먼저 선택해 주세요.');if(simpleMode?!inspectSimpleQuote(S).stages.q2.ready:buyerTotal()===null)return err('err-q2',simpleMode?'월 구매량을 확인해 주세요.':'계란별 월 구매량과 단가를 확인해 주세요.');err('err-q2','');if(changeOpen('q3'))navigateRegularStage('q3')}
+function finishQty(){
+ if(!q2Numeric.inspect().valid)return;
+ if(!S.lines.length)return errorAt('q1','계란을 먼저 선택해 주세요.');
+ if(simpleMode?!inspectSimpleQuote(S).stages.q2.ready:buyerTotal()===null){
+  err('err-q2',simpleMode?'월 구매량을 확인해 주세요.':'계란별 월 구매량과 단가를 확인해 주세요.');
+  if(simpleMode)$('q2-lines').querySelector('[data-line-qty]')?.focus();
+  return;
+ }
+ err('err-q2','');if(changeOpen('q3'))navigateRegularStage('q3');
+}
 function finishAddress(){if(!guardPendingEdits('q3-next'))return;if(!S.locations.length)return err('err-q3','사업장을 먼저 추가해 주세요.');return withStoredEmailProofs('q3-next',proofs=>{const bad=S.locations.find(site=>OrderSiteContract.issues(site,{emailProof:proofs.get(site.id)}).length);if(bad){const issues=OrderSiteContract.issues(bad,{emailProof:proofs.get(bad.id)});if(issues.every(OrderSiteContract.isAwaiting)){refreshCompletionBadges();return false;}err('err-q3',issues[0].message);editSite(bad.id);q3PaintErrors(issues);return false;}err('err-q3','');if(changeOpen('q4'))navigateRegularStage('q4');return true;});}
 function finishMode(){if(!requestValidationFeedback('q4-finish'))return;err('err-q4','');if(changeOpen(''))navigateRegularStage(null)}
 $('guest-detailed').onclick=()=>{
@@ -985,26 +1027,19 @@ $('guest-detailed').onclick=()=>{
  show('form');
 };
 $('form-back').onclick=()=>show('home');$('result-edit').onclick=()=>{if(issuedId()){const url=new URL(location.href);url.searchParams.delete('quote');history.replaceState(history.state,'',url);}show('form');};
-// The simple form uses the adjacent section headings for back and next.
-// Keep the action IDs and their validation owners on the single visible controls.
-if(simpleMode){
- for(const [action,stage] of [['q2-back','q1'],['q2-next','q3'],['q4-next','q4']]){
-  $(action).remove();
-  $('section-'+stage).querySelector(':scope > .accordion-trigger').id=action;
- }
-}
+// Both forms use the adjacent section headings. Keep each validation owner.
+$('q2-prerequisite-action').onclick=backToSpec;
 document.querySelectorAll('.accordion-trigger[data-open]').forEach(b=>b.addEventListener('click',()=>{
  const target=b.dataset.open;
- if(simpleMode&&S.open==='q2'&&target==='q1')return backToSpec();
- if(simpleMode&&S.open==='q2'&&target==='q3'&&S.lines.length)return finishQty();
- if(simpleMode&&S.open==='q4'&&target==='q4')return simpleUI.finishOrder();
+ if(S.open==='q2'&&target==='q1')return backToSpec();
+ if(S.open==='q2'&&target==='q3'&&S.lines.length)return finishQty();
+ if(S.open==='q4'&&target==='q4')return simpleMode?simpleUI.finishOrder():finishMode();
  changeOpen(S.open===target?'':target);
 }));
 $('picks-housing').onclick=$('picks-size').onclick=$('picks-pack').onclick=e=>{
  const b=e.target.closest('[data-pick]');if(!b)return;
  const field=b.dataset.pick,value=b.dataset.value;
  editing[field]=value;if(simpleMode)editing.specUnknown=false;render();
- const note=$('err-q1');if(!note.hidden&&note.textContent.includes('난각번호')){if(selected(editing))err('err-q1','');else legacyErrorState('err-q1',note.textContent);}
  if(editorMode==='initial')clearCheckpointStatus();
  if(editorMode==='initial'&&selected(editing)){upsertSku();return;}
  requestAnimationFrame(()=>document.querySelector(`[data-pick="${CSS.escape(field)}"][data-value="${CSS.escape(value)}"]`)?.focus({preventScroll:true}));
@@ -1024,6 +1059,7 @@ $('q2-lines').addEventListener('change',event=>{
  if(simpleUnknown())S.simpleQuote.unknownMonthly.unit=event.target.value;else Object.assign(line,convertMonthlyUnit(line,event.target.value));
  inlineDraft=true;void save(S,{publish:false});updateQ2Unit(line);refreshCompletionBadges();
 });
+if (simpleMode) bindSimplePriceViewport($('q2-lines'), window);
 const q2UnitMenu=bindQuantityMenu($('q2-lines'));
 function q2NumericOptions(input){
  // A durable reset replaces S before the old rendered controls are removed.
@@ -1045,7 +1081,10 @@ $('q2-lines').addEventListener('input',event=>{
   line[input.dataset.lineQty?'qty':'price']=digits;if(input.dataset.lineQty)q4InvalidateSiteDemand(id);
  }
  const demand=document.querySelector(`[data-line-demand="${CSS.escape(String(id))}"]`);if(demand)demand.textContent=lineDemandNote(line);stampQ2Line(line);paintQ2Costs();
- if($('err-q2')&&!$('err-q2').hidden){legacyErrorState('err-q2',simpleUnknown()?'월 예상 구매량을 확인해 주세요.':'계란별 월 구매량과 단가를 확인해 주세요.');if(simpleUnknown()?inspectSimpleQuote(S).stages.q2.ready:buyerTotal()!==null)err('err-q2','');}
+ if(!$('err-q2').hidden){
+  if(simpleMode?inspectSimpleQuote(S).stages.q2.ready:buyerTotal()!==null)err('err-q2','');
+  else legacyErrorState('err-q2',$('err-q2').textContent);
+ }
  refreshCompletionBadges();if(orderErrorExposure)renderOrderPageFeedback();syncQ2Tracks();inlineDraft=true;void save(S,{publish:false});
 });
 
@@ -1057,10 +1096,6 @@ $('page-form').addEventListener('focusin',cancelRegularStageNavigation);
 window.addEventListener('wheel',cancelRegularStageNavigation,{passive:true});window.addEventListener('touchstart',cancelRegularStageNavigation,{passive:true});window.addEventListener('pointerdown',cancelRegularStageNavigation,{passive:true});
 function navigateRegularStage(q){const seq=++regularStageEpoch;requestAnimationFrame(()=>{const animations=[...document.querySelectorAll('#page-form .t-acc-panel')].flatMap(e=>e.getAnimations());Promise.allSettled(animations.map(a=>a.finished)).then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))).then(()=>{if(seq!==regularStageEpoch||$('q4-regular-dialog').open)return;const target=q?document.querySelector(`#section-${q}>.accordion-trigger`):$('to-result');if(!target)return;target.scrollIntoView({block:'nearest',behavior:'instant'});target.focus({preventScroll:true});});});}
 function backToSpec(){if(guardPendingEdits('q2-back'))moveToInputStage('q1');}
-if(!simpleMode){
- $('q2-back').onclick=backToSpec;
- $('q2-next').onclick=finishQty;
-}
 function bindSavedRowActions(root){
  let gesture=null,opened=null,suppressClick=null;
  function setOpen(row,open){
@@ -1219,6 +1254,7 @@ $('add-site').onclick=addSite;$('save-site').onclick=saveSite;$('cancel-site').o
 $('q3-address-slot').onclick=()=>{if(siteEditing&&!q3SaveBusy)addressEditor.open($('q3-address-slot'));};
 OrderModalShell.bind($('site-editor-dialog'),closeSiteEditor,{editable:true,discardCopy:()=>siteEditOriginal?null:{title:'입력을 취소할까요?',description:'입력한 내용이 저장되지 않습니다.',confirmLabel:'입력 취소'},isDirty:()=>{q3ReadInputs();return !!siteEditing&&JSON.stringify(siteEditing)!==siteDraftBaseline;},onExitIntent:()=>{q3SaveRevision++;q3SaveBusy=false;OrderEmailUI.instance($('site-email'))?.cancelPending();q3SyncSaveAction();}});
 $('site-editor-dialog').addEventListener('input',e=>{if(!e.target.matches('input'))return;q3ReadInputs();const g=e.target.closest('[data-q3-field]');if(g?.dataset.error==='true'){const issue=OrderSiteContract.issues(siteEditing,{address:false}).find(i=>i.key===g.dataset.q3Field);if(!issue){g.dataset.error='false';e.target.removeAttribute('aria-invalid');g.querySelector('.ui-field-error').hidden=true;}}});
+$('site-editor').addEventListener('click',focusQuotePhoneField);
 $('site-editor-dialog').addEventListener('order-phone-input',()=>{q3ReadInputs();if(!siteEditing)return;const exposed=[...$('site-editor-dialog').querySelectorAll('[data-q3-field][data-error="true"]')].map(g=>g.dataset.q3Field);q3PaintErrors(OrderSiteContract.issues(siteEditing,{address:false,allowUnverified:true}).filter(i=>exposed.includes(i.key)),{focus:false});});
 $('site-editor-dialog').addEventListener('order-email-state',()=>{if(siteEditing){q3ReadInputs();q3SyncSaveAction();const exposed=$('site-editor-dialog').querySelector('[data-q3-field="email"]').dataset.error==='true';if(exposed)q3PaintErrors(OrderSiteContract.issues(siteEditing,{address:false,allowUnverified:true}),{focus:false});}refreshCompletionBadges();});
 $('q3-sites').addEventListener('click',e=>{
@@ -1306,7 +1342,7 @@ $('q4-assignment-next').onclick=()=>{const c=q4AssignmentDraft;if(!c||c.transiti
  OrderModalShell.close($('q4-assignment-dialog'),{immediate:true,after:()=>beginQ4Context(c.lineId,allocations,allocations[0].id,c.trigger,true)});
 };
 $('q4-assignment-clear').onclick=()=>{const c=q4AssignmentDraft;if(!c)return;openSiteActionConfirm({kind:'line-unlink',id:c.lineId,trigger:$('q4-assignment-clear')});};
-$('allocations-delivery').addEventListener('click',e=>{const select=e.target.closest('[data-q4-select-sites]');if(select){openQ4Assignment(select.dataset.q4SelectSites,select);return;}const toggle=e.target.closest('[data-q4-body-toggle]');if(toggle){q4BodySetExpanded(toggle.closest('.q4-body-item'),toggle.getAttribute('aria-expanded')!=='true');return;}const b=e.target.closest('[data-edit-allocation]');if(b){q4BodySetExpanded(b.closest('.q4-body-item'),true);openRegularQ4(b.dataset.editAllocation,b);return;}const del=e.target.closest('[data-delete-allocation]');if(del&&allocationById(del.dataset.deleteAllocation)){q4DeleteCandidateId=del.dataset.deleteAllocation;q4DeleteReturn=del;const line=allocationById(q4DeleteCandidateId);$('q4-delete-context').textContent=itemIdentity(lineById(line.lineId))+' · '+siteName(locationById(line.locationId));showQ1Modal($('q4-delete-confirm'));}});
+$('allocations-delivery').addEventListener('click',e=>{const select=e.target.closest('[data-q4-select-sites]');if(select){openQ4Assignment(select.dataset.q4SelectSites,select);return;}const toggle=e.target.closest('[data-q4-body-toggle]');if(toggle){q4BodySetExpanded(toggle.closest('.q4-body-item'),toggle.getAttribute('aria-expanded')!=='true');return;}const b=e.target.closest('[data-edit-allocation],[data-q4-row-edit]');if(b){q4BodySetExpanded(b.closest('.q4-body-item'),true);openRegularQ4(b.dataset.q4RowEdit||b.dataset.editAllocation,b);return;}const del=e.target.closest('[data-delete-allocation]');if(del&&allocationById(del.dataset.deleteAllocation)){q4DeleteCandidateId=del.dataset.deleteAllocation;q4DeleteReturn=del;const line=allocationById(q4DeleteCandidateId);$('q4-delete-context').textContent=itemIdentity(lineById(line.lineId))+' · '+siteName(locationById(line.locationId));showQ1Modal($('q4-delete-confirm'));}});
 
 // MSG0325: regular page allocation editor. The separate planning QA HTML is never embedded.
 let q4DeleteCandidateId=null,q4DeleteReturn=null;
@@ -1415,7 +1451,7 @@ document.body.append(q4OnceConfirmDialog);
 
 
 $('q3-next').onclick=finishAddress;
-if(!simpleMode)$('q4-next').onclick=finishMode;
+
 
 $('page-form').addEventListener('click',e=>{if(e.target.id==='review-incomplete'){requestValidationFeedback('review');return;}const b=e.target.closest('[data-issue-id]');if(!b||!b.closest('#order-incomplete-list'))return;const issue=orderPageIssues.find(x=>x.issueId===b.dataset.issueId);navigateOrderIssue(issue)});
 // TTL0 is usable only inside this current action; no global or durable PASS is created.
@@ -1442,7 +1478,7 @@ function q4ReviewVerdict(source=S,confirmation=null,emailProofs=null){return COD
 function q4ReviewOpen(id,trigger){if(deliveryDraft||q4AssignmentDraft)return false;const a=allocationById(id);if(!a)return false;return beginQ4Context(a.lineId,S.allocations.filter(x=>x.lineId===a.lineId),id,trigger,false);}
 function beginQ4Context(lineId,allocations,id,trigger,selectionPending=false){
  const line=lineById(lineId);if(!line||!allocations.length)return false;const locations=allocations.map(a=>locationById(a.locationId));if(locations.some(x=>!x))return false;
- const selector=trigger?.dataset.q3Q4Edit?`[data-q3-q4-edit="${CSS.escape(id)}"]`:trigger?.dataset.q4SelectSites?`[data-q4-select-sites="${CSS.escape(lineId)}"]`:`[data-edit-allocation="${CSS.escape(id)}"]`;
+ const selector=trigger?.dataset.q3Q4Edit?`[data-q3-q4-edit="${CSS.escape(id)}"]`:trigger?.dataset.q4SelectSites?`[data-q4-select-sites="${CSS.escape(lineId)}"]`:trigger?.dataset.q4RowEdit?`[data-q4-row-edit="${CSS.escape(id)}"]`:`[data-q4-edit-line="${CSS.escape(lineId)}"]`;
  q4ReviewContext={openingAllocations:q4ReviewClone(allocations),id,lineId,ids:allocations.map(a=>a.id),selectionPending,signature:JSON.stringify([line,S.allocations.filter(a=>a.lineId===lineId),S.locations]),returnSelector:selector,trigger,scrollY:scrollY};
  deliveryDraft=q4ReviewClone(allocations.find(a=>a.id===id)||allocations[0]);editingAllocationId=id;
  q4ReviewUI.open({revision:S.allocationRevision||0,line:q4ReviewClone(line),allocations:q4ReviewClone(allocations),locations:q4ReviewClone(locations),selectedIndex:Math.max(0,allocations.findIndex(a=>a.id===id)),returnSelector:selector});$('q4-regular-dialog').dataset.entryOrigin=trigger?.dataset.q3Q4Edit?'q3':'q4';$('q4-regular-save').textContent=trigger?.dataset.q3Q4Edit?'적용':'저장';refreshCompletionBadges();return true;

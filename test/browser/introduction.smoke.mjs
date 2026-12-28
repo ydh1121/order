@@ -12,10 +12,12 @@ try{
   const h=width===320?620:844;
   const p=await browser.newPage({viewport:{width,height:h},hasTouch:width===390,reducedMotion:width===320?'reduce':'no-preference'});
   p.setDefaultTimeout(5000);
+  let memberAdapter=false;
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.route('**/*',route=>{
     const request=route.request(),target=new URL(request.url());
     if(target.origin===url&&request.method()==='GET'&&!target.pathname.startsWith('/api/'))return route.continue();
+    if(memberAdapter&&target.origin===url&&target.pathname==='/api/order/features'&&request.method()==='GET')return route.fulfill({json:{orderMenu:true}});
     if(target.pathname!=='/api/order/features')errors.push(request.method()+' '+target.pathname);
     return route.abort();
   });
@@ -58,14 +60,29 @@ try{
   const open=async()=>{await p.locator('.intro-info').click();await company.waitFor();await company.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));};
   await open();await p.keyboard.press('Escape');await company.waitFor({state:'hidden'});
   await open();await company.locator('.company-handle button').click();await company.waitFor({state:'hidden'});
-  await open();const rect=await company.boundingBox();assert.equal(rect.width,Math.min(width,480));
-  await p.mouse.click(width>540?8:width/2,width>540?rect.y+65:rect.y-20);await company.waitFor({state:'hidden'});
+  await open();const rect=await company.boundingBox();assert.equal(rect.width,width);
+  assert.equal(await company.locator('dl dt').count(),8);
+  assert.equal(await company.locator('nav button').count(),4);
+  assert.equal(await company.locator('dd').last().innerText(),'Cloudflare');
+  const grip=company.locator('.company-handle button');
+  const moveGrip=async dy=>{
+    const box=await grip.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+    await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+dy,{steps:7});await p.mouse.up();
+    await company.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+  };
+  await moveGrip(-62);assert.equal(await company.getAttribute('data-sheet-snap'),'open');
+  await moveGrip(48);assert.equal(await company.getAttribute('data-sheet-snap'),'peek');
+  await moveGrip(-88);assert.equal(await company.getAttribute('data-sheet-snap'),'open');
+  await p.mouse.click(width/2,rect.y-20);await company.waitFor({state:'hidden'});
   const access=p.locator('#guest-access[open]');
   const prompt=async(trigger,label)=>{
     await trigger.click();await access.waitFor();
-    assert.equal(await access.locator('h2').innerText(),label);
-    assert.equal(await access.locator('input,form,textarea').count(),0);
-    assert.match(await access.innerText(),/아직 로그인과 회원가입을 이용할 수 없어요/);
+    assert.equal(await access.locator('.sheet-title h1').innerText(),label==='로그인'?label:'Order 시작하기');
+    assert.equal(await access.getAttribute('aria-label'),label);
+    assert.equal(await access.locator('[name=email],[name=password]').count(),2);
+    assert.equal(await access.locator('[data-action^=social-]').count(),3);
+    assert.equal(await access.locator('form').getAttribute('method'),'dialog');
+    assert.match(await access.locator('#guest-message').innerText(),/전송하거나 저장하지 않아요/);
     assert.equal(await access.locator('#guest-detailed').innerText(),'로그인 없이 상세 견적 보기');
     assert.equal(await p.locator('#page-form.active').count(),0);
   };
@@ -97,6 +114,9 @@ try{
   await p.locator('#intro-signup').click();await access.waitFor();
   assert.equal(await access.locator('#guest-detailed').isVisible(),false);
   await p.locator('#guest-close').click();await access.waitFor({state:'hidden'});
+  await p.locator('#quote-company').click();await company.waitFor();
+  await p.keyboard.press('Escape');await company.waitFor({state:'hidden'});
+  await p.locator('#quote-company:focus').waitFor();
   await p.locator('#form-back').click();await p.locator('#page-home.active').waitFor();
   await prompt(p.locator('#start'),'로그인');await p.locator('#guest-detailed').click();
   await p.waitForURL(u=>u.hash==='#/form'&&!u.searchParams.has('mode'));
@@ -110,6 +130,40 @@ try{
   if(width===390){
     // A tap while the home fade finishes must still open the chosen mode.
     await simple.tap();await p.locator('#page-form.active').waitFor();
+    assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');
+  }
+  if(width===390||width===1440){
+    // Use the full product shell and a test account context, never a live session.
+    memberAdapter=true;
+    await p.addInitScript(()=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true,unread:1,canAccess:id=>!['profile.connections','manage.dashboard'].includes(id)};});
+    await p.goto(url+'/');await p.locator('#intro-member-simple:visible').waitFor();
+    assert.equal(await p.locator('#start').isVisible(),false);
+    await dots.nth(2).click();await dots.nth(3).click();
+    await simple.waitFor();
+    assert.equal(await p.locator('.intro-member-actions').isVisible(),false);
+    assert.equal(await p.locator('.intro-dots').isVisible(),false);
+    await p.keyboard.press('ArrowLeft');
+    await p.locator('#intro-member-simple:visible').waitFor();
+    assert.equal(await dots.nth(2).getAttribute('aria-current'),'step');
+    const toggle=p.locator('.order-menu-trigger');
+    await toggle.click();
+    const menu=p.locator('#order-mode-menu');
+    await menu.evaluate(e=>Promise.allSettled(e.getAnimations().map(m=>m.finished)));
+    const settled=await menu.boundingBox();
+    assert.ok(settled&&settled.width===168&&Math.abs(settled.height-110.2)<.1);
+    assert.equal(settled.x,width===390?26:504);assert.equal(settled.y,57);
+    assert.equal(await menu.locator('button svg').count(),2);
+    await p.keyboard.press('ArrowDown');await p.keyboard.press('Escape');
+    assert.ok(await toggle.evaluate(e=>document.activeElement===e));
+    await toggle.click();await menu.getByText('상세 견적',{exact:true}).click();
+    await p.locator('#page-form.active').waitFor();
+    assert.equal(await access.count(),0);
+    assert.equal(new URL(p.url()).searchParams.has('mode'),false);
+    await toggle.click();await menu.getByText('간편 견적',{exact:true}).click();
+    await p.locator('#quote-mode-dialog[open]').waitFor();
+    await p.keyboard.press('Escape');await p.locator('.order-menu-trigger:focus').waitFor();
+    await p.goto(url+'/');await p.locator('#intro-member-simple:visible').click();
+    await p.locator('#page-form.active').waitFor();
     assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');
   }
   assert.deepEqual(errors,[]);console.log(width,positions);await p.close();

@@ -10,18 +10,26 @@ export function mountOrderMenu({simple, switchMode}) {
   container.className='order-menu';container.hidden=true;
   const trigger=document.createElement('button');
   trigger.type='button';trigger.className='order-menu-trigger';
-  trigger.textContent='▾';trigger.setAttribute('aria-label','Order 견적 모드 선택');
+  trigger.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
+  trigger.setAttribute('aria-label','Order 견적 모드 선택');
   trigger.setAttribute('aria-haspopup','menu');trigger.setAttribute('aria-expanded','false');
   const panel=document.createElement('div');panel.id='order-mode-menu';panel.hidden=true;
   panel.setAttribute('role','menu');panel.setAttribute('aria-label','Order 견적 모드');trigger.setAttribute('aria-controls',panel.id);
-  const title=document.createElement('strong');title.textContent='Order';panel.append(title);
+
   function close(returnFocus=false){panel.hidden=true;trigger.setAttribute('aria-expanded','false');if(returnFocus)trigger.focus();}
   const items=[['간편 견적',true],['상세 견적',false]].map(([label,targetSimple])=>{
     const item=document.createElement('button');item.type='button';item.textContent=label;
-    item.setAttribute('role','menuitemradio');item.setAttribute('aria-checked',String(simple===targetSimple));
+    item.setAttribute('role','menuitem');
+    const icon=document.querySelector(targetSimple?'.intro-modes .simple svg':'.intro-modes .detail svg');
+    if(icon)item.prepend(icon.cloneNode(true));
     item.onclick=()=>{
       close(true);
-      if(!member()||container.hidden||simple===targetSimple)return;
+      if(!member()||container.hidden)return;
+      if(document.getElementById('page-home').classList.contains('active')){
+        document.getElementById(targetSimple?'intro-member-simple':'intro-member-detailed').click();
+        return;
+      }
+      if(simple===targetSimple)return;
       try{switchMode();}
       catch{
         container.hidden=true;
@@ -30,9 +38,14 @@ export function mountOrderMenu({simple, switchMode}) {
     };
     panel.append(item);return item;
   });
-  function open(last=false){if(!member()||container.hidden)return;panel.hidden=false;trigger.setAttribute('aria-expanded','true');items[last?1:0].focus();}
+  function open(last=false){
+    if(!member()||container.hidden)return;
+    const onForm=document.getElementById('page-form').classList.contains('active');
+    items.forEach((item,i)=>item.setAttribute('aria-current',String(onForm&&simple===(i===0))));
+    panel.hidden=false;trigger.setAttribute('aria-expanded','true');items[last?1:0].focus();
+  }
   trigger.onclick=()=>panel.hidden?open():close(true);
-  trigger.onkeydown=e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();open(e.key==='ArrowUp');}};
+  trigger.onkeydown=e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();close(true);}else if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();open(e.key==='ArrowUp');}};
   panel.onkeydown=e=>{
     if(e.key==='Escape'){e.preventDefault();close(true);return;}
     const index=items.indexOf(document.activeElement);

@@ -1,6 +1,60 @@
 import {addressFields, addressLines, isVerifiedAddress, isPlaceCandidate, addressCandidateKey, selectAddress} from './address-contract.mjs';
 import {createAddressSearchService} from './address-service.mjs';
 
+function addressSuggestions(dialog, query, view, dismiss) {
+  const menu = dialog.querySelector?.('#address-dropdown');
+  if (!menu) return null;
+  const field = query.closest('.ui-search-field'), scroll = dialog.querySelector('#address-scroll');
+  const selected = dialog.querySelector('#address-selected'), footer = dialog.querySelector('footer');
+  const viewport = view.visualViewport, native = typeof menu.showPopover === 'function';
+  if (native) menu.setAttribute('popover', 'manual');
+  let listening = null, reserved = 0;
+  function position() {
+    if (menu.hidden || !native) return;
+    const height = viewport?.height || view.innerHeight, top = viewport?.offsetTop || 0;
+    menu.style.width = field.getBoundingClientRect().width + 'px';
+    // A new address has no detail rows beneath the field. Reserve just enough
+    // space for a short list, keeping both footer actions outside the popover.
+    const room = height * .92 - dialog.getBoundingClientRect().height + reserved - (scroll.scrollHeight - scroll.clientHeight);
+    reserved = selected.hidden && room >= 56 ? Math.min(240, menu.scrollHeight + 2, room) : 0;
+    field.parentElement.style.paddingBottom = reserved + 'px';
+    const box = field.getBoundingClientRect(), bottom = Math.min(top + height, footer.getBoundingClientRect().top);
+    const below = bottom - box.bottom - 12, above = box.top - top - 12;
+    // Leave the approved six-pixel gap below the search field when a
+    // keyboard is visible. Flip only if less than one row would be reachable.
+    const up = !reserved && below < 56 && above > below;
+    menu.dataset.side = up ? 'above' : 'below';
+    Object.assign(menu.style, {left: box.left + 'px', top: (up ? Math.max(top + 60, box.top - 6) : box.bottom + 6) + 'px',
+      maxHeight: Math.max(56, Math.min(320, up ? above : below)) + 'px'});
+  }
+  function close() {
+    listening?.abort(); listening = null; reserved = 0;
+    field.parentElement.style.removeProperty('padding-bottom');
+    if (native && menu.matches(':popover-open')) menu.hidePopover();
+    menu.hidden = true;
+  }
+  function sync() {
+    if (!dialog.open || dialog.classList.contains('is-closing') || !menu.querySelector(':scope > :not([hidden])')) return close();
+    if (menu.hidden) {
+      menu.hidden = false; menu.scrollTop = 0;
+      if (native) menu.showPopover();
+      listening = new AbortController();
+      const on = {signal: listening.signal, passive: true};
+      scroll.addEventListener('scroll', position, on);
+      for (const event of ['order-modal-viewport', 'transitionend', 'animationend']) dialog.addEventListener(event, position, on);
+    }
+    position();
+  }
+  function outside(event) {
+    // Do not move a footer button between pointerdown and its click.
+    if (!menu.contains(event.target) && !field.contains(event.target) && !footer.contains(event.target)) dismiss();
+  }
+  dialog.addEventListener('focusin', outside);
+  dialog.addEventListener('pointerdown', outside);
+  dialog.addEventListener('close', close);
+  return {sync, close, get open() { return !menu.hidden; }};
+}
+
 /* One child transaction. Searches never mutate the parent, and confirmation only
  * returns address fields to the still-current parent editing generation. */
 export function createAddressEditor({getParent, onConfirm, onInvalid = () => {}, service = createAddressSearchService(), shell = window.OrderModalShell, document: doc = document} = {}) {
@@ -14,6 +68,9 @@ export function createAddressEditor({getParent, onConfirm, onInvalid = () => {},
   let composing = false, listOpen = false, explicitClear = false, confirming = false, baseline = '';
   let page = 1, hasMore = false, requestQuery = '', status = 'IDLE';
   let retryTask = null, selectedName = '';
+  const dropdown = addressSuggestions(dialog, query, doc.defaultView, () => {
+    if (session && !composing && status !== 'RESOLVING' && (dropdown.open || timer !== null)) dismissSuggestions();
+  });
   const counts = {opened: 0, canceled: 0, confirmed: 0, stale: 0, searches: 0, discarded: 0};
   const normalize = value => String(value ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ');
   const snapshot = () => JSON.stringify({query: query.value, address: addressFields({...draft, detail: detail.value, dropoff: dropoff.value})});
@@ -23,7 +80,7 @@ export function createAddressEditor({getParent, onConfirm, onInvalid = () => {},
     const parent = getParent?.();
     return !!session && !!parent && parent.siteId === session.siteId && parent.generation === session.generation;
   };
-  const mutate = fn => dialog.open && !dialog.classList.contains('is-closing') ? shell.resize(dialog, fn) : fn();
+  const mutate = fn => $('address-selected').hidden === !!draft.road && dialog.open && !dialog.classList.contains('is-closing') ? shell.resize(dialog, fn) : fn();
   const icon = name => window.OrderIcons.svg(name);
   function replaceIcon(id, name) {
     const container = doc.createElement('span'); container.innerHTML = icon(name);
@@ -47,6 +104,8 @@ export function createAddressEditor({getParent, onConfirm, onInvalid = () => {},
   function setList(open) {
     listOpen = !!open && options.length > 0;
     list.hidden = !listOpen;
+    $('address-next-page').hidden = !listOpen || !hasMore;
+    dropdown?.sync();
     query.setAttribute('aria-expanded', String(listOpen));
     if (!listOpen) { active = -1; query.removeAttribute('aria-activedescendant'); }
   }
@@ -55,6 +114,7 @@ export function createAddressEditor({getParent, onConfirm, onInvalid = () => {},
     $('address-retry').hidden = !retry;
     query.setAttribute('aria-busy', String(loading));
     list.setAttribute('aria-busy', String(loading));
+    dropdown?.sync();
   }
   function renderSelection() {
     const hasAddress = !!draft.road;
@@ -155,20 +215,26 @@ export function createAddressEditor({getParent, onConfirm, onInvalid = () => {},
       mutate(() => { setList(options.length>0); showStatus(append?'추가 결과를 불러오지 못했습니다. 다시 시도해 주세요.':'주소를 검색할 수 없습니다. 다시 시도해 주세요.', {retry: true}); });
     }
   }
-  function queueSearch() {
+  function dismissSuggestions() {
+    abortSearch(); retryTask = null; status = options.length ? 'RESULTS' : 'EDITING';
+    setList(false); showStatus();
+  }
+  function queueSearch(event) {
     if (!session) return;
     if (normalize(query.value)) explicitClear = false;
     abortSearch(); retryTask=null; options = []; hasMore = false; page = 1; requestQuery = '';
     setError();
     mutate(() => { setList(false); $('address-next-page').hidden = true; showStatus(); renderSelection(); });
     status = 'EDITING';
-    if (!composing && normalize(query.value).length >= 2) timer = setTimeout(() => { timer = null; search(); }, 300);
+    if (!composing && !event?.isComposing && normalize(query.value).length >= 2) {
+      timer = setTimeout(() => { timer = null; search(); }, event?.inputType === 'insertFromPaste' ? 0 : 150);
+    }
   }
   function close(reason = 'cancel', {immediate = false} = {}) {
     if (!session && !dialog.open) return false;
     if (reason !== 'confirmed') counts.canceled++;
     session = null; confirming = false; composing = false; editingGeneration++;
-    abortSearch(); status = 'CLOSED';
+    abortSearch(); dropdown?.close(); status = 'CLOSED';
     shell.close(dialog, {immediate});
     return true;
   }
@@ -222,20 +288,29 @@ export function createAddressEditor({getParent, onConfirm, onInvalid = () => {},
     }
   });
   query.addEventListener('input', queueSearch);
-  query.addEventListener('compositionstart', () => { composing = true; abortSearch(); mutate(() => { setList(false); showStatus(); }); });
-  query.addEventListener('compositionend', () => { composing = false; queueSearch(); });
+  query.addEventListener('compositionstart', () => { composing = true; queueSearch(); });
+  query.addEventListener('compositionend', () => {
+    if (!composing && doc.activeElement !== query) return;
+    composing = false; queueSearch();
+  });
+  query.addEventListener('blur', () => { composing = false; });
+  query.addEventListener('click', () => {
+    if (!session || composing || dropdown?.open || timer !== null) return;
+    if (status === 'RESULTS' && normalize(query.value) === requestQuery) setList(true);
+    else if (status === 'EDITING' && !selectionMatchesQuery()) search();
+  });
   query.addEventListener('keydown', event => {
     if (event.isComposing || composing || event.keyCode === 229) return;
     if (event.key === 'ArrowDown' && options.length) { event.preventDefault(); setActive(active + 1); }
     else if (event.key === 'ArrowUp' && options.length) { event.preventDefault(); setActive(active < 0 ? options.length - 1 : active - 1); }
-    else if (event.key === 'Enter') { event.preventDefault(); if (listOpen && options.length) choose(active >= 0 ? active : 0); }
+    else if (event.key === 'Enter') { event.preventDefault(); if (listOpen && options.length) choose(active >= 0 ? active : 0); else if (status === 'EDITING') search(); }
   });
   // Consume one Escape at the top child only. Prevent the native cancel event and
   // parent keyboard handlers from handling the same keystroke a second time.
   dialog.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || event.isComposing || composing) return;
+    if (event.key !== 'Escape' || event.isComposing || composing || event.keyCode === 229) return;
     event.preventDefault(); event.stopImmediatePropagation();
-    if (listOpen) { abortSearch(); retryTask=null; status=options.length?'RESULTS':'EDITING'; mutate(() => { setList(false); $('address-next-page').hidden = true; showStatus(); }); }
+    if (listOpen || dropdown?.open || timer !== null) dismissSuggestions();
     else requestClose('escape');
   }, {capture: true});
   list.addEventListener('pointerdown', event => { if (event.target.closest('[data-address-option]')) event.preventDefault(); });

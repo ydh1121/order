@@ -1,3 +1,4 @@
+import {setDeliveryTitle} from './quote-controls.mjs';
 import {createMonthlyAllocationDraft,monthlyAllocationDisplay,monthlyQuantityInputText,allocationUnitLabel} from './allocation-ui.mjs';
 import {validMonthlyQuantity,monthlyQuantityText,quantityLabel,exactDisplay} from './quantity-contract.mjs';
 import {createCadence,startDateRange,inspectStartDate,syncMonthlyPreferredDate,holidayPolicyFromSelection} from './cadence-contract.mjs';
@@ -117,7 +118,7 @@ function q4ScrollFocusInvalid(target,shaker=target){
 }
 function q4GlobalValidationIssue(){if(isIndividual())return null;if(!Object.values(state.contact).some(Boolean))return {kind:'contact',target:'#q4-contact-global'};if(state.mode!=='FIXED')return null;return repeatValidationIssue(null);}
 function q4RevealGlobalIssue(issue){
- const epoch=++q4ValidationEpoch,motions=[],ancestors=[];
+ const epoch=++q4ValidationEpoch,motions=[],ancestors=[],expectedFocus=document.activeElement;
  // Shared recurrence can live inside the first site's collapsed body. Open the
  // actual owning disclosures before measuring or focusing its invalid field.
  for(let owner=document.querySelector(issue.target)?.parentElement;owner&&owner!==$('q4-regular-fields');owner=owner.parentElement){if(owner.matches('[data-ui-subaccordion]'))ancestors.unshift(owner);}
@@ -128,7 +129,7 @@ function q4RevealGlobalIssue(issue){
   const target=document.querySelector(issue.target);if(!target)return;
   target.setAttribute('aria-invalid','true');
   if(issue.kind==='repeat'){const group=target.closest('.qa-field');group?.setAttribute('data-error','true');}
-  q4ScrollFocusInvalid(target,issue.kind==='contact'?target.parentElement:target);
+  if(document.activeElement===expectedFocus)q4ScrollFocusInvalid(target,issue.kind==='contact'?target.parentElement:target);
  });
 }
 
@@ -523,10 +524,13 @@ function paintWeekDemo(){
  schedulePopupBadges();
 }
 function render(){destroyApprovedDateFields();syncMonthlyFields();closeQ4Dropdown();if(state.calendarOpen)toggleCalendar(false);const resizePanel=$('q4-regular-dialog')?.querySelector('.q4-regular-panel');const beforeHeight=resizePanel?.getBoundingClientRect().height||0;const scroller=$('q4-regular-scroll');const sc=scroller?.scrollTop||0;
- $('q4-regular-title').textContent=regularContext.line.housing+'번 · '+regularContext.line.size+' · '+state.pack+'구';
+ setDeliveryTitle($('q4-regular-title'),regularContext.line,state.pack);
  const modeChoices=[['FLEX','소진 시 주문'],['FIXED','정기 주문'],['ONCE','1회 주문']];
- const modeChoice=state.count>=2?`<section class="qa-form-section" data-section="delivery"><div class="qa-section-title ui-field-title ui-field-title--top">주문 방식 ${requiredStar}</div><div class="qa-bulk-row"><button type="button" class="qa-individual-button ui-choice" data-individual aria-pressed="${state.mode==='MIXED'}">사업장 개별 설정</button><div class="qa-bulk-dropdown">${dropdown('bulk','', ['소진 시 주문','정기 주문','1회 주문'],state.mode==='MIXED'?'사업장 일괄 설정':mName[state.mode])}</div></div></section>`:choice('주문 방식',modeChoices,state.mode,'delivery');
+ const modeChoice=state.count>=2?`<section class="qa-form-section" data-section="delivery"><div class="qa-section-title ui-field-title ui-field-title--top">주문 방식 ${requiredStar}</div><div class="qa-bulk-row"><button type="button" class="qa-individual-button ui-choice" data-individual aria-pressed="${state.mode==='MIXED'}">사업장 개별 설정</button><div class="qa-bulk-dropdown">${dropdown('bulk','', ['소진 시 주문','정기 주문','1회 주문'],state.mode==='MIXED'?'사업장 일괄 설정':mName[state.mode])}</div></div></section>`:choice('주문 방식',modeChoices,state.methodPending?'':state.mode,'delivery');
  $('q4-regular-fields').innerHTML=modeChoice+sitesSection()+(!isIndividual()&&state.mode==='ONCE'?contactField():'')+extras();q4Numeric.refresh();
+ if(state.methodPending&&state.attempted){
+  for(const option of $('q4-regular-fields').querySelectorAll('[data-choice="delivery"]'))option.setAttribute('aria-invalid','true');
+ }
  if(scroller)scroller.scrollTop=sc;
  const modal=$('q4-regular-dialog');modal.dataset.closed=String(state.dialogClosed);refreshHolidayStatus();if(isIndividual())for(let i=0;i<state.count;i++)siteHolidayMark(i);
  q4SeedCheckboxes($('q4-regular-fields'));bindApprovedDateFields();paintWeekDemo();if(state.weeklyCheck){for(const n of [1,2,3,4])refreshWeekStatus(n);}
@@ -730,7 +734,7 @@ $('q4-regular-dialog').addEventListener('click',e=>{
  if(e.target.closest('[data-global-holiday-done]')){if(!holidayComplete()){exposeHolidayInvalid();return;}state.advancedOpen=false;navigateAfterAccordionLayout([setOpen('qa-holiday',false)],()=>document.querySelector('[data-section="results"]'),{result:true});return;}
  const holidayDone=e.target.closest('[data-site-holiday-done]');if(holidayDone){completeSiteHoliday(Number(holidayDone.dataset.siteHolidayDone));return;}
  const next=e.target.closest('[data-next]');if(next){nextSite(Number(next.dataset.next));return;}
- const choice=e.target.closest('[data-choice]');if(choice){const k=choice.dataset.choice,v=choice.dataset.value;if(k==='delivery'){state.mode=v;state.drop=null;render();}if(k==='process'){state.process=v;document.querySelectorAll('[data-choice="process"]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.value===v)));}return;}
+ const choice=e.target.closest('[data-choice]');if(choice){const k=choice.dataset.choice,v=choice.dataset.value;if(k==='delivery'){state.methodPending=false;state.mode=v;state.drop=null;render();}if(k==='process'){state.process=v;document.querySelectorAll('[data-choice="process"]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.value===v)));}return;}
  if(e.target.id==='q4-regular-save'){saveRegularDraft();return;}
  if(e.target.closest('#q4-regular-cancel,#q4-regular-close')){closeProductModal();return;}
 
@@ -804,7 +808,7 @@ window.OrderModalShell.bind($('q4-regular-dialog'),disposeProductModal,{editable
 
 // MSG0460 real-state adapter. This module never writes regular state directly.
 let regularContext=null,returnFocus=null,opening=false,committing=false,commitEpoch=0,commitAttempt=0,dirtyBaseline="";
-function dirtyFingerprint(){const values=serializedAllocations(true);for(const a of values){delete a.monthlyAllocationDraftRevision;for(const r of [a.q4Review?.common?.repeat,a.q4Review?.draft?.repeat,a.q4Review?.activeRepeat])if(r)delete r.weekOpen;}return JSON.stringify({allocations:values,preferredDates:state.preferredDates});}
+function dirtyFingerprint(){const values=serializedAllocations(true);for(const a of values){delete a.monthlyAllocationDraftRevision;for(const r of [a.q4Review?.common?.repeat,a.q4Review?.draft?.repeat,a.q4Review?.activeRepeat])if(r)delete r.weekOpen;}return JSON.stringify({allocations:values,preferredDates:state.preferredDates,methodPending:state.methodPending});}
 const clone=x=>JSON.parse(JSON.stringify(x));
 const optionToCode={'선택 안 함':'','협의 후 조정':'ask','휴무 전일 희망':'previous','휴무 다음날 희망':'next','공급사와 별도 협의':'negotiate'};
 const legacyPolicyLabels={conflict:{ask:'협의 후 조정',skip:'휴무일 납품 제외',deliver:'휴무일에도 납품'},weekend:{ask:'협의 후 조정',skip:'주말 제외',allow:'토·일 납품 가능'},holiday:{ask:'협의 후 조정',skip:'공휴일 제외',allow:'공휴일에도 납품'},subholiday:{ask:'협의 후 조정',skip:'대체공휴일 제외',allow:'대체공휴일에도 납품'}};
@@ -818,6 +822,9 @@ function initializeFromRegular(context){
  commitEpoch++;monthEditing.clear();numericComposing.clear();context=clone(context);for(const a of context.allocations){if(a.q4Review?.pack&&String(a.q4Review.pack)!==String(context.line.pack)){a.qty='';a.oneTimeDeliveryQty='';a.monthlyPlanQty='';a.qtyMin='';a.qtyMax='';if(a.q4Review.draft)a.q4Review.draft.values={};}}
  regularContext=clone(context);names.splice(0,names.length,...context.locations.map(x=>x.name));holidayValidationAttempt.clear();q4ValidationEpoch++;q4CancelNavigation();
  const first=context.allocations[0],count=context.allocations.length;
+ // FLEX supplies the provisional fields for a new, single-site assignment.
+ state.methodPending=count===1&&first.mode==='FLEX'&&first.modeExplicit===false&&first.q4Review?.version!=='0460'&&
+  !bridge.committed.allocations.some(a=>a.id===first.id);
  const {profile,modes:restoredModes,sites:restoredSites,common}=restoredDeliverySettings(context.allocations,{holidayFromAllocation:allocationHoliday,repeatFromAllocation:allocationRepeat});
  const baseDate=datePolicy.today();
  Object.assign(state,{count,mode:profile,asOfLocalDate:localDateISO(),pack:String(context.line.pack),stage:'INPUT',attempted:false,parentOpen:true,siteOpen:Math.max(0,context.selectedIndex),advancedOpen:false,weekOpen:1,copySource:null,copyTargets:[],copyFields:null,drop:null,dialogClosed:true,calendarOpen:false,estimate:null,
@@ -853,7 +860,12 @@ function serializedAllocations(forReview=false){const patches=regularContext.all
 });return monthlyEditor?monthlyEditor.serialize(patches):patches;}
 function validateForSave(){
  if([...approvedDateBindings.values()].some(binding=>binding.inspect().valid===false))return false;
- if(numericComposing.size||q4Numeric.inspect?.().valid===false)return false;completeQuantityInputs({latest:true});completePreferredDates();state.attempted=true;render();const globalIssue=q4GlobalValidationIssue();if(globalIssue){q4RevealGlobalIssue(globalIssue);return false;}
+ if(numericComposing.size||q4Numeric.inspect?.().valid===false)return false;completeQuantityInputs({latest:true});completePreferredDates();state.attempted=true;render();
+ if(state.methodPending){
+  q4ScrollFocusInvalid($('q4-regular-fields').querySelector('[data-choice="delivery"]'),null);
+  return false;
+ }
+ const globalIssue=q4GlobalValidationIssue();if(globalIssue){q4RevealGlobalIssue(globalIssue);return false;}
  const modes=Array.from({length:state.count},(_,i)=>siteMode(i));if(modes.some(m=>m!=='ONCE')&&!monthlyEditor?.evaluate().normalized?.canConfirm){const i=Array.from({length:state.count},(_,i)=>i).find(i=>siteMode(i)!=='ONCE'&&q4QuantityInvalid(i,'monthly'))??0;invalid(i);return false;}
  const bad=Array.from({length:state.count},(_,i)=>i).find(i=>status(i,true)!=='complete');
  if(bad!==undefined){if(state.count>1)travel(bad);invalid(bad);return false;}

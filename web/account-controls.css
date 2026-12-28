@@ -1,0 +1,28 @@
+/* The account sheet keeps the same inputs, choices and reading controls across providers. */
+:root .auth-sheet .field.is-floating .input-shell.t-input:has(>.ui-email-field){overflow:visible}
+.auth-sheet :is(.field,.access-field):has(.ui-email-suggestions:not([hidden])){z-index:2}
+.auth-sheet .input-shell>.ui-email-field{position:relative;flex:1 1 0%;width:100%;min-width:0;height:100%;border-radius:inherit}
+/* Selected text must not paint over an inline error, even during IME editing. */
+.auth-sheet :is(.field,.access-field).shows-message input::selection{color:transparent;background:transparent;-webkit-text-fill-color:transparent}
+:root .auth-sheet .ui-email-suggestions{position:absolute;z-index:20;inset-inline:0;top:calc(100% + 4px);max-height:var(--email-room,192px);overflow-y:auto;overscroll-behavior:contain;padding:4px;border:1px solid #d1d6db;border-radius:10px;background:#fff;box-shadow:0 8px 20px #152b4620}
+:root .auth-sheet .ui-email-suggestions[hidden]{display:none!important}
+:root .auth-sheet .ui-email-suggestions>button{display:block;width:100%;min-height:44px;padding:10px 8px;text-align:left;border:0;border-radius:6px;background:#fff;color:var(--access-ink,var(--ink,#191f28));font:inherit;font-size:14px;font-weight:400;overflow-wrap:anywhere}
+:root .auth-sheet .ui-email-suggestions>button:is(:hover,[aria-selected=true]){background:#e7efff;color:var(--access-blue,var(--blue,#315de6))}
+
+:root .auth-sheet .recovery-methods{border:0;margin:0 0 12px;padding:0;min-width:0}
+:root .auth-sheet .recovery-methods legend{margin-bottom:10px;font-size:14px;font-weight:600}
+:root .auth-sheet .recovery-methods label{display:flex;align-items:center;gap:10px;min-height:48px;margin:6px 0;padding:10px 14px;border:1px solid #e5e8eb;border-radius:14px;background:#f9fafb;font-size:14px;line-height:1.55;cursor:pointer}
+:root .auth-sheet .recovery-methods label:has(input:checked){border-color:var(--order-control-active,var(--access-blue,#315de6));background:#fff;color:var(--order-control-active,var(--access-blue,#315de6))}
+:root .auth-sheet .recovery-methods label:has(input:focus-visible){outline:0}@media(forced-colors:active){:root .auth-sheet .recovery-methods label:has(input:focus-visible){outline:2px solid Highlight;outline-offset:2px}}
+
+:root .auth-sheet .terms-page>.segmented{display:flex;align-items:stretch;gap:3px;margin:16px 0 18px;padding:0 4px;background:#f1f3f6;border-radius:24px}
+:root .auth-sheet .terms-page>.segmented>button{flex:1;line-height:1.4;min-width:0;min-height:44px;padding:6px 8px;border:0;border-radius:20px;background:transparent;color:#586574;font-size:13px;font-weight:600}
+:root .auth-sheet .terms-page>.segmented>button:is(.active,.terms-invalid,[aria-pressed=true]){background:#20272b;color:#fff;box-shadow:none}
+:root .auth-sheet .terms-page>.segmented>button:focus-visible{outline:revert}
+@media(forced-colors:active){:root .auth-sheet .terms-page>.segmented>button:focus-visible{outline:2px solid Highlight;outline-offset:1px}}
+:root .auth-sheet .terms-page .bottom-actions{display:flex;gap:8px;padding-top:4px}
+:root .auth-sheet .terms-page .bottom-actions>button{flex:1;min-height:46px}
+:root .auth-sheet .terms-page .bottom-actions>[data-action=back]{flex:0 0 32%;background:#eff2f5;border:0;color:#485463}
+@media(max-width:350px){
+  :root .auth-sheet .terms-page>.segmented>button{padding-inline:2px;font-size:12px}
+}

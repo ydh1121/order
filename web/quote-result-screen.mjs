@@ -71,8 +71,9 @@ export function mountQuoteResult(host, options = {}) {
   guide.onclick = dismissGuide;
   const notice = node('div','notice',stage);
   const note = node('p','note',notice), basis = node('p','basis',notice);
-  const gate = node('div','lock',stage);
-  node('span','lock-symbol',gate).setAttribute('aria-hidden','true');
+  const consult = node('button','consult',stage);
+  consult.type='button';text(consult,'상담 예약');
+  consult.onclick=()=>options.onAction?.('consult');
   const footer = node('footer','actions',stage);
   const first = node('button','secondary',footer), second = node('button','primary',footer);
   first.type = second.type = 'button';
@@ -189,10 +190,8 @@ export function mountQuoteResult(host, options = {}) {
     const account=options.brandAccount||doc.defaultView.ORDER_BRAND_ACCOUNT_CONTEXT||{};
     syncBrand(account);
     const member=account.authenticated===true;
-    gate.hidden=!locked;
+    consult.hidden=!locked;consult.dataset.action=locked?'consult':'';
     plot.setAttribute('aria-hidden',String(locked));
-    const primaryHost=locked?gate:footer;
-    if(second.parentNode!==primaryHost)primaryHost.append(second);
     stage.dataset.state=host.dataset.state=m.state;
     stage.dataset.selection=selection||'';
     // The source uses a zoomed price axis. Its two original unequal states
@@ -209,8 +208,8 @@ export function mountQuoteResult(host, options = {}) {
     const reduced=!motion();
     stage.toggleAttribute('data-static',!active || reduced);
     stage.dataset.kind=m.state==='saving'?'saving':m.state;
-    const summaryTitles = {equal:'현재 납품가와\n가격이 동일해요','current-lower':'현재 납품가가\n더 낮아요',offer:'현재 가격 없이\n새 납품가를 확인해요',expired:'견적이 만료됐어요',recompare:'어떤 조건으로\n다시 비교할까요?',unverified:'납품가 비교 결과','no-offer':'길을 잃으셨나요?',unavailable:'견적을 불러올 수 없어요',pending:'납품가를 비교하고 있어요'};
-    const labels={unverified:(member?'사업장 인증':'회원가입 및 사업장 인증')+' 후\n납품가를 확인해 보세요',equal:'거래 변경 혜택을 확인해보세요','current-lower':'필요한 납품 조건을 요청해 주세요',offer:'이번 조건의 제안 납품가를 확인하세요.',expired:'새 견적으로 납품가를 확인해 보세요','no-offer':'표시할 견적을 찾을 수 없어요.',unavailable:'사업장과 견적 조건을 확인해 주세요.'};
+    const summaryTitles = {equal:'현재 납품가와\n가격이 동일해요','current-lower':'현재 납품가가\n더 낮아요',offer:'현재 가격 없이\n새 납품가를 확인해요',expired:'견적이 만료됐어요',recompare:'어떤 조건으로\n다시 비교할까요?',unverified:'사업자 확인 후\n납품가를 볼 수 있어요','no-offer':'길을 잃으셨나요?',unavailable:'견적을 불러올 수 없어요',pending:'납품가를 비교하고 있어요'};
+    const labels={equal:'거래 변경 혜택을 확인해보세요','current-lower':'필요한 납품 조건을 요청해 주세요',offer:'이번 조건의 제안 납품가를 확인하세요.',expired:'새 견적으로 납품가를 확인해 보세요','no-offer':'표시할 견적을 찾을 수 없어요.',unavailable:'사업장과 견적 조건을 확인해 주세요.'};
     const saving = m.state==='saving', numeric=saving && Boolean(amount(m.difference));
     const currentSelected=selection==='current';
     const subject = m.productLabel || '';
@@ -248,7 +247,7 @@ export function mountQuoteResult(host, options = {}) {
     text(basis,active && Number.isSafeInteger(m.annualCount) && m.annualCount>0 ? '연 '+m.annualCount+'회 납품 기준' : '');
     guide.hidden=!(active && !detail && !guideSeen && (options.guide===true || m.guide===true));
     const buttons=active || m.state==='expired' ? [['consult','상담 예약'],detail?['delivery','납품 요청']:['recompare','다시 비교하기']]:
-      m.state==='recompare'?[['new','새로운 견적'],['same','동일한 조건']]:locked?[['consult','상담 예약'],['verify',member?'사업장 인증하기':'사업장 회원가입']]:[['back','이전 페이지로 돌아가기']];
+      m.state==='recompare'?[['new','새로운 견적'],['same','동일한 조건']]:locked?[['back','내 입력 내용'],['verify',member?'사업장 인증하기':'사업장 회원가입']]:[['back','이전 페이지로 돌아가기']];
     [first,second].forEach((b,i)=>{const choice=buttons[i];b.hidden=!choice;if(!choice)return;
       const action=bindAction(b,i?'var(--blue)':'#f1f3f6');
       if(action)action.setLabel(choice[1]);else text(b,choice[1]);b.dataset.action=choice[0];b.onclick=()=>choice[0]==='recompare'?chooseConditions():options.onAction?.(choice[0]);});
@@ -263,7 +262,7 @@ export const quoteResultScreenCss = `
 [data-order-result] [hidden]{display:none!important}
 [data-order-result] :where(p,h2,footer){margin:0;padding:0;border:0;background:none}
 [data-order-result] button{appearance:none;border:0;cursor:pointer;font:inherit;text-transform:none;letter-spacing:inherit;box-shadow:none}
-[data-order-result] button:focus-visible{outline:3px solid #197ac4;outline-offset:3px}
+@media(forced-colors:active){[data-order-result] button:focus-visible{outline:2px solid Highlight;outline-offset:2px}}
 [data-order-result] .oq-brand{position:absolute;left:24px;right:24px;top:0;width:auto;height:78px;text-align:left;z-index:1}
 [data-order-result] .oq-heading{position:absolute;left:var(--pad);right:var(--pad);top:clamp(80px,13.4%,122px);padding:0;display:block;text-align:center;color:var(--ink);font:inherit;background:none}
 [data-order-result] .oq-heading>*{padding:0;margin:0;color:inherit}
@@ -332,23 +331,11 @@ export const quoteResultScreenCss = `
 [data-order-result] .oq-actions button{flex:1;min-width:0;height:54px;margin:0;padding:0 6px;border-radius:12px;font:700 17px/1.3 Arial,"Noto Sans KR","Noto Sans CJK KR",sans-serif;letter-spacing:-.045em}
 [data-order-result] .oq-secondary{background:#f1f3f6;color:#353e4a}
 [data-order-result] .oq-primary{background:var(--blue);color:white}
-[data-order-result][data-state=unverified]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(200px,1fr) auto;padding:calc(78px + clamp(20px,8.27svh - 6px,70px)) 24px 30px;height:clamp(540px,100svh,920px);font-family:var(--font,Pretendard,sans-serif)}
-[data-order-result][data-state=unverified] .oq-heading{position:static}
-[data-order-result][data-state=unverified] .oq-title{font-size:26px;line-height:35.5px}
-[data-order-result][data-state=unverified] .oq-sub{white-space:pre-line;line-height:22.5px;letter-spacing:-.025em;margin-top:12px}
-[data-order-result][data-state=unverified] .oq-plot,[data-order-result] .oq-lock{grid-area:2/1;place-self:center;position:relative;inset:auto}
-[data-order-result][data-state=unverified] .oq-plot{display:flex;align-items:end;justify-content:center;gap:32px;width:min(327px,100%);height:min(309px,100% - 48px);filter:blur(5px);opacity:.65}
-[data-order-result][data-state=unverified] .oq-plot::before,[data-order-result][data-state=unverified] .oq-plot::after{content:'';width:53px;height:67%;border-radius:10px 10px 0 0;background:#dadada}
-[data-order-result][data-state=unverified] .oq-plot::after{background:var(--blue)}
-[data-order-result] .oq-lock{display:grid;justify-items:center;gap:24px}
-[data-order-result] .oq-lock-symbol{position:relative;width:76px;height:76px;border-radius:26px;background:#333d4b}
-[data-order-result] .oq-lock-symbol::before,[data-order-result] .oq-lock-symbol::after{content:'';position:absolute;left:50%;transform:translateX(-50%);border:2px solid white;box-sizing:border-box}
-[data-order-result] .oq-lock-symbol::before{top:25px;width:13px;height:10px;border-bottom:0;border-radius:7px 7px 0 0}
-[data-order-result] .oq-lock-symbol::after{top:34px;width:18px;height:16px}
-[data-order-result] .oq-lock-symbol,[data-order-result] .oq-lock .oq-primary{box-shadow:0 0 0 4px #ffffffcf,0 1px 12px white}
-[data-order-result] .oq-lock .oq-primary{height:52px;min-width:131px;margin:0;padding:0 12px;border-radius:14px;font:600 15px/22.5px var(--font,Pretendard,sans-serif);letter-spacing:-.025em}
-[data-order-result][data-state=unverified] .oq-actions{position:static}
-[data-order-result][data-state=unverified] .oq-actions button{font-family:var(--font,Pretendard,sans-serif);letter-spacing:-.025em}
+[data-order-result][data-state=unverified]{font-family:var(--font,Pretendard,sans-serif);letter-spacing:-.025em}
+[data-order-result][data-state=unverified] :is(.oq-heading,.oq-plot,.oq-actions){max-width:384px;margin-inline:auto}
+[data-order-result][data-state=unverified] .oq-plot{filter:blur(8px);background:linear-gradient(#dadada,#dadada) 35% bottom / 15% 72% no-repeat,linear-gradient(#697ea9,#697ea9) 65% bottom / 15% 54% no-repeat}
+[data-order-result][data-state=unverified] .oq-actions button{font-family:inherit}
+[data-order-result] .oq-consult{position:absolute;bottom:104px;left:50%;transform:translateX(-50%);min-height:44px;padding-inline:12px;background:transparent;color:var(--grey);font-size:var(--type-body);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 [data-order-result] .oq-dialog{border:0;border-radius:16px;padding:20px;max-width:calc(100% - 32px);color:var(--ink);background:white}
 [data-order-result] .oq-dialog::backdrop{background:rgba(0,0,0,.35)}
 [data-order-result] .oq-dialog-title{font-size:17px;font-weight:700;margin:0 0 15px}

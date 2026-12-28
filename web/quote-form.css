@@ -1,5 +1,5 @@
 /* Shared quote controls. Selection, validation and saving stay with the form. */
-:is(#page-form, #sku-dialog, #q4-regular-dialog) {
+:is(#page-form, #sku-dialog, #q4-regular-dialog, #reset-input-confirm, #quote-mode-dialog, #site-editor-dialog, #address-editor-dialog) {
   --ui-choice-bg: #f1f3f6;
   --ui-choice-hover-bg: #e7ecf3;
   --ui-choice-selected-bg: var(--blue);
@@ -19,7 +19,8 @@
   gap: var(--ui-field-nested-gap);
 }
 #page-form .stage-footer { margin-top: var(--ui-field-nested-gap) }
-#page-form :is(#err-q2, #err-q3):not([hidden]) { margin-top: 8px }
+#page-form #err-q2:not([hidden]) { margin-top: 4px }
+#page-form #err-q3:not([hidden]) { margin-top: 8px }
 #page-form > .stack > .t-acc {
   border: 0;
   border-radius: 14px;
@@ -32,16 +33,26 @@
   box-shadow: 0 4px 18px rgb(23 33 47 / 9%), 0 1px 4px rgb(23 33 47 / 4%);
 }
 #page-form > .stack > .t-acc > .accordion-trigger { padding: 12px 16px; gap: var(--ui-action-gap) }
-#page-form > .stack > .t-acc > .accordion-trigger .qcopy strong { color: var(--text-primary); font-weight: 750; letter-spacing: -.035em }
-#page-form > .stack > .t-acc[data-open=true] > .accordion-trigger > .t-acc-chevron { color: var(--blue) }
-#page-form > .stack > .t-acc:is([data-open=true], [data-complete=true],
-    [data-error=false]:has(> .accordion-trigger > [data-state=draft-valid])) {
+#page-form > .stack > .t-acc > .accordion-trigger .qcopy strong { color: var(--text-primary); font-weight: var(--type-weight-title); letter-spacing: -.035em }
+#page-form > .stack > .t-acc > .accordion-trigger > .t-acc-chevron { color: var(--text-secondary) }
+#page-form > .stack > .t-acc[data-complete=true] > .accordion-trigger > .t-acc-chevron { color: var(--blue) }
+#page-form > .stack > .t-acc:is([data-error=true],[data-order-error-stage=true],:has(.picks[aria-invalid=true])) > .accordion-trigger :is(.t-acc-chevron,.qcopy strong) { color: var(--ui-danger) }
+@media(prefers-reduced-motion:no-preference) {
+  #page-form :is(.ui-choice,.stage-submit,.ui-transaction-action,#to-result):not(:disabled),#sku-dialog .ui-choice,
+  :is(#reset-input-confirm,#quote-mode-dialog,#site-editor-dialog,#address-editor-dialog) .ui-transaction-action:not(:disabled) {
+    transition-property:scale,background-color,color,border-color;
+    transition-duration:150ms;
+  }
+  #page-form :is(.ui-choice,.stage-submit,.ui-transaction-action,#to-result):not(:disabled):active,#sku-dialog .ui-choice:active,
+  :is(#reset-input-confirm,#quote-mode-dialog,#site-editor-dialog,#address-editor-dialog) .ui-transaction-action:not(:disabled):active { scale:.98;transform:none }
+}
+#page-form > .stack > .t-acc:not([data-error=true],[data-order-error-stage=true],:has(.picks[aria-invalid=true])):where([data-open=true], [data-complete=true], :has(> .accordion-trigger > [data-state=draft-valid])) {
   outline-color: var(--blue);
 }
 #page-form > .stack > .t-acc[data-error=false] > .accordion-trigger > .stage-check[data-state=draft-valid] {
   background: var(--stage-done-icon);
 }
-#page-form > .stack > .t-acc:is([data-order-error-stage=true], :has(.picks[aria-invalid=true])) {
+#page-form > .stack > .t-acc:is([data-error=true], [data-order-error-stage=true], :has(.picks[aria-invalid=true])) {
   outline-color: var(--ui-danger);
 }
 #page-form .stage-submit:not(:disabled) { border: 0; background: var(--blue); color: #fff }
@@ -61,7 +72,8 @@
   #section-q1 #sku-editor .picks { gap: 4px }
 }
 #section-q1 .sku-entry-copy { gap: var(--ui-action-gap) }
-#section-q1 .sku-entry .saved-quantity-tags { gap: 4px }
+#section-q1 .sku-entry .saved-quantity-tags { gap: 4px; min-width: 0; align-items: stretch }
+#section-q1 .saved-quantity-tags > span { min-width: 0; padding: 3px 7px; border-radius: 6px; line-height: 1.5 }
 .sku-editor .pick .q1-egg { fill: #bfc7d1; stroke: none }
 .sku-editor .pick[aria-pressed=true] .q1-egg { fill: #fff }
 .sku-editor .pick[aria-invalid=true] .q1-egg { fill: #fff; stroke: #b42332; stroke-width: 1px }
@@ -112,31 +124,93 @@
   justify-content: flex-end;
   line-height: var(--reel-cell, 1.2em);
 }
-#q2-purpose { margin-bottom: var(--ui-field-nested-gap); font-size: var(--type-small); word-break: keep-all }
-#section-q2 .stage-footer {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+/* Keep the existing row-wide edit target, swipe and deletion confirmation. */
+[data-quote-mode=simple] #page-form #added-lines .sku-entry-actions > [data-edit] {
+  position: static;
+  text-indent: 0;
+  overflow: visible;
 }
-#section-q2 .stage-footer > .err { grid-column: 1 / -1 }
-#section-q2 #q2-back {
-  width: 100%;
+[data-quote-mode=simple] #page-form #added-lines .sku-entry-actions > [data-edit]::after {
+  content: "";
+  position: absolute;
+  inset: 0 4rem 0 0;
+  z-index: 1;
+}
+#q2-prerequisite:not([hidden]) {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 168px;
+  isolation: isolate;
+}
+#q2-prerequisite .q2-preview-fields { padding-block: 16px; pointer-events: none }
+#q2-prerequisite .q2-preview-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: rgb(255 255 255 / 85%);
+  text-align: center;
+}
+#q2-prerequisite-label {
+  margin: 0;
   padding-inline: 4px;
-  border-radius: var(--ui-continue-radius);
-  background: var(--ui-choice-bg);
+  background: #fff;
+  box-shadow: 0 -4px 0 #fff;
+  color: var(--text-primary);
+  font-size: var(--type-label, .9375rem);
+  font-weight: 600;
+  line-height: 1.5;
 }
-@media (hover: hover) {
-  #section-q2 #q2-back:hover { background: var(--ui-choice-hover-bg) }
+#q2-prerequisite .stage-submit {
+  width: auto;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: 10px;
+  font-size: var(--type-label, .9375rem);
+  font-weight: 600;
 }
+
 
 /* Site inputs and order lines retain their native focus and error handling. */
 #section-q3 .add-row { padding-block: var(--ui-field-nested-gap) }
 #section-q3 .add-row[hidden] + .stage-footer { padding-block-start: var(--ui-field-nested-gap) }
 #q3-sites .q4-check-row { gap: var(--ui-action-gap) }
+#simple-regions-differ + .q4-check-icon { border-radius: 5px; font-size: var(--type-control); font-weight: 700 }
+#simple-regions-differ:enabled:not(:checked,[aria-invalid=true]) + .q4-check-icon { border-color: #617387 }
+@media (resolution: 1dppx) {
+  #simple-regions-differ:enabled:not(:checked,[aria-invalid=true]) + .q4-check-icon { box-shadow: inset 0 0 0 .5px #617387 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #simple-regions-differ + .q4-check-icon { transition: background-color 150ms ease-out, border-color 150ms ease-out }
+}
 #section-q3 #simple-site-count { width: 7ch; min-width: 7ch; --ui-egg-min-ch: 7 }
 #section-q3 .simple-region-field .qa-combo-editable[data-error=true] {
   background: #fff0f2;
   border-color: var(--ui-danger);
 }
 #section-q3 .qa-combo-editable[data-error=true] :is(input, .t-acc-chevron) { color: var(--ui-danger) }
+/* Match the editor close icon's ink to the panel inset without shrinking its hit target. */
+:is(#site-editor-dialog, #address-editor-dialog) .q4-regular-head > .ui-icon-button {
+  --close-inset: calc(var(--ui-modal-inline) - (var(--ui-icon-target) - .75rem) / 2);
+  top: var(--close-inset);
+  right: var(--close-inset);
+}
+:is(#site-editor-dialog, #address-editor-dialog) .q4-regular-head > .ui-icon-button svg { width: 1.25rem; height: 1.25rem }
+:is(#site-name, #site-email, #q3-address-slot, #address-detail, #address-dropoff) { min-height: 3rem }
+#site-editor [data-q3-field][data-error=true] :is(.ui-input-control, .ui-phone-shell) {
+  background: #fff0f2;
+  border-color: var(--ui-danger);
+}
+/* Keep the parent visible and the results in the scroll region above the actions. */
+#address-editor-dialog[data-modal-variant] {
+  width: min(calc(var(--ui-modal-editor-width) - 2rem), calc(100vw - 3.5rem));
+}
+#address-results .ui-choice-row__title { font-weight: 600; word-break: keep-all }
 #site-editor-dialog #site-editor [data-q3-field] > .ui-field-title {
   position: static;
   transform: none;
@@ -146,14 +220,6 @@
 }
 #site-editor-dialog #site-editor [data-q3-field][data-error=true] > .ui-field-title { color: var(--ui-danger) }
 #site-editor-dialog #site-editor [data-q3-field=email] input::placeholder { opacity: 1 }
-#site-editor .ui-phone-shell { justify-content: flex-start; padding-inline: 12px; cursor: text }
-#site-editor .ui-phone-shell > .ui-phone-part {
-  flex: 0 1 4ch;
-  width: 4ch;
-  text-align: left;
-  padding-inline: 0;
-}
-#site-editor .ui-phone-shell[data-phone-kind=mobile] > .ui-phone-part:first-child { flex-basis: 3ch }
 @media (max-width: 600px), (pointer: coarse) {
   #section-q3 .qa-combo-editable input,
   :is(#section-q4, #q4-regular-dialog) .qa-date-segments input[data-order-date-part] {
@@ -213,7 +279,6 @@
 }
 @media(forced-colors:none){
   #page-form .period-track:has(.period-wheel:focus-visible) .period-wheel{outline:0;box-shadow:none}
-  #page-form .period-track:has(.period-wheel:focus-visible)::before{outline:2px solid var(--blue);outline-offset:-2px}
 }
 @media(forced-colors:active){#page-form .period-wheel{mask-image:none}#page-form .period-wheel [aria-selected=true]{outline:2px solid SelectedItem;outline-offset:-2px}}
 #section-q4 #allocations-delivery:has(> .q4-body-item) { --q4-item-inset: 16px; gap: 8px }
@@ -226,7 +291,10 @@
 #section-q4 .q4-body-item .q4-body-toggle { padding-inline: var(--q4-item-inset); border-radius: 10px }
 #section-q4 .q4-body-panel-inner { margin-inline: var(--q4-item-inset) }
 #section-q4 .q4-body-panel-inner .q4-body-site .allocation-summary { padding-inline: 0 }
-#section-q4 .q4-body-assignment-action { margin-block: 0 12px }
+/* The explicit unlink action remains visible next to the tappable saved row. */
+#page-form #section-q4 [data-saved-row] [data-q4-row-edit] { grid-area: 1 / 1 / 2 / -1 }
+#page-form #section-q4 [data-saved-row] .q4-allocation-item-actions > .saved-actions-toggle { display: none }
+#page-form #section-q4 [data-saved-row] .q4-allocation-item-actions > .code1-text-action:nth-child(2) { display: inline-flex; align-items: center; justify-content: center }
 
 /* Keep the approved title baseline while secondary actions follow the primary row. */
 #page-form { padding-block-start: var(--ui-icon-target) }
@@ -244,16 +312,22 @@
   font-size: var(--type-small);
   word-break: keep-all;
 }
-[data-quote-mode="simple"] #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err:only-child) { margin-block: 0 }
-[data-quote-mode="simple"] #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err[hidden]:only-child) { display: none }
+#page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err:only-child) { margin-block: 0 }
+#page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err[hidden]:only-child) { display: none }
 
+body[data-member-tools]:has(#page-form.active)::after {
+  content: "";
+  display: block;
+  height: calc(124px + max(25px,env(safe-area-inset-bottom,0px)));
+}
+body[data-member-tools] { --action-slot: 0px }
 #page-form > .form-primary-actions { gap: 8px }
 #page-form > .form-primary-actions button {
   padding-inline: 4px;
   font-size: var(--type-label);
 }
+body:not([data-member-tools]) #page-form #save-checkpoint { font-size: var(--type-body) }
 #page-form #save-checkpoint {
-  font-size: var(--type-body);
   border: 0;
   background: var(--ui-choice-bg);
   color: var(--ink);
@@ -262,5 +336,65 @@
 @media (hover: hover) {
   #page-form #save-checkpoint:not(:disabled):hover {
     background: var(--ui-choice-hover-bg);
+  }
+}
+
+/* Editors and confirmations share OrderModalShell's type and actions. */
+:is(#reset-input-confirm,#quote-mode-dialog,#site-editor-dialog,#address-editor-dialog) {
+  font-family: var(--font);
+  font-size: var(--type-control);
+  letter-spacing: -.025em;
+}
+:is(#reset-input-confirm,#quote-mode-dialog) .q1-confirm > p:first-of-type {
+  word-break: keep-all;
+  text-wrap: balance;
+}
+:is(#reset-input-confirm,#quote-mode-dialog,#site-editor-dialog,#address-editor-dialog) .ui-transaction-action { border: 0 }
+:is(#reset-input-confirm,#quote-mode-dialog) :is([data-reset-cancel],[data-mode-cancel]):not(:disabled),
+:is(#cancel-site,#address-cancel):not(:disabled) {
+  background: var(--ui-choice-bg);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  :is(#reset-input-confirm,#quote-mode-dialog) button:first-child:not(:disabled):hover,
+  :is(#cancel-site,#address-cancel):not(:disabled):hover { background: var(--ui-choice-hover-bg) }
+}
+#reset-input-confirm [data-reset-confirm]:not(:disabled) { background: #fff0f2 }
+#quote-mode-dialog .q4-check-icon { border-radius: 5px }
+#quote-mode-dialog input:not(:checked) + .q4-check-icon { border-color: #617387 }
+@media (resolution: 1dppx) {
+  #quote-mode-dialog input:not(:checked) + .q4-check-icon { box-shadow: inset 0 0 0 .5px #617387 }
+}
+
+/* The content carries the card. Keep the native dialog and its backdrop still. */
+#quote-mode-dialog { padding: 0; overflow: visible; background: transparent; box-shadow: none }
+#quote-mode-dialog > .q1-confirm {
+  max-height: inherit;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1.3rem var(--ui-modal-inline) 1.2rem;
+  border-radius: inherit;
+  background: #fff;
+  box-shadow: 0 16px 58px rgb(20 30 48 / 26%);
+}
+#quote-mode-dialog::backdrop { backdrop-filter: blur(4px) }
+@media (prefers-reduced-motion: no-preference) {
+  #quote-mode-dialog .q4-check-icon { transition: background-color 150ms ease-out, border-color 150ms ease-out }
+  #quote-mode-dialog::backdrop { transition: backdrop-filter var(--ui-modal-fade-open) var(--ui-ease) }
+  @starting-style { #quote-mode-dialog[open]::backdrop { backdrop-filter: blur(0) } }
+  #quote-mode-dialog.is-closing::backdrop { backdrop-filter: blur(0); transition-duration: var(--ui-modal-fade-close) }
+  #quote-mode-dialog[open] > .q1-confirm { animation: quote-mode-enter 420ms linear }
+  #quote-mode-dialog.is-closing > .q1-confirm { animation: quote-mode-exit var(--ui-modal-fade-close) linear forwards }
+  @keyframes quote-mode-enter {
+    from { transform: scale(.72,.55) }
+    46% { transform: scale(1.04,.96) }
+    68% { transform: scale(.98,1.035) }
+    84% { transform: scale(1.012,.992) }
+    to { transform: scale(1) }
+  }
+  @keyframes quote-mode-exit {
+    from { transform: scale(1) }
+    45% { transform: scale(1.03,.74) }
+    to { transform: scale(.82,.12) }
   }
 }

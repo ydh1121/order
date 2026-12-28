@@ -4,7 +4,7 @@ export function bindCalculatorPeriod(methodHost,periodHost,kinds,commit){
   const doc=methodHost.ownerDocument,win=doc.defaultView;
   // The production quote accepts only an explicitly chosen week or month.
   // Keep a previous FLEX choice in raw intent while a different method is active.
-  const cadence=[['WEEK','주 단위'],['MONTH','월 단위']];
+  const cadence=[['WEEK','1주 단위'],['MONTH','월 단위']];
   let method='',basis='',disposed=false;
   const methods=column(methodHost,'주문 방식','simpleKind','주문 유형을 선택해주세요',next=>commit(next,basis));
   const periods=column(periodHost,'주문 주기','simpleBasis','주기 선택',next=>commit(method,next));

@@ -78,7 +78,7 @@ test('menu reads once per visible visit and discards stale responses',async t=>{
  const element=()=>Object.assign(new EventTarget(),{setAttribute(){},append(){},focus(){}});
  let authenticated=false;
  const brand={after:el=>{menu=el;},__orderAccountMenu:{inspect:()=>({authenticated})}};
- const win=new EventTarget(),doc=Object.assign(new EventTarget(),{hidden:false,createElement:element,querySelector:()=>({querySelector:()=>brand})});
+ const win=new EventTarget(),doc=Object.assign(new EventTarget(),{hidden:false,createElement:element,querySelector:key=>key==='header.header'?{querySelector:()=>brand}:null});
  win.MutationObserver=class{
   constructor(callback){notify=callback;}
   observe(target,options){assert.equal(target,brand);assert.equal(options.attributeOldValue,true);}

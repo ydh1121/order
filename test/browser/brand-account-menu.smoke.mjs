@@ -131,7 +131,7 @@ try{
   await page.locator('[data-obm-page="profile.account"] [data-obm-back]').click();
   await page.locator('[data-obm-page=profile] [data-obm-back]').click();
   await page.locator('[data-obm-item=manage]').click();
-  assert.deepEqual(await page.locator('[data-obm-page=manage] .obm-label').allTextContents(),['납품일정','결제 및 정산','내 견적','사업장 정보','대시보드']);
+  assert.deepEqual(await page.locator('[data-obm-page=manage] .obm-label').allTextContents(),['납품일정','결제 및 정산','오더 패스','사업장 관리','대시보드']);
   await page.screenshot({path:join(evidence,'manage-panel-375.png')});
   await page.keyboard.press('Escape');assert.equal(await page.locator('[data-order-account-panel]:not([hidden])').count(),0);
   assert.equal(await page.locator('header.header .obm-trigger').evaluate(el=>el===document.activeElement),true);
@@ -157,6 +157,76 @@ try{
   await page.screenshot({path:join(evidence,'result-member-390.png')});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  });
+ await check('buyer navigation uses the painted logo corner and the supplied permissions',async()=>{
+  await fresh({authenticated:true});
+  await page.evaluate(()=>{window.chosen=[];__brandTest.normal.update({unread:1,navigate:id=>chosen.push(id),canAccess:id=>!['profile.connections','manage.dashboard'].includes(id)});});
+  const panel=page.locator('[data-order-account-panel]:visible');
+  const trigger=page.locator('header.header .obm-trigger');
+  for(const width of [320,390,1440]){
+   await page.setViewportSize({width,height:844});await trigger.click();await page.evaluate(()=>document.fonts.ready);
+   const logo=await bounds('header.header .brand');
+   for(const [key,w] of [['root',176],['profile',180],['manage',202]]){
+    if(key!=='root')await panel.locator('[data-obm-item="'+key+'"]').click();
+    const rect=await panel.boundingBox();
+    closeTo(rect.x+rect.width,logo.left+logo.width,'right edge');closeTo(rect.y,logo.top,'top edge');closeTo(rect.width,w,key+' width');
+    assert.ok(rect.x>=11&&rect.y+rect.height<=844);
+    if(key==='root')assert.equal(await panel.locator('.t-badge-dot').innerText(),'1');
+    else{
+     assert.deepEqual(await panel.locator('.obm-row:visible .obm-label').allTextContents(),key==='profile'?['계정','개인정보','로그아웃']:['납품일정','결제 및 정산','오더 패스','사업장 관리']);
+     assert.equal(await panel.locator('.obm-row:visible .obm-symbol').count(),key==='profile'?3:4);
+     if(key==='profile')await panel.locator('[data-obm-item="profile.logout"]').click();
+     await panel.locator('[data-obm-back]').click();
+    }
+   }
+   await page.keyboard.press('Escape');await panel.waitFor({state:'hidden'});
+  }
+  assert.deepEqual(await page.evaluate(()=>chosen),['profile.logout','profile.logout','profile.logout']);
+  await page.setViewportSize({width:390,height:844});
+ });
+
+ await check('member keyboard navigation preserves focus without a separate picker', async()=>{
+   await fresh({authenticated:true});
+   await page.setViewportSize({width:1440,height:900});
+   await page.mouse.move(1,1);
+   const trigger=page.locator('header.header .obm-trigger');
+   const press=key=>page.keyboard.press(key);
+   const focused=key=>page.locator('[data-obm-item="'+key+'"]:focus').waitFor();
+   try {
+     for(const forcedColors of ['none','active']){
+       await page.emulateMedia({forcedColors});
+       await trigger.press('Enter');await focused('profile');
+       await press('Tab');await focused('notifications');
+       const row=page.locator('[data-obm-item=notifications]:focus');
+       const style=await row.evaluate(n=>{
+         const s=getComputedStyle(n);
+         return {keyboard:n.matches(':focus-visible'),hover:n.matches(':hover'),bg:s.backgroundColor,
+           outline:s.outlineStyle,width:parseFloat(s.outlineWidth),mark:getComputedStyle(n,'::after').content};
+       });
+       assert.ok(style.keyboard&&!style.hover);
+       if(forcedColors==='active')assert.ok(style.width>0&&style.outline!=='none');
+       else {
+         assert.equal(style.bg,'rgba(0, 0, 0, 0)');assert.equal(style.mark,'none');
+         assert.ok(style.outline==='none'||style.outline==='auto');
+         await page.locator('[data-obm-item=profile]').hover();
+         await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-obm-item=profile]')).backgroundColor!=='rgba(0, 0, 0, 0)');
+         await page.mouse.move(1,1);
+       }
+       await press('ArrowDown');await focused('manage');
+       await press('Shift+Tab');await focused('notifications');
+       assert.equal(await page.locator('dialog[open],[role=listbox]:visible').count(),0);
+       await press('Enter');await page.locator('[data-obm-page=notifications] .obm-heading:focus').waitFor();
+       // 빈 알림 예시에서 Tab이 열린 메뉴 버튼으로 돌아오는 경로와 패널 내부 경로를 각각 검사한다.
+       if(forcedColors==='none'){
+         await press('Tab');assert.ok(await trigger.evaluate(n=>n===document.activeElement));
+       } else await press('Shift+Tab');
+       await press('Escape');
+       await page.locator('[data-order-account-panel]:visible').waitFor({state:'hidden'});
+       assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+       assert.ok(await trigger.evaluate(n=>n===document.activeElement));
+     }
+   } finally {await page.emulateMedia({forcedColors:'none'});await page.setViewportSize({width:390,height:844});}
+ });
+
  await check('mobile canonical page retains native keyboard scrolling',async()=>{
   await page.setViewportSize({width:375,height:420});await fresh();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight>innerHeight),true,'actual canonical page overflows the short viewport');

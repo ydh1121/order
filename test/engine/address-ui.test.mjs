@@ -45,6 +45,43 @@ test('DOM MOCK: new query cannot confirm the prior selected address; original pa
 });
 
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
+test('DOM MOCK: IME settles once at 150 ms and Enter cancels the queued search',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const h=harness({address:{},result:{status:'OK',items:[selected()]}});
+  try {
+    h.editor.open();
+    const query=h.$('address-query');
+    query.fire('compositionstart');h.input('address-query','합성 검색');
+    query.fire('keydown',{key:'Enter',isComposing:true});t.mock.timers.tick(300);
+    assert.equal(h.searches.length,0);
+    query.fire('compositionend');query.fire('input');query.fire('keydown',{key:'Enter',keyCode:229});
+    t.mock.timers.tick(149);assert.equal(h.searches.length,0);
+    t.mock.timers.tick(1);await settle();assert.equal(h.searches.length,1);
+    h.input('address-query','새 검색');query.fire('keydown',{key:'Enter'});
+    assert.equal(h.searches.length,2);
+    await settle();t.mock.timers.tick(300);
+    assert.deepEqual(h.searches.map(([text])=>text),['합성 검색','새 검색']);
+    assert.equal(h.commits.length,0);
+  } finally {h.cleanup();}
+});
+
+test('DOM MOCK: retapping resumes interrupted input and reopens existing results without a second request',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const h=harness({result:{status:'OK',items:[selected()]}});
+  try {
+    h.editor.open();
+    const query=h.$('address-query'),dismiss=()=>h.$('address-editor-dialog').fire('keydown',{key:'Escape'});
+    h.input('address-query','다른 건물');dismiss();t.mock.timers.tick(300);
+    assert.equal(h.searches.length,0);assert.equal(h.requests.length,0);
+    query.fire('click');await settle();assert.equal(query.getAttribute('aria-expanded'),'true');
+    dismiss();assert.equal(query.getAttribute('aria-expanded'),'false');
+    query.fire('click');t.mock.timers.tick(300);await settle();
+    assert.equal(query.getAttribute('aria-expanded'),'true');
+    assert.deepEqual(h.searches.map(([text])=>text),['다른 건물']);
+    assert.equal(h.commits.length,0);assert.equal(query.value,'다른 건물');
+  } finally {h.cleanup();}
+});
+
 test('C55-03 DOM MOCK: filtered empty page preserves candidates and hasMore; failure retries the same page',async()=>{
  const pages=[];let retry=false;
  const h=harness({result:async(_query,{page})=>{pages.push(page);return page===1?{status:'OK',items:[selected()],hasMore:true}:page===2?{status:'EMPTY',reason:'NO_SELECTABLE_ADDRESSES',items:[],hasMore:true}:retry?{status:'EMPTY',items:[],hasMore:false}:{status:'UNAVAILABLE',items:[]};}});

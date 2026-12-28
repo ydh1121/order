@@ -99,7 +99,61 @@ try{
  await check('P01_F00_Q1_Q2_REAL_DOM',async()=>{
   await page.locator('#start').click();
   await page.locator('#guest-access[open]').waitFor();
-  assert.equal(await page.locator('#guest-access input,#guest-access form,#page-form.active').count(),0);
+  const sheet=page.locator('#guest-access[open]');
+  assert.equal(await page.locator('#page-form.active').count(),0);
+  assert.equal(await sheet.locator('form[method=dialog]').count(),1);
+  assert.equal(await sheet.locator('[data-action^=social-]').count(),3);
+  const submit=sheet.locator('[data-action=submit-login]');
+  await submit.click();
+  const email=sheet.locator('[name=email]'),password=sheet.locator('[name=password]');
+  await page.waitForFunction(()=>document.activeElement===document.querySelector('#guest-access [name=email]'));
+  assert.equal(await email.getAttribute('aria-invalid'),'true');
+  assert.equal(await password.getAttribute('aria-invalid'),'true');
+  // Only synthetic values. No client-side login, transport or saved credentials.
+  const attempts=[];
+  const observe=request=>attempts.push(request.method());
+  page.on('request',observe);
+  assert.equal(await sheet.locator('[data-action=password-visibility]').isVisible(),false);
+  await email.fill('sample@na');
+  const suggestions=sheet.locator('[data-email-suggestion]');
+  assert.deepEqual(await suggestions.allTextContents(),['sample@naver.com','sample@nate.com']);
+  await email.press('ArrowDown');await email.press('Enter');
+  assert.equal(await email.inputValue(),'sample@naver.com');
+  assert.equal(await email.getAttribute('aria-expanded'),'false');
+  await email.fill('synthetic-member@example.com');
+  await password.fill('local-input-sentinel');
+  const eye=sheet.locator('[data-action=password-visibility]');
+  await eye.click();assert.equal(await password.getAttribute('type'),'text');
+  await eye.click();assert.equal(await password.getAttribute('type'),'password');
+  await submit.click();
+  assert.match(await sheet.locator('.access-notice').innerText(),/연결되지 않았/);
+  assert.equal(await page.locator('.header [data-authenticated=true]').count(),0);
+  await sheet.locator('[data-action=social-kakao]').click();
+  assert.match(await sheet.locator('.access-notice').innerText(),/연결되지 않았/);
+  await sheet.locator('[data-action=reset-password]').click();
+  const reset=sheet.locator('[data-action=send-reset]');
+  assert.equal(await email.inputValue(),'');
+  assert.equal(await password.count(),0);
+  await sheet.locator('[name=recovery-method]').last().press('ArrowUp');
+  assert.equal(await reset.innerText(),'임시 비밀번호 받기');
+  await email.fill('sample@example.invalid');await email.press('Enter');
+  assert.match(await sheet.locator('.access-notice').innerText(),/보내지 않았/);
+  await sheet.locator('[data-action=login]').click();
+  await sheet.locator('[data-action=signup]').click();
+  assert.equal(await sheet.locator('.sheet-title h1').innerText(),'Order 시작하기');
+  await sheet.locator('[data-action=submit-signup]').click();
+  assert.match(await sheet.locator('.inline-field-state').last().innerText(),/10자 이상/);
+  const terms=sheet.locator('[data-action=open-terms]');
+  await terms.click();
+  assert.ok(await sheet.locator('.terms-page button.primary').isDisabled());
+  await sheet.locator('[data-term=privacy]').click();
+  assert.equal(await sheet.locator('[data-term=privacy]').getAttribute('aria-pressed'),'true');
+  await sheet.locator('[data-action=back]').click();
+  assert.equal(await terms.evaluate(n=>n===document.activeElement),true);
+  assert.equal(await sheet.locator('[name=password]').inputValue(),'');
+  assert.deepEqual(attempts,[]);page.off('request',observe);
+  assert.equal(await page.evaluate(()=>/local-input-sentinel|synthetic-member/.test(JSON.stringify([location.href,history.state,localStorage,sessionStorage]))),false);
+  assert.equal(await page.locator('#page-form.active').count(),0);
   await page.locator('#guest-detailed').click();await formReady();assert.equal(await page.locator('#page-home').evaluate(el=>el.inert&&el.getAttribute('aria-hidden')==='true'),true);
   for(const [field,value]of [['housing','4'],['size','특란'],['pack','30']])await page.locator(`[data-pick="${field}"][data-value="${value}"]`).click();
   await page.locator('[data-line-qty]').fill('120');await page.locator('[data-line-price]').fill('8000');
@@ -117,7 +171,13 @@ try{
   await page.locator('#q2-next').click();await page.locator('#add-site').click();await page.locator('#site-editor-dialog[open]').waitFor();
  });
  await check('P02_PHONE_KEYBOARD_02_EXPLICIT_3',async()=>{
-  await page.locator('#site-name').fill('합성 QA 사업장 A');await page.locator('#site-contact-phone').focus();await page.keyboard.type('02');
+  await page.locator('#site-name').fill('합성 QA 사업장 A');
+  for(const id of ['site-store-phone','site-contact-phone']){
+   const field=page.locator('#site-editor .ui-phone-shell[data-phone-for="'+id+'"]');
+   await field.click();
+   assert.equal(await page.evaluate(()=>document.activeElement.id),id,'empty area of either phone field must start editing');
+  }
+  await page.keyboard.type('02');
   await page.locator('#site-contact-phone-part2').focus();await page.keyboard.type('234');await page.keyboard.press('Tab');await page.keyboard.type('5678');
   const state=await phoneState();assert.equal(state.value,'02-234-5678');assert.equal(state.valid,true);assert.equal(state.contract?.status,'VALID','product must mount core-backed adapter');
  });
@@ -205,7 +265,8 @@ try{
    if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
    for(const [index,allocation] of fixture.allocations.entries()){
     const row=page.locator(`[data-allocation="${allocation.id}"]`);
-    assert.equal(await row.locator('.allocation-quantity').innerText(),q3Quantities[index]);
+    const quantities=await row.locator('.allocation-quantity .saved-quantity-tag').allTextContents();
+    assert.deepEqual(quantities,q3Quantities[index].split(' · '),'the Q4 tags match every Q3 quantity, in order');
     await assertActionSpacing(row);
    }
    await page.locator('#allocations-delivery').screenshot({path:join(evidence,`q4-saved-rows-${width}.png`)});
@@ -224,13 +285,18 @@ try{
    const x=box.x+box.width/2,y=box.y+box.height/2;
    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:5});await page.mouse.up();
   }
-  for(const [name,selector] of [['q1','[data-edit="qa-line"]'],['q3','[data-site-edit="qa-site"]'],['q4','[data-edit-allocation="qa-allocation"]']]){
+  for(const [name,selector] of [['q1','[data-edit="qa-line"]'],['q3','[data-site-edit="qa-site"]'],['q4','[data-q4-row-edit="qa-allocation"]']]){
    await stage(name);
    if(name!=='q1'){
     const toggle=name==='q3'?page.locator('#q3-site-qa-site > .accordion-trigger'):page.locator('[data-q4-body-toggle="qa-line"]');
     if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
    }
    const primary=page.locator(selector);
+   if(name==='q4'){
+    const commands=page.locator('.q4-item-controls button');
+    assert.deepEqual(await commands.allTextContents(),['수정하기','납품 사업장 변경']);
+    for(const action of await commands.all())assert.ok((await action.boundingBox()).height>=44);
+   }
    const row=primary.locator('xpath=ancestor::*[@data-saved-row][1]');
    await swipe(primary,-50,2);
    assert.equal(await row.getAttribute('data-saved-open'),'true');

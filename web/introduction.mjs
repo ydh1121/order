@@ -1,3 +1,6 @@
+import {bindBottomSheet} from './bottom-sheet.mjs';
+import {createAccountAccess} from './account-access.mjs';
+import {createBusinessVerification} from './business-verification.mjs';
 import {mountIntroPagination} from './intro-pagination.mjs';
 
 export function mountIntroduction(doc) {
@@ -7,17 +10,23 @@ export function mountIntroduction(doc) {
   const pages=Array.from(rail.children),nav=home.querySelector('.intro-dots');
   const motion=win.matchMedia('(prefers-reduced-motion: reduce)');
   const pagination=mountIntroPagination(nav,()=>motion.matches);
-  const shell=win.OrderModalShell,access=doc.getElementById('guest-access'),company=doc.getElementById('order-company');
+  const access=doc.getElementById('guest-access'),company=doc.getElementById('order-company');
   const detail=home.querySelector('.intro-modes .detail'),simple=home.querySelector('.intro-modes .simple');
   let page=0,start=null,skipClick=false,selecting=false;
-  const move=(index,focus=false)=>{
-    page=Math.min(pages.length-1,Math.max(0,index));
+  const move=(index,focus=false,duration=0)=>{
+    const next=Math.min(pages.length-1,Math.max(0,index));
+    const resize=member()&&Math.min(page,next)===2&&Math.max(page,next)===3;
+    const from=resize&&!motion.matches?modeFrames():null;
+    const wasFocused=resize&&(steps.contains(doc.activeElement)||nav.contains(doc.activeElement)||panel.contains(doc.activeElement));
+    page=next;
+    rail.style.setProperty('--intro-settle',(motion.matches?0:duration)+'ms');
     rail.classList.remove('dragging');
     rail.style.transform='translate3d('+(-page*100)+'%,0,0)';
     pages.forEach((slide,i)=>{slide.inert=page!==i;});
-    pagination.select(page+1);
+    syncRole();pagination.select(page+1);
     syncIcons();
-    if(focus)nav.querySelector('[aria-current]').focus({preventScroll:true});
+    if(from)resizeModes(from,next);
+    if(focus||wasFocused)(nav.hidden?simple:nav.querySelector('[aria-current]')).focus({preventScroll:true});
   };
   nav.addEventListener('click',e=>{
     const dot=e.target.closest('button');
@@ -43,7 +52,8 @@ export function mountIntroduction(doc) {
     }
     if(motion.matches)return;
     if((page===0&&dx>0)||(page===pages.length-1&&dx<0))dx=Math.sign(dx)*Math.min(26,Math.abs(dx)*.16);
-    rail.style.transform='translate3d('+(-page*panel.clientWidth+dx)+'px,0,0)';
+    start.distance=Math.max(-panel.clientWidth,Math.min(panel.clientWidth,dx));
+    rail.style.transform='translate3d(calc('+(-page*100)+'% + '+start.distance+'px),0,0)';
   });
   const end=e=>{
     // A touch implicitly captured by a child changes owner on the first drag.
@@ -53,7 +63,13 @@ export function mountIntroduction(doc) {
     if(!origin.drag)return;
     const dx=e.clientX-origin.x;
     const advance=e.type==='pointerup'&&(Math.abs(dx)>panel.clientWidth*.19||(Math.abs(dx)>25&&e.timeStamp-origin.time<240));
-    skipClick=true;move(page+(advance?-Math.sign(dx):0));
+    const next=page+(advance?-Math.sign(dx):0);
+    // Only a released drag settles. Dots and arrow keys switch directly.
+    const width=panel.clientWidth||1;
+    const duration=next!==page&&pages[next]
+      ?Math.min(300,110+190*Math.abs((page-next)*width-(origin.distance||0))/width)
+      :180;
+    skipClick=true;move(next,false,duration);
   };
   for(const name of ['pointerup','pointercancel','lostpointercapture'])panel.addEventListener(name,end);
   function syncZoom(){
@@ -99,51 +115,111 @@ export function mountIntroduction(doc) {
     try{
       await icons.find(i=>i.button===button).play(true);
       if(page!==3||home.inert||doc.hidden)return;
-      if(button===detail){showAccess(button,'로그인');return;}
-      const target=new URL(win.location.href);
-      target.searchParams.delete('quote');target.searchParams.delete('step');
-      target.searchParams.set('mode','simple');target.hash='/form';
-      win.location.assign(target.href);
+      if(button===detail&&!member()){showAccess(button);return;}
+      startQuote(button===simple);
     }catch(error){if(error.name!=='AbortError')throw error;}
     finally{selecting=false;}
   });
 
-  // Reuse the calculator's native-dialog owner for focus, Escape, browser
-  // back, backdrop dismissal and page locking. No credentials are collected.
-  function show(sheet,opener){
-    if(sheet.open)return;
-    shell.open(sheet,{history:true,returnFocus:opener,initialFocus:()=>sheet.querySelector('.company-handle button')});
-    syncIcons();
-  }
+  const account=createAccountAccess(doc.getElementById('access-content'));
+  const accessSheet=bindBottomSheet(access,{onClose:()=>account.clear()});
+  const companySheet=bindBottomSheet(company,{kind:'company'});
   const guest=doc.getElementById('guest-detailed'),openDetailed=guest.onclick;
   let accessPrior;
-  function showAccess(opener,title){
+  function showAccess(opener,mode='login'){
+    if(access.open)return;
     accessPrior=win.history.state;
     guest.hidden=!home.classList.contains('active');
-    doc.getElementById('guest-heading').textContent=title;
-    show(access,opener);
+    account.show(mode);
+    access.querySelector('.account-scroll').scrollTop=0;
+    accessSheet.open(opener,()=>win.matchMedia('(any-pointer:coarse)').matches?access:
+      access.querySelector('input[name=email]')||access);
+    syncIcons();
   }
   const login=doc.getElementById('start'),signup=doc.getElementById('intro-signup');
-  login.onclick=()=>showAccess(login,'로그인');
-  signup.onclick=()=>showAccess(signup,'회원가입');
-  const info=home.querySelector('.intro-info');
-  info.onclick=()=>show(company,info);
-  for(const sheet of [access,company]){
-    const grip=sheet.querySelector('.company-handle button');
-    sheet.addEventListener('close',syncIcons);
-    const close=()=>shell.close(sheet);
-    grip.onclick=close;
-    let y;
-    grip.onpointerdown=e=>{y=e.clientY;grip.setPointerCapture(e.pointerId);};
-    grip.onpointerup=e=>{if(e.clientY-y>28)close();};
-    sheet.querySelector('.company-scroll button,#guest-close').onclick=close;
+  const brand=doc.querySelector('header.header .brand');
+  const member=()=>brand?.__orderAccountMenu?.inspect().authenticated===true;
+  const steps=home.querySelector('.intro-member-actions');
+  function startQuote(isSimple){
+    if(!isSimple){openDetailed();return;}
+    const target=new URL(win.location.href);
+    target.searchParams.delete('quote');target.searchParams.delete('step');
+    target.searchParams.set('mode','simple');target.hash='/form';
+    win.location.assign(target.href);
+  }
+  const syncRole=()=>{
+    const active=member(),cards=active&&page===3;
+    login.hidden=active;steps.hidden=!active||cards;nav.hidden=cards;
+    home.classList.toggle('member-choice',cards);
+    doc.body.toggleAttribute('data-member-tools',active);
+  };
+  // Measure the same two actions before and after a member's 3 ↔ 4 transition.
+  function modeFrames(){
+    return [...(page===3?[simple,detail]:steps.children)].map(button=>{
+      const style=win.getComputedStyle(button);
+      return {button,rect:button.getBoundingClientRect(),borderRadius:style.borderRadius,borderWidth:style.borderWidth};
+    });
+  }
+  function resizeModes(from,target){
+    const show=()=>{
+      if(!member()||page!==target||motion.matches||home.inert)return;
+      const timing={duration:420,easing:'cubic-bezier(0.28, 0.12, 0.2, 1)'};
+      const frame=({rect,borderRadius,borderWidth},x,y)=>({width:rect.width+'px',height:rect.height+'px',borderRadius,borderWidth,transform:'translate('+x+'px,'+y+'px)'});
+      modeFrames().forEach((to,i)=>{
+        const prev=from[i],a=prev.rect,b=to.rect;
+        if(!a.width||!b.width||!to.button.animate)return;
+        to.button.animate([frame(prev,a.x-b.x,a.y-b.y),frame(to,0,0)],timing);
+        const icon=to.button.querySelector('svg');
+        if(icon){
+          icon.animate([{opacity:0},{opacity:1}],timing);
+          to.button.querySelector('span').animate([{transform:'translateY(-37px)'},{transform:'none'}],timing);
+        }
+      });
+    };
+    const slide=rail.getAnimations().find(a=>a.transitionProperty==='transform');
+    if(slide)slide.finished.then(show,()=>{});else show();
+  }
+  if(brand)new win.MutationObserver(syncRole).observe(brand,{attributes:true,attributeFilter:['data-authenticated']});
+  syncRole();
+  doc.getElementById('intro-member-simple').onclick=()=>{if(member())startQuote(true);};
+  doc.getElementById('intro-member-detailed').onclick=()=>{if(member())startQuote(false);};
+  login.onclick=()=>showAccess(login);
+  signup.onclick=()=>showAccess(signup,'signup');
+  doc.getElementById('guest-close').onclick=()=>accessSheet.close();
+  access.addEventListener('close',syncIcons);
+  company.addEventListener('close',syncIcons);
+  const mark=brand?.querySelector('svg.brand-mark')?.cloneNode(true);
+  if(mark){
+    mark.removeAttribute('class');
+    company.querySelector('.ob-dots-logo').append(mark);
+  }
+  const note=company.querySelector('.ob-policy');
+  const policies=company.querySelectorAll('[data-info]');
+  const messages={
+    terms:'이용약관을 준비하고 있어요.',
+    privacy:'개인정보 처리방침을 준비하고 있어요.',
+    delivery:'배송·취소·환불 안내를 준비하고 있어요.',
+    support:'고객센터 연락처가 아직 등록되지 않았어요.'
+  };
+  function disclosure(target){
+    const expand=target&&target.getAttribute('aria-expanded')!=='true';
+    for(const b of policies)b.setAttribute('aria-expanded',String(!!expand&&b===target));
+    note.hidden=!expand;
+    note.querySelector('p').textContent=expand?messages[target.dataset.info]:'';
+  }
+  for(const b of policies)b.onclick=()=>disclosure(b);
+  for(const info of doc.querySelectorAll('[aria-controls=order-company]')){
+    info.onclick=()=>{
+      disclosure(null);company.querySelector('.company-scroll').scrollTop=0;
+      companySheet.open(info);syncIcons();
+    };
   }
   guest.onclick=()=>{
     if(!access.open||guest.hidden)return;
     // Retire the dialog's history entry before app.mjs pushes the form.
     // With reduced motion, closing a sheet can finish before history.back().
     const entry=win.history.state;
-    shell.close(access,{after:()=>{
+    accessSheet.close({after:()=>{
       const resume=()=>{
         if(access.open)return;
         if(entry!==accessPrior&&win.history.state===entry&&win.performance.now()-begin<1000)win.requestAnimationFrame(resume);
@@ -151,5 +227,38 @@ export function mountIntroduction(doc) {
       };
       const begin=win.performance.now();resume();
     }});
+  };
+  // Only the account adapter can supply a member. Showing the registration
+  // screen neither changes that identity nor unlocks any quote.
+  const registration=doc.getElementById('business-verification');
+  const app=doc.getElementById('app');
+  let previous;
+  const business=createBusinessVerification(registration,{back:()=>{
+    if(previous)win.history.back();
+  }});
+  function leaveRegistration(){
+    const restore=previous;
+    if(!restore)return;
+    previous=null;business.clear();registration.hidden=true;app.hidden=false;
+    win.scrollTo({top:restore.y,behavior:'instant'});
+    if(restore.opener?.isConnected)restore.opener.focus({preventScroll:true});
+  }
+  win.addEventListener('popstate',event=>{
+    if(!previous||event.state?.businessRegistration)return;
+    event.stopImmediatePropagation();leaveRegistration();
+  },{capture:true});
+  win.addEventListener('pagehide',()=>{
+    if(access.open){account.clear();accessSheet.close({immediate:true});}
+    leaveRegistration();
+  });
+  return function requestVerification(){
+    if(previous)return;
+    const opener=doc.querySelector('#page-result.active [data-action=verify]')||doc.activeElement;
+    if(!member()){showAccess(opener,'signup');return;}
+    previous={opener,y:win.scrollY};
+    win.history.pushState({businessRegistration:true},'',win.location.href);
+    app.hidden=true;registration.hidden=false;business.show();
+    win.scrollTo({top:0,behavior:'instant'});
+    registration.querySelector('button')?.focus({preventScroll:true});
   };
 }

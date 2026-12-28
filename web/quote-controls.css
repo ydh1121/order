@@ -1,0 +1,120 @@
+/* The existing member actions stay reachable while the quote scrolls.
+ * The account owner decides if a shortcut is available beside them. */
+[data-member-tools] #page-form.active > .form-primary-actions {
+  --action-inset: max(env(safe-area-inset-right,0px),clamp(18px,6.4%,40px));
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: clamp(68px,21vw,96px) minmax(0,1fr);
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px calc(var(--action-inset) + var(--action-slot,58px)) calc(max(25px,env(safe-area-inset-bottom,0px)) - 3px) max(var(--action-inset),env(safe-area-inset-left,0px));
+  background: white;
+  border-top: 1px solid #edf0f4;
+  box-shadow: 0 -5px 16px #12213208;
+}
+@media (min-width:481px) {
+  [data-member-tools] #page-form.active > .form-primary-actions { --action-inset: 24px }
+}
+[data-member-tools] #page-form.active > .form-primary-actions > button {
+  min-width: 0;
+  min-height: 52px;
+  padding-inline: 4px;
+  font-size: clamp(13px,4vw,16px);
+}
+html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom,0px)) }
+
+#site-editor .ui-phone-shell { justify-content: flex-start; padding-inline: 12px; cursor: text }
+#site-editor .ui-phone-shell > .ui-phone-part {
+  flex: 0 1 4ch;
+  width: 4ch;
+  text-align: left;
+  padding-inline: 0;
+}
+#site-editor .ui-phone-shell:is([data-phone-kind=mobile],[data-phone-kind=area],[data-phone-kind=voip]) > .ui-phone-part:first-child { flex-basis: 3ch }
+/* Reserve space for all four digits of representative numbers. */
+#site-editor .ui-phone-shell:is([data-phone-kind=national],[data-phone-kind=unknown]) > .ui-phone-part {
+  flex-basis: calc(4ch + 2px);
+  min-width: calc(4ch + 2px);
+}
+#site-editor :is(input,.ui-phone-shell) {
+  font-weight: 400;
+  font-synthesis: none;
+  translate: none;
+  transition-property: color, background-color, border-color;
+}
+
+#address-editor-dialog { text-align: left }
+/* Older engines keep the bounded list in the dialog scroll area. */
+#address-dropdown{
+  position:relative;box-sizing:border-box;max-height:16rem;
+  margin:0;padding:4px;border:1px solid var(--ui-border,#cbd5dc);border-radius:12px;background:#fff;
+  color:var(--text-primary);box-shadow:0 8px 22px rgb(15 36 65 / 15%);overflow:auto;overscroll-behavior:contain;
+}
+#address-dropdown[popover]{position:fixed;inset:auto}
+#address-dropdown[data-side=above]{transform:translateY(-100%)}
+#address-dropdown #address-results{gap:0}
+#address-dropdown .ui-choice-row{padding:8px 12px;gap:8px;border:0;border-radius:8px}
+#address-dropdown #address-results .ui-choice-row[aria-selected=false]{background:#fff}
+#address-dropdown .ui-choice-row__copy{gap:4px}
+#address-dropdown .ui-choice-row__title{font-weight:600}
+@media(hover:hover){
+  #address-dropdown #address-results .ui-choice-row[aria-selected=false]:hover{background:#f1f5fb}
+}
+#address-dropdown #address-status{margin:0;padding:8px 12px;font-size:var(--type-meta);color:var(--text-secondary)}
+#address-dropdown .ui-copy-action{width:100%;justify-content:center}
+@media(forced-colors:active){
+  #address-dropdown .ui-choice-row[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}
+}
+#address-editor-dialog[data-modal-content-size=dynamic]>.q4-regular-panel{height:auto}
+
+#page-form .q4-summary-tag{display:inline-flex;align-items:center;padding:3px 7px;border-radius:6px;background:#e8edf3;color:var(--text-secondary,#576579);font-size:var(--type-meta,.75rem);font-weight:var(--type-weight-information,400);white-space:nowrap}
+#page-form #q3-next[hidden]{display:none}
+/* An empty quote ends at these actions. The panel already supplies a
+ * 16px inset on the left, right and bottom. */
+#page-form #section-q3:has(#q3-next[hidden]) .add-row{padding-block:0}
+#page-form #section-q3:has(#q3-next[hidden]) .stage-footer{margin:0;padding:0}
+#page-form .q4-body-subtitle:has(.q4-summary-tag){display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+/* The unlink control shares the address row. Summary lines get the full
+ * content width without covering the control or clipping long quantities. */
+#page-form #section-q4 .q4-body-site .allocation-summary{row-gap:var(--q4-body-copy-gap)}
+#page-form .q4-summary-lines{grid-column:1/-1;display:grid;min-width:0;gap:4px}
+#page-form .q4-summary-line,
+#page-form .q4-summary-line [data-q4-summary-fields]{display:flex;align-items:stretch;min-width:0;gap:4px}
+#page-form .q4-summary-line :is(.saved-quantity-tag,.q4-summary-tag){
+ display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:3px 7px;border-radius:6px;
+ font-size:var(--type-meta,.75rem);line-height:var(--info-line-height);font-weight:var(--type-weight-information,400);
+ white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;
+}
+/* Keep each quantity with its unit. Reserve 58px plus the gap for a long order method. */
+#page-form .q4-summary-line [data-q4-summary-fields]:has([data-kind=method])+.allocation-quantity{min-width:auto;max-width:calc(100% - 62px)}
+#page-form .q4-summary-line .allocation-quantity .saved-quantity-tag{overflow-wrap:break-word}
+#page-form :is(.q4-summary-tag,.q4-summary-line .saved-quantity-tag):not([data-unset]){color:#34445b;background:#dfe6ef}
+#page-form .q4-summary-line [aria-invalid=true] .q4-summary-tag:is([data-unset],[data-kind=method]){background:#fff0f2;color:#b42332}
+/* Let each missing badge wrap as a unit. The validation groups retain
+ * their field keys and error state without forcing two badges into one box. */
+#page-form .q4-summary-line:has([data-unset]){flex-wrap:wrap}
+#page-form .q4-summary-line [data-q4-summary-fields]:has([data-unset]){display:contents}
+#page-form .q4-summary-line .q4-summary-tag[data-unset]{flex:none;max-width:100%}
+@media(max-width:389px){
+ #page-form .q4-summary-line :is(.saved-quantity-tag,.q4-summary-tag){padding-inline:5px}
+}
+#page-form .q4-item-controls{display:flex;align-items:stretch;gap:8px;padding-bottom:12px}
+#page-form .q4-item-controls button{box-sizing:border-box;flex:1 1 0;min-width:0;min-height:44px;margin:0;padding:8px;border:0;border-radius:10px;background:var(--calc-choice-surface,#f1f3f6);color:var(--text-primary,#20272a);font:inherit;font-size:var(--type-small);font-weight:600;display:inline-flex;align-items:center;justify-content:center;text-align:center;word-break:keep-all;cursor:pointer}
+#page-form .q4-item-controls .q4-body-assignment-action{background:#e0e9ff;color:#234cc2}
+#page-form .q4-item-controls .q4-item-edit{background:var(--calc-selected,#315dde);color:white}
+@media(hover:hover) and (pointer:fine){
+  #page-form .q4-item-controls .q4-item-edit:hover{background:var(--action-hover-blue,#234cc2)}
+  #page-form .q4-item-controls .q4-body-assignment-action:hover{background:#cfddff}
+}
+@media(prefers-reduced-motion:no-preference){
+  #page-form .q4-item-controls button{transition:scale 150ms,background-color 150ms}
+}
+#page-form .q4-site-unlink{flex:none}
+#q4-regular-dialog #q4-regular-title :is(.ui-badge-label,.q4-spec-badge){display:inline-flex;align-items:center}
+#q4-regular-dialog #q4-regular-title .ui-badge-label{flex-wrap:wrap;gap:4px}
+#q4-regular-dialog #q4-regular-title .q4-spec-badge{padding:3px 7px;border-radius:6px;background:#e8edf3;color:var(--text-primary,#20272a);font-size:var(--type-small);white-space:nowrap}
