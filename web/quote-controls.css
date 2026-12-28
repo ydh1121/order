@@ -119,6 +119,32 @@ html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96
 #q4-regular-dialog #q4-regular-title .ui-badge-label{flex-wrap:wrap;gap:4px}
 #q4-regular-dialog #q4-regular-title .q4-spec-badge{padding:3px 7px;border-radius:6px;background:#e8edf3;color:var(--text-primary,#20272a);font-size:var(--type-small);white-space:nowrap}
 
+#q4-regular-dialog .qa-order-quantity-pair{align-items:start}
+/* Reserve five digits + a thousands separator before focusing. Field width
+ * can still expand with the regular, grouped 12-digit editor. */
+#q4-regular-dialog .ui-egg-number>input[data-qty]{--ui-egg-min-ch:6.5}
+/* The regular min/max pair sets its own 2ch clamp. Reserve room before
+ * the first digit so a narrow row wraps before editing, not mid-entry. */
+#q4-regular-dialog .qa-var-range .ui-egg-number>input[data-qty]{min-width:calc(var(--ui-egg-min-ch)*1ch)}
+/* Min/max keep their native labels, inputs and aria-describedby targets.
+   The inactive error is empty. Both notes use the same full-width grid row. */
+#q4-regular-dialog .qa-var-range{display:grid;width:100%;grid-template-columns:max-content var(--ui-range-divider-width) minmax(0,1fr);align-items:center;row-gap:0}
+#q4-regular-dialog .qa-var-range>.qa-field{display:contents}
+#q4-regular-dialog .qa-var-range .ui-egg-number{grid-row:1;grid-column:1}
+#q4-regular-dialog .qa-var-range .qa-range-tilde{grid-row:1;grid-column:2}
+#q4-regular-dialog .qa-var-range .qa-field:last-child>.ui-egg-number{grid-column:3}
+#q4-regular-dialog .qa-var-range .qa-inline-error{grid-column:1/-1;grid-row:2}
+#q4-regular-dialog .qa-var-range .qa-inline-error:empty{display:none}
+#q4-regular-dialog .qa-var-range[data-long=true]{grid-template-columns:minmax(0,1fr)}
+#q4-regular-dialog .qa-var-range[data-long=true] .qa-field:last-child>.ui-egg-number{grid-column:1;grid-row:2}
+#q4-regular-dialog .qa-var-range[data-long=true] .qa-inline-error{grid-row:3}
+#q4-regular-dialog .qa-inline-error[data-quantity-error]{overflow-wrap:anywhere;word-break:keep-all;line-height:1.5}
+@supports(grid-template-rows:subgrid){
+  #q4-regular-dialog .qa-order-quantity-pair>.qa-field{display:grid;grid-row:span 3;grid-template-rows:subgrid;min-width:0}
+  #q4-regular-dialog .qa-order-quantity-pair :is(.ui-egg-number,.qa-computed-output){grid-row:2;align-self:baseline}
+  #q4-regular-dialog .qa-order-quantity-pair .qa-computed-output{min-height:0;align-items:baseline;align-content:start;row-gap:0}
+}
+
 /* These editors live outside the page container. */
 :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog){
   font-family:var(--font);font-size:var(--type-control);line-height:1.5;

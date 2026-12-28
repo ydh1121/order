@@ -1,3 +1,5 @@
+import {choiceCheck} from './quote-controls.mjs';
+
 // The account sheet is local only. Keep edits in the current controls, never in
 // a session, quote draft, or service request. Only fixed labels become markup.
 const providers = {
@@ -17,7 +19,7 @@ const providers = {
 const eye = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="eye-open"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.5"></circle></g><g class="eye-closed"><path d="M3 10c2.2 3.6 5.2 5.2 9 5.2s6.8-1.6 9-5.2M5 13l-1.5 2M9 15l-.5 2M15 15l.5 2M19 13l1.5 2"></path></g></svg>';
 const warning = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 7v6 M12 16v1"></path></svg>';
 const chevron = '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path class="t-learn-arm t-learn-arm-top" d="M6 4L10 8"></path><path class="t-learn-arm t-learn-arm-bot" d="M10 8L6 12"></path></svg>';
-const mark = '<i class="order-choice-mark" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M3 8l3.2 3.3L13 4.5" pathLength="1"></path></svg></i>';
+const mark = '<i class="order-choice-mark" aria-hidden="true">'+choiceCheck+'</i>';
 const methods = [
   ['send-login-code','이메일 로그인 코드','인증코드 전송'],
   ['send-temporary-password','임시 비밀번호','임시 비밀번호 받기'],

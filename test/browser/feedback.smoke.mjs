@@ -92,7 +92,12 @@ async function functional(base){const context=await newContext(base,'functional'
     assert.equal(await note.isVisible(),bad);
     if(bad)assert.equal(await note.evaluate(el=>el.offsetHeight>1),true);
   };
-  await page.locator('#q4-regular-save').click();await error(true);
+  const delivery=page.locator('[data-qty="0:base"]');
+  await delivery.fill('');await page.locator('#q4-regular-save').click();await error(true);
+  const message=page.locator('[data-quantity-error="0:base"]');
+  assert.ok(await message.evaluate(el=>el.offsetHeight>1&&el.textContent.includes('수량')));
+  await delivery.fill('10');await delivery.press('Tab');
+  assert.equal(await message.isVisible(),false);
   for(const sel of ['[data-day="화"]','label:has([data-no-closure])','label:has([data-irregular-closure])']){
     await group.locator(sel).click();await error(false);
     await group.locator(sel).click();await error(true);

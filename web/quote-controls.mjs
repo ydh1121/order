@@ -1,3 +1,5 @@
+export const choiceCheck = '<svg viewBox="0 0 16 16" focusable="false"><path d="M3 8l3.2 3.3L13 4.5" pathLength="1"></path></svg>';
+
 // Keep the native parser and caret behavior when the whole phone field is clicked.
 export function focusQuotePhoneField(event){
   const shell=event.target.closest?.('#site-editor .ui-phone-shell');

@@ -70,16 +70,16 @@
 /* Checkbox and recovery radio controls retain a native keyboard target. */
 .order-sheet .access-check{display:flex;align-items:center;position:relative;min-width:0;min-height:44px;gap:8px;padding:2px 0;font-size:13px;font-weight:400;line-height:20px;cursor:pointer}
 .order-sheet .access-check input{position:absolute;width:20px;height:20px;opacity:0;margin:0;cursor:pointer}
-.order-sheet .access-check .order-choice-mark{
+:is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) .order-choice-mark{
   position:relative;pointer-events:none;display:grid;place-items:center;flex:0 0 20px;width:20px;height:20px;color:white;background:white;
   border:1.5px solid #617387;border-radius:5px;transition:background-color .15s ease-out,border-color .15s ease-out
 }
-.order-sheet .access-check .order-choice-mark svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.order-sheet .access-check .order-choice-mark path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .15s cubic-bezier(.22,1,.36,1)}
-.order-sheet .access-check input:checked+.order-choice-mark{background:var(--access-blue,#315de6);border-color:var(--access-blue,#315de6)}
-.order-sheet .access-check input:checked+.order-choice-mark path{stroke-dashoffset:0;transition-duration:.35s}
+:is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) .order-choice-mark svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+:is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) .order-choice-mark path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .15s cubic-bezier(.22,1,.36,1)}
+:is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) input:checked+.order-choice-mark{background:var(--access-blue,#315de6);border-color:var(--access-blue,#315de6)}
+:is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) input:checked+.order-choice-mark path{stroke-dashoffset:0;transition-duration:.35s}
 @media(resolution:1dppx){
-  .order-sheet .access-check input[type=checkbox]+.order-choice-mark::after{
+  :is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) input[type=checkbox]+.order-choice-mark::after{
     content:"";position:absolute;left:50%;top:50%;box-sizing:border-box;width:40px;height:40px;
     transform:translate(-50%,-50%) scale(.5);border:3px solid;border-color:inherit;border-radius:10px
   }
@@ -149,9 +149,10 @@
   #access-content .access-field:not(.shows-message) .input-shell{height:56px}
 }
 @media(prefers-reduced-motion:reduce){
+  #q4-regular-dialog .order-choice-mark path{transition:none}
   #access-content *,#access-content :is(button,.access-check):active{transition:none!important;scale:none}
 }
 @media(forced-colors:active){
-  .order-sheet .access-check input:checked+.order-choice-mark{background:Highlight;color:HighlightText;forced-color-adjust:none}
+  :is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) input:checked+.order-choice-mark{background:Highlight;color:HighlightText;forced-color-adjust:none}
   .order-sheet .access-check input:focus-visible+.order-choice-mark{outline-color:Highlight}
 }
