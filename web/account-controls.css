@@ -9,7 +9,6 @@
 /* Keep the typing area stable while an error replaces the visibility button. */
 .auth-sheet .field:not(.shows-message) .input-shell:has(>.password-eye),
 .auth-sheet .input-shell:has(>.password-eye)>input[name=password]{--access-end:78px}
-.auth-sheet .input-shell:has(>.password-eye)>input[name=password]{padding-right:var(--access-end)}
 /* A login error paints its border with its background, including on a focused field. */
 :root [data-auth-screen=login] .field.is-error .input-shell{transition-duration:0s}
 /* Selected text must not paint over an inline error, even during IME editing. */
