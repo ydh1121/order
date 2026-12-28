@@ -30,3 +30,31 @@
 @media(max-width:350px){
   :root .auth-sheet .terms-page>.segmented>button{padding-inline:2px;font-size:12px}
 }
+
+/* Only the email method chooser. The account sheet keeps the form mounted. */
+#access-content .order-recovery{width:min(calc(100% - 32px),400px);max-height:min(85dvh,var(--ui-modal-max-block,85dvh));margin:auto;padding:16px 20px;border:0;border-radius:20px;background:#fff;color:var(--access-ink);box-shadow:0 12px 48px #182c4028;text-align:left;overflow:auto;overscroll-behavior:contain;font:inherit}
+#access-content .order-recovery::backdrop{background:#25364c70}
+#access-content .order-recovery header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+#access-content .order-recovery h2{margin:0;font-size:20px;font-weight:700;line-height:30px;letter-spacing:-.035em}
+#access-content .order-recovery button{display:grid;justify-items:center;align-content:center;min-height:44px;border:0;font-weight:600}
+#access-content .order-recovery [data-close]{flex:0 0 44px;height:44px;margin-inline-end:-10px;padding:0;border-radius:50%;background:transparent;color:#657181}
+#access-content .order-recovery [data-close] svg{width:22px;height:22px}
+#access-content .order-recovery [data-close] path{stroke-width:1.42}
+#access-content .order-recovery [data-step=methods]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;container-type:inline-size}
+#access-content .order-recovery [data-choose]{width:100%;min-width:0;aspect-ratio:1;row-gap:9px;padding:6px;border-radius:16px;background:#f2f4f6;color:var(--access-ink);font-size:clamp(11.5px,3.95cqi,13px);line-height:1.3;letter-spacing:-.035em;white-space:nowrap}
+#access-content .recovery-art{display:flex;align-items:center;justify-content:center;gap:3px;height:clamp(24px,9cqi,30px);color:var(--access-blue)}
+#access-content .recovery-art svg{height:100%;width:auto}
+#access-content .recovery-art img{width:clamp(17px,6.9cqi,24px);height:auto;border-radius:50%}
+@media(hover:hover){
+  #access-content .order-recovery [data-close]:hover{background:#f2f4f6;color:var(--access-ink)}
+  #access-content .order-recovery [data-choose]:hover{background:#e5e8eb}
+}
+@media(max-width:350px){
+  #access-content .order-recovery{padding-inline:14px}
+  #access-content .order-recovery [data-step=methods]{gap:6px}
+  #access-content .order-recovery [data-choose]{row-gap:5px}
+}
+@media(max-width:287px){
+  #access-content .order-recovery [data-step=methods]{grid-template-columns:1fr}
+  #access-content .order-recovery [data-choose]{aspect-ratio:auto}
+}

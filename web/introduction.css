@@ -94,6 +94,12 @@ dialog.order-sheet[data-modal-variant]::backdrop{
 /* Keep the checked form heights while the fallback links remain scrollable. */
 #guest-access.order-sheet[open][data-auth-screen=password]{height:533px}
 #guest-access.order-sheet[open][data-auth-screen=terms]{--terms-height:calc(294px + min(330px,42dvh));height:var(--terms-height)}
+/* Read-only notices reuse the account reader without sign-up or consent actions.
+   Retain the company dialog underneath for native Back and focus restoration. */
+#guest-access.order-sheet[open][data-policy-reader]{--terms-height:calc(148px + min(330px,42dvh));height:var(--terms-height)}
+#guest-access[data-policy-reader] :is(#guest-message,#guest-detailed,#guest-close){display:none}
+#guest-access[open][data-policy-reader] ~ #order-company,
+#guest-access[open][data-policy-reader] ~ #order-company::backdrop{visibility:hidden}
 #guest-access .company-handle button:after{margin-top:2px}
 #guest-access .account-scroll{
   flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;scroll-padding-block:8px

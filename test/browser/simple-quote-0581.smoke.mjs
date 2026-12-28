@@ -200,6 +200,45 @@ try{
   await basis.focus();await basis.hover();await p.mouse.wheel(0,100);await waitSimple(p,'flexBasis','WEEK');
   assert.equal(await writes(p),n+2);
  },{width:1440});
+ await check('SIMPLE_Q4_HEADING_TOGGLES_WITHOUT_SUBMITTING',async({p})=>{
+  await known(p);await region(p);await stage(p,'q4');
+  const heading=p.locator('#q4-next'),final=p.locator('#to-result');
+  const method=p.locator('#simple-order-kinds [role=listbox]'),basis=p.locator('#simple-flex-basis [role=listbox]');
+  async function toggle(key,open){
+   if(key)await p.keyboard.press(key);else await heading.click();
+   await p.waitForFunction(open=>document.querySelector('#section-q4').dataset.open===String(open),open);
+   await p.evaluate(async()=>{
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    await frame();
+    await Promise.allSettled(document.getAnimations().filter(a=>a.effect?.target?.matches?.('.t-acc-panel')).map(a=>a.finished));
+    await frame();await frame();await frame();
+   });
+   assert.ok(await heading.evaluate(el=>document.activeElement===el));
+  }
+  const empty=await raw(p),n=await writes(p);
+  await toggle(null,false);await toggle('Enter',true);await toggle('Space',false);
+  assert.equal(await raw(p),empty);assert.equal(await writes(p),n);
+  assert.equal(await method.locator('[aria-selected=true]').count(),0);
+  assert.notEqual(await method.getAttribute('aria-invalid'),'true');
+  await final.click();
+  assert.ok(await method.evaluate(el=>document.activeElement===el&&el.getAttribute('aria-invalid')==='true'));
+  assert.match(await p.locator('#err-q4').textContent(),/주문 방식을 선택/);
+  assert.equal(await raw(p),empty);
+  await p.locator('[data-simple-kind="FLEX"]').click();await waitSimple(p,'orderKind','FLEX');
+  await toggle(null,false);
+  assert.equal(await basis.locator('[aria-selected=true]').count(),0);
+  await final.click();
+  assert.ok(await basis.evaluate(el=>document.activeElement===el&&el.getAttribute('aria-invalid')==='true'));
+  assert.match(await p.locator('#err-q4').textContent(),/주 단위 또는 월 단위/);
+  assert.equal(await writes(p),n+1);
+  await p.locator('[data-simple-basis="WEEK"]').click();await waitSimple(p,'flexBasis','WEEK');
+  const selected=await raw(p);
+  await toggle(null,false);await toggle('Space',true);
+  assert.equal(await basis.locator('[aria-selected=true]').getAttribute('data-simple-basis'),'WEEK');
+  assert.notEqual(await basis.getAttribute('aria-invalid'),'true');
+  assert.equal(await raw(p),selected);assert.equal(await writes(p),n+2);
+  assert.equal(await p.locator('#page-result.active,dialog[open]').count(),0);
+ });
  await check('SIMPLE_FLEX_INCOMPLETE_AND_CHECKPOINT_RETRY',async({p})=>{
   await known(p);await region(p);await order(p,'FLEX');
   const checkpoint=p.locator('#save-checkpoint'),dialog=p.locator('#input-review-dialog');

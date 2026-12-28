@@ -64,6 +64,21 @@ try{
   assert.equal(await company.locator('dl dt').count(),8);
   assert.equal(await company.locator('nav button').count(),4);
   assert.equal(await company.locator('dd').last().innerText(),'Cloudflare');
+  for(const [from,topic] of [['terms','required'],['privacy','privacy']]){
+    const opener=company.locator('[data-info="'+from+'"]');
+    await opener.click();
+    const reader=p.locator('#guest-access[data-policy-reader][open]');
+    await reader.waitFor();
+    assert.equal(await reader.locator('[data-term][aria-pressed=true]').getAttribute('data-term'),topic);
+    assert.equal(await reader.locator('.terms-body h2').innerText(),topic==='privacy'?'개인정보 처리방침':'오더 서비스 이용약관');
+    assert.equal(await reader.locator('input,form,.bottom-actions,#guest-detailed:visible').count(),0);
+    await reader.locator('[data-term=optional]').click();
+    assert.equal(await reader.locator('[data-term=optional]').getAttribute('aria-pressed'),'true');
+    assert.equal(await reader.locator('.terms-body h2').innerText(),'마케팅 수신 동의 및 기타 고지');
+    await p.keyboard.press('Escape');
+    await reader.waitFor({state:'hidden'});await company.waitFor();
+    await p.waitForFunction(el=>el===document.activeElement,await opener.elementHandle());
+  }
   const grip=company.locator('.company-handle button');
   const moveGrip=async dy=>{
     const box=await grip.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;

@@ -128,7 +128,11 @@ export function mountIntroduction(doc,{signIn,onModeRequest}={}) {
       return true;
     }:undefined
   });
-  const accessSheet=bindBottomSheet(access,{onClose:()=>account.clear()});
+  const accessSheet=bindBottomSheet(access,{onClose:()=>{
+    account.clear();
+    delete access.dataset.policyReader;
+    access.setAttribute('aria-describedby','guest-message');
+  }});
   const companySheet=bindBottomSheet(company,{kind:'company'});
   const guest=doc.getElementById('guest-detailed'),openDetailed=guest.onclick;
   let accessPrior;
@@ -203,18 +207,33 @@ export function mountIntroduction(doc,{signIn,onModeRequest}={}) {
   const note=company.querySelector('.ob-policy');
   const policies=company.querySelectorAll('[data-info]');
   const messages={
-    terms:'이용약관을 준비하고 있어요.',
-    privacy:'개인정보 처리방침을 준비하고 있어요.',
     delivery:'배송·취소·환불 안내를 준비하고 있어요.',
     support:'고객센터 연락처가 아직 등록되지 않았어요.'
   };
   function disclosure(target){
     const expand=target&&target.getAttribute('aria-expanded')!=='true';
-    for(const b of policies)b.setAttribute('aria-expanded',String(!!expand&&b===target));
+    for(const b of policies)if(!b.hasAttribute('aria-haspopup'))b.setAttribute('aria-expanded',String(!!expand&&b===target));
     note.hidden=!expand;
     note.querySelector('p').textContent=expand?messages[target.dataset.info]:'';
   }
-  for(const b of policies)b.onclick=()=>disclosure(b);
+  for(const b of policies){
+    const kind=b.dataset.info;
+    if(kind!=='terms'&&kind!=='privacy'){
+      b.onclick=()=>disclosure(b);
+      continue;
+    }
+    b.removeAttribute('aria-expanded');
+    b.setAttribute('aria-haspopup','dialog');
+    b.setAttribute('aria-controls',access.id);
+    b.onclick=()=>{
+      if(access.open)return;
+      disclosure(null);
+      access.dataset.policyReader='';
+      access.removeAttribute('aria-describedby');
+      account.showPolicy(kind==='terms'?'required':'privacy');
+      accessSheet.open(b,()=>access.querySelector('[data-term][aria-pressed=true]'));
+    };
+  }
   for(const info of doc.querySelectorAll('[aria-controls=order-company]')){
     info.onclick=()=>{
       disclosure(null);company.querySelector('.company-scroll').scrollTop=0;

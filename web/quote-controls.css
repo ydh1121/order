@@ -119,6 +119,17 @@ html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96
 #q4-regular-dialog #q4-regular-title .ui-badge-label{flex-wrap:wrap;gap:4px}
 #q4-regular-dialog #q4-regular-title .q4-spec-badge{padding:3px 7px;border-radius:6px;background:#e8edf3;color:var(--text-primary,#20272a);font-size:var(--type-small);white-space:nowrap}
 
+/* These editors live outside the page container. */
+:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog){font-family:var(--font)}
+@media(prefers-reduced-motion:no-preference){
+  :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) :is(.ui-choice,.ui-transaction-action):not(:disabled,[aria-disabled=true],[data-magnetic-action]){
+    transition-property:scale,background-color,color,border-color;transition-duration:150ms;
+  }
+  :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) :is(.ui-choice,.ui-transaction-action):not(:disabled,[aria-disabled=true],[data-magnetic-action]):is(:active,[data-touch-pressed]){
+    scale:var(--action-press-scale,.98);transform:none;
+  }
+}
+
 /* These are product quote controls in both the page and the embedded workspace.
  * Leave built-in keyboard focus, input errors and confirmed choices independent. */
 @media(forced-colors:none){

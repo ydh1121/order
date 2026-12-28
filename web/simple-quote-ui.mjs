@@ -63,14 +63,8 @@ export function createSimpleQuoteUI({bridge}){
  async function finishOrder(){
    if(q4Pending)return;q4Pending=true;const generation=localGeneration,openingStage=bridge.getState().open;
    try{const completion=finishDate(),intent=q4Intent();const valid=await completion;if(!valid.ok)return;const saved=await settled();if(!saved.ok||intent!==q4Intent()||generation!==localGeneration||bridge.getState().open!==openingStage||!bridge.guard('simple-q4-next'))return;
-    const stage=inspectSimpleQuote(bridge.getState()).stages.q4;
-    if(!stage.ready){
-     const cadence=stage.issues.includes('FLEX_BASIS_REQUIRED');
-     const wheel=$(cadence?'simple-flex-basis':'simple-order-kinds').querySelector('[role=listbox]');
-     bridge.error('err-q4',cadence?'주 단위 또는 월 단위를 선택해 주세요.':'주문 방식을 선택해 주세요.');
-     wheel.setAttribute('aria-invalid','true');wheel.focus();return;
-    }
-    bridge.error('err-q4','');bridge.openStage('');
+    // Folding the section preserves unselected wheels. The final action validates them.
+    bridge.openStage('');
    }finally{q4Pending=false;}
  }
  function growSites(next,count){while(next.sites.length<count)next.sites.push({id:id(),region:'',regionSelection:null});}
