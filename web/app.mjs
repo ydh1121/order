@@ -385,7 +385,11 @@ function show(page,record=true,{emailProofs=null}={}){
  const showDestination=()=>{if(seq!==pageSeq)return;
   if(previous&&previous!==dest)cleanup(previous);
   dest.classList.add('active');dest.classList.remove('leaving');dest.inert=false;dest.removeAttribute('aria-hidden');dest.style.opacity='';
-  if(page==='form')paintQ2Costs();
+  if(page==='form'){
+   paintQ2Costs();
+   // A member can enter from the introduction without a new document boot.
+   if(ready&&prior==='home')openRequestedInput();
+  }
   if(!ready||reduce){dest.classList.remove('entering');return;}
   dest.classList.add('entering');routeAnimation=dest.animate([{opacity:0},{opacity:1}],{duration:135,easing:'ease-out'});
   const mine=routeAnimation;mine.finished.then(()=>{if(seq===pageSeq&&routeAnimation===mine){dest.classList.remove('entering');routeAnimation=null;}},()=>{});

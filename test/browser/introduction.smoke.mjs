@@ -209,6 +209,9 @@ try{
     await toggle.click();await menu.getByText('간편 견적',{exact:true}).click();
     await p.locator('#quote-mode-dialog[open]').waitFor();
     await p.keyboard.press('Escape');await p.locator('.order-menu-trigger:focus').waitFor();
+    await p.goto(url+'/');await p.locator('#intro-member-simple:visible').waitFor();
+    await dots.nth(3).click();await detail.click();
+    await p.locator('#page-form.active .accordion-trigger[data-open="q1"]:focus').waitFor();
     await p.goto(url+'/');await p.locator('#intro-member-simple:visible').click();
     await p.locator('#page-form.active').waitFor();
     assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');

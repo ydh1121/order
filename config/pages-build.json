@@ -82,7 +82,7 @@
     {
       "source": "web/app.mjs",
       "output": "app.mjs",
-      "sha256": "5fd03ecb7e53ca7cb1b3c5f5010b41ddcb19652df8b0b570d1eda3197e135424"
+      "sha256": "f5cbf74e78ca70d59b14b47e1d39c596648e36ca6586463cd7d00655346a0b9a"
     },
     {
       "source": "web/common-ui.mjs",
