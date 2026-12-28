@@ -55,7 +55,7 @@ body[data-member-tools] .intro-track .ob-art-caption small{font-size:10px}
 .intro-actions{display:flex;align-items:flex-start;justify-content:center;padding-top:13px}
 .quote-company{display:none}
 #app:has(>#page-form.active){padding-bottom:0}
-#app:has(>#page-form.active)+.quote-company{display:flex;justify-content:center;padding:12px 0 max(16px,env(safe-area-inset-bottom));font:400 15px/1.55 Arial,"Noto Sans KR",sans-serif;letter-spacing:normal}
+#app:has(>#page-form.active)+.quote-company{display:flex;justify-content:center;padding:12px 0 max(16px,env(safe-area-inset-bottom));font:400 15px/1.55 var(--font);letter-spacing:normal}
 .intro-info,#quote-company{font-size:13px;line-height:20px;font-weight:500;color:#617387;padding:0 12px}
 @media(prefers-reduced-motion:no-preference){
   :is(.intro-modes button,.intro-member-actions button,#start,#guest-close){transition-property:scale,background-color,color,border-color;transition-duration:150ms}

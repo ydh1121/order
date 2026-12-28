@@ -212,6 +212,8 @@ try{
     await p.goto(url+'/');await p.locator('#intro-member-simple:visible').waitFor();
     await dots.nth(3).click();await detail.click();
     await p.locator('#page-form.active .accordion-trigger[data-open="q1"]:focus').waitFor();
+    assert.equal(await p.locator('#section-q1 .accordion-trigger .t-acc-chevron svg').first().evaluate(e=>getComputedStyle(e).color),'rgb(97, 115, 135)');
+    assert.match(await p.locator('#quote-company').evaluate(e=>getComputedStyle(e).fontFamily),/^Pretendard/);
     await p.goto(url+'/');await p.locator('#intro-member-simple:visible').click();
     await p.locator('#page-form.active').waitFor();
     assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');

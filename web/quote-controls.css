@@ -375,6 +375,6 @@ html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96
 }
 @media(forced-colors:active){#page-form .period-wheel{mask-image:none}#page-form .period-wheel [aria-selected=true]{outline:2px solid SelectedItem;outline-offset:-2px}}
 
-#page-form>.stack>.t-acc>.accordion-trigger .t-acc-chevron{color:var(--text-secondary,#56677b)}
-#page-form>.stack>.t-acc:where([data-open=true],[data-complete=true]):not([data-error=true],[data-order-error-stage=true],:has(.picks[aria-invalid=true]))>.accordion-trigger .t-acc-chevron{color:var(--order-blue,#315de6)}
-#page-form>.stack>.t-acc[data-error=false]:has(>.accordion-trigger>.stage-check[data-state=draft-valid])>.accordion-trigger .t-acc-chevron{color:var(--order-blue,#315de6)}
+#page-form>.stack>.t-acc>.accordion-trigger .t-acc-chevron svg{color:var(--order-control-neutral,#617387)}
+#page-form>.stack>.t-acc[data-complete=true]>.accordion-trigger .t-acc-chevron svg{color:var(--order-control-active,#315de6)}
+#page-form>.stack>.t-acc:is([data-error=true],[data-order-error-stage=true],[data-order-invalid=true],:has(.picks[aria-invalid=true]))>.accordion-trigger .t-acc-chevron svg{color:var(--order-control-error,#d33443)}
