@@ -7,6 +7,7 @@ import {inspectSimpleQuote} from './simple-quote-contract.mjs';
 import {bindCalculatorPeriod} from './calculator-period.mjs';
 import {bindSimpleRegion} from './simple-region-ui.mjs';
 const kinds={FLEX:'소진 시 주문',FIXED:'정기 주문',ONCE:'1회 주문'};
+const regionError='납품받을 지역을 선택해 주세요.';
 export function createSimpleQuoteUI({bridge}){
  const $=id=>document.getElementById(id),get=()=>bridge.getState().simpleQuote;
  const regionOwners=new Map();let mounted=false,numeric=null,latestWrite=Promise.resolve({ok:true}),q3Pending=false,q4Pending=false,localGeneration=0,forceSync=false;
@@ -87,7 +88,7 @@ export function createSimpleQuoteUI({bridge}){
  }
  function finishCount(){
   const field=$('simple-site-count');if(!numeric?.inspect().valid){bridge.error('err-q3','사업장 수를 확인해 주세요.');return Promise.resolve({ok:false,status:'INVALID_COUNT'});}
-  const parsed=numeric.read(field);if(parsed.value===''){field.setAttribute('aria-invalid','true');bridge.error('err-q3','사업장 수를 입력해 주세요.');notify();return Promise.resolve({ok:false,status:'INCOMPLETE_COUNT'});}
+  const parsed=numeric.read(field);if(parsed.value===''){field.setAttribute('aria-invalid','true');bridge.error('err-q3','사업장 수를 확인해 주세요.');notify();return Promise.resolve({ok:false,status:'INCOMPLETE_COUNT'});}
   return parsed.valid?applyCount(parsed.value,{shrink:true}):Promise.resolve({ok:false,status:'INVALID_COUNT'});
  }
  function activeRegions(){const value=get();return value.regionsDiffer?value.sites.map(site=>regionOwners.get(site.id)).filter(Boolean):[regionOwners.get('shared')].filter(Boolean);}
@@ -100,7 +101,7 @@ export function createSimpleQuoteUI({bridge}){
   const count=$('simple-site-count');
   if(!countValid()){count.focus();return;}
   const target=revealRegions()||count;
-  if(target!==count)bridge.error('err-q3','납품받을 지역을 선택해 주세요.');
+  if(target!==count)bridge.error('err-q3',regionError);
   target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',behavior:'instant'});
  }
  function closeRegions(){for(const owner of regionOwners.values())owner.close();}
@@ -110,9 +111,11 @@ export function createSimpleQuoteUI({bridge}){
   if(!controller){
    const bound=bindSimpleRegion(host,{idPrefix:key==='shared'?'simple-region':'simple-site-'+key,label,value,legacyText:raw,onSelect:selection=>{
     const next=structuredClone(get());if(key==='shared'){next.sharedRegionSelection=selection;next.sharedRegion=selectionText(selection);}else{const row=next.sites.find(site=>site.id===key);if(!row)return;row.regionSelection=selection;row.region=selectionText(selection);}write(next);
-    if(countValid()&&inspectSimpleQuote(bridge.getState()).stages.q3.ready)bridge.error('err-q3','');
+   },onDraftChange:()=>{
+    // Restoring the same district closes a draft without triggering onSelect.
+    if($('err-q3').textContent===regionError&&q3InputValid()&&inspectSimpleQuote(bridge.getState()).stages.q3.ready)bridge.error('err-q3','');
     notify();
-   },onDraftChange:notify});controller={...bound,host};regionOwners.set(key,controller);
+   }});controller={...bound,host};regionOwners.set(key,controller);
   }else controller.setValue(value,{legacyText:raw,force:forceSync});
   return controller;
  }

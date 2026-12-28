@@ -218,6 +218,13 @@ try{
        // 빈 알림 예시에서 Tab이 열린 메뉴 버튼으로 돌아오는 경로와 패널 내부 경로를 각각 검사한다.
        if(forcedColors==='none'){
          await press('Tab');assert.ok(await trigger.evaluate(n=>n===document.activeElement));
+         await press('Escape');await page.locator('[data-order-account-panel]:visible').waitFor({state:'hidden'});
+         await trigger.press('Enter');await focused('profile');await press('Tab');await focused('notifications');
+         await press('Enter');await page.locator('[data-obm-page=notifications] .obm-heading:focus').waitFor();
+         await page.locator('[data-obm-page=notifications] .obm-panel-content').evaluate(body=>{
+           const action=document.createElement('button');action.textContent='알림 보기';body.append(action);
+         });
+         await press('Tab');await page.getByRole('button',{name:'알림 보기',exact:true}).and(page.locator(':focus')).waitFor();
        } else await press('Shift+Tab');
        await press('Escape');
        await page.locator('[data-order-account-panel]:visible').waitFor({state:'hidden'});

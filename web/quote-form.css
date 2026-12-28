@@ -182,14 +182,14 @@
   background: #fff0f2;
   border-color: var(--ui-danger);
 }
-#section-q3 .qa-combo-editable[data-error=true] :is(input, .t-acc-chevron) { color: var(--ui-danger) }
+#section-q3 .qa-combo-editable[data-error=true] input { color: var(--ui-danger) }
 /* Match the editor close icon's ink to the panel inset without shrinking its hit target. */
-:is(#site-editor-dialog, #address-editor-dialog) .q4-regular-head > .ui-icon-button {
+:is(#site-editor-dialog, #address-editor-dialog, #q4-regular-dialog) .q4-regular-head > .ui-icon-button {
   --close-inset: calc(var(--ui-modal-inline) - (var(--ui-icon-target) - .75rem) / 2);
   top: var(--close-inset);
   right: var(--close-inset);
 }
-:is(#site-editor-dialog, #address-editor-dialog) .q4-regular-head > .ui-icon-button svg { width: 1.25rem; height: 1.25rem }
+:is(#site-editor-dialog, #address-editor-dialog, #q4-regular-dialog) .q4-regular-head > .ui-icon-button svg { width: 1.25rem; height: 1.25rem }
 :is(#site-name, #site-email, #q3-address-slot, #address-detail, #address-dropoff) { min-height: 3rem }
 #site-editor [data-q3-field][data-error=true] :is(.ui-input-control, .ui-phone-shell) {
   background: #fff0f2;
@@ -310,7 +310,6 @@ body[data-member-tools]:has(#page-form.active)::after {
   height: calc(124px + max(25px,env(safe-area-inset-bottom,0px)));
 }
 body[data-member-tools] { --action-slot: 0px }
-#page-form > .form-primary-actions { gap: 8px }
 #page-form > .form-primary-actions button {
   padding-inline: 4px;
   font-size: var(--type-label);

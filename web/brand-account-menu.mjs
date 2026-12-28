@@ -41,9 +41,11 @@ export function mountBrandAccountMenu(brand, initial = {}) {
   const period=word?.querySelector('.brand-dot,.ob-period')||brand.querySelector(':scope > .brand-dot');
   const periodOrigin=period?{parent:period.parentNode,next:period.nextSibling}:null;
   if(period&&word&&!word.contains(period))word.append(period);
-  const unique='order-account-'+(win.crypto?.randomUUID?.()||Math.random().toString(36).slice(2));
+  // A remounted screen retains the same accessible identity and keyboard target.
+  let instance=1;while(doc.getElementById('order-account-menu-'+instance))instance++;
+  const unique='order-account-menu-'+instance;
   const create=(tag,className,text)=>{const el=doc.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el;};
-  const button=(text,id)=>{const el=create('button','obm-row',text);el.type='button';el.dataset.obmItem=id;el.setAttribute('role','menuitem');return el;};
+  const button=(text,id)=>{const el=create('button','obm-row',text);el.id=unique+'-item-'+id.replaceAll('.','-');el.type='button';el.dataset.obmItem=id;el.setAttribute('role','menuitem');return el;};
   brand.classList.add('obm-brand');word?.classList.add('obm-wordmark');
   brand.removeAttribute('role');brand.removeAttribute('tabindex');
   const trigger=create('button','obm-trigger');trigger.type='button';trigger.dataset.orderAccountTrigger='';
@@ -52,7 +54,9 @@ export function mountBrandAccountMenu(brand, initial = {}) {
   panel.setAttribute('popover','manual');panel.setAttribute('role','menu');panel.setAttribute('aria-label','내 계정 메뉴');
   const surface=create('div','obm-surface t-morph');surface.dataset.open='false';
   const contents=create('div','obm-menu t-morph-menu');
-  const slider=create('div','obm-stack t-page-slide t-resize');slider.dataset.page='1';contents.append(slider);surface.append(contents);panel.append(surface);doc.body.append(panel);
+  const slider=create('div','obm-stack t-page-slide t-resize');slider.dataset.page='1';contents.append(slider);surface.append(contents);panel.append(surface);
+  // Preserve the host’s type and color scope when the menu enters the top layer.
+  (options.panelRoot?.contains(brand)?options.panelRoot:doc.body).append(panel);
   trigger.setAttribute('aria-controls',unique);
   // Use the installed semantic tokens. Only absent tokens receive the pinned
   // recipe defaults on this surface; the global token block is never duplicated.
@@ -67,7 +71,7 @@ export function mountBrandAccountMenu(brand, initial = {}) {
   if(jelly?.mount)player=jelly.mount(svg,{auto:!reduced(),interactive:false,minDelay:10000,maxDelay:15000});
   let authenticated=false,phase='closed',generation=0,navigation=0,arrivalGeneration=0,destroyed=false,paused=false,pageTimer=null,motionTimer=null,arrivalTimer=null,frame=null;
   let animations=[],authAnimations=[],pageAnimations=[],titleFlights=[],flights=[],lastRootRects=[],pages=[],unread=0,arrivalCount=0,swipe=null,blockClickUntil=0;
-  const titleById={root:'내 계정',profile:'프로필',notifications:'알림',manage:'관리','profile.account':'계정','profile.personal':'개인정보','profile.connections':'연결된 계정','manage.delivery':'납품일정','manage.payments':'결제 및 정산','manage.quotes':'오더 패스','manage.business':'사업장 관리','manage.dashboard':'대시보드'};
+  const titleById={root:'내 계정',profile:'프로필',notifications:'알림',manage:'관리','profile.account':'계정','profile.personal':'개인정보','profile.connections':options.nestedConnections?'간편 로그인':'연결된 계정','manage.delivery':'납품일정','manage.payments':'결제 및 정산','manage.quotes':'오더 패스','notifications.detail':'알림 상세','notifications.device':'이 기기 알림','manage.business':'사업장 관리','manage.dashboard':'대시보드'};
   const structure={profile:['profile.account','profile.personal','profile.connections'],manage:['manage.delivery','manage.payments','manage.quotes','manage.business','manage.dashboard']};
   const pathsByItem={
     'profile.account':'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-1c0-4 3-6 8-6s8 2 8 6v1',
@@ -81,7 +85,7 @@ export function mountBrandAccountMenu(brand, initial = {}) {
   function symbol(key){
     const ns='http://www.w3.org/2000/svg',mark=doc.createElementNS(ns,'svg');
     mark.setAttribute('viewBox',key?'0 0 24 24':'0 0 16 16');mark.setAttribute('aria-hidden','true');
-    mark.classList.add(key?'obm-symbol':'obm-arrow');
+    mark.classList.add(key?'obm-symbol':'obm-arrow');if(key)mark.classList.add('account-symbol');
     for(const d of key?[pathsByItem[key]]:['M6 4L10 8','M10 8L6 12']){
       const path=doc.createElementNS(ns,'path');path.setAttribute('d',d);mark.append(path);
     }
@@ -97,7 +101,8 @@ export function mountBrandAccountMenu(brand, initial = {}) {
     const parts=String(id).split('.');
     try{return parts.every((_,index)=>options.canAccess(parts.slice(0,index+1).join('.'))!==false);}catch{return false;}
   }
-  function notify(){options.onStateChange?.(inspect());}
+  let constructingParent=false;
+  function notify(){if(!constructingParent)options.onStateChange?.(inspect());}
   function inspect(){return {authenticated,phase,page:pages.at(-1)?.id||'root',stack:pages.map(page=>page.id),arrival:brand.dataset.accountArrival||'rest',arrivalCount,unread,source:'CODE1',destroyed};}
   function dot(index){
     const copy=doc.createElementNS('http://www.w3.org/2000/svg','svg');copy.setAttribute('viewBox','-100 -100 200 200');copy.setAttribute('aria-hidden','true');copy.classList.add('obm-point');copy.append(paths[index].cloneNode(true));return copy;
@@ -114,16 +119,23 @@ export function mountBrandAccountMenu(brand, initial = {}) {
         item.append(chevron());item.hidden=!allowed(key);item.onclick=()=>push(key,item);node.append(item);
       }
     }else{
-      const head=create('header','obm-panel-head'),back=create('button','obm-back');back.append(symbol());back.type='button';back.setAttribute('aria-label','이전 메뉴');back.dataset.obmBack='';back.onclick=()=>pop();
+      const head=create('header','obm-panel-head'),back=create('button','obm-back');
+      const direction=create('span','order-arrow-direction');direction.dataset.direction='left';direction.setAttribute('aria-hidden','true');
+      direction.append(symbol());back.append(direction);back.type='button';back.setAttribute('aria-label','이전 메뉴');back.dataset.obmBack='';back.onclick=()=>pop();
       const heading=create('h2','obm-heading',title);heading.tabIndex=-1;head.append(back,heading);node.append(head);
       const content=create('div','obm-panel-content');node.append(content);
       if(structure[id]){
         for(const key of structure[id]){
+          if(key==='profile.connections'&&options.nestedConnections)continue;
           const item=button('',key);item.hidden=!allowed(key);
           if(Object.hasOwn(pathsByItem,key))item.append(symbol(key));
           item.append(create('span','obm-label',titleById[key]));
           if(key!=='manage.business')item.append(chevron());
-          item.onclick=()=>push(key,item);content.append(item);
+          item.onclick=()=>{
+            if(!authenticated||!allowed(key))return;
+            if(key==='manage.business'&&options.openBusiness)return options.openBusiness();
+            push(key,item);
+          };content.append(item);
         }
         if(id==='profile'&&typeof options.navigate==='function'){
           const logout=button('','profile.logout');logout.hidden=!allowed('profile.logout');
@@ -138,7 +150,7 @@ export function mountBrandAccountMenu(brand, initial = {}) {
           if(abort.signal.aborted)return;
           if(typeof options.renderPanel!=='function')throw Error('PANEL_ADAPTER_UNAVAILABLE');
           content.replaceChildren();
-          return options.renderPanel({id,container:content,signal:abort.signal,close:()=>close(),back:()=>pop(),push:(nextId,nextTitle)=>push(nextId,null,nextTitle),navigate:target=>options.navigate?.(target),setUnread});
+          return options.renderPanel({id,container:content,signal:abort.signal,close:()=>close(),back:()=>pop(),push:(nextId,nextTitle,opener=null)=>push(nextId,opener,nextTitle),navigate:target=>options.navigate?.(target),setUnread});
         }).then(dispose=>{
           if(abort.signal.aborted){if(typeof dispose==='function')dispose();return;}
           entry.dispose=typeof dispose==='function'?dispose:null;content.removeAttribute('aria-busy');resize();
@@ -154,7 +166,16 @@ export function mountBrandAccountMenu(brand, initial = {}) {
   }
   const root=makePage('root');pages=[root];root.node.dataset.pageId='1';slider.append(root.node);
   function measure(node){return Math.max(144,node.scrollHeight||node.getBoundingClientRect().height||144);}
-  function resize(){if(phase==='closed'||destroyed)return;const current=pages.at(-1),height=measure(current.node)+'px';if(slider.style.height!==height)slider.style.height=height;position();}
+  let resizeMotion=null;
+  function resize(){
+    if(phase==='closed'||destroyed)return;
+    const current=pages.at(-1),height=measure(current.node);
+    if(slider.style.height!==height+'px'){
+      if(options.resize)resizeMotion=options.resize(slider,{height},{duration:time('--stack-height-dur',380)});
+      else slider.style.height=height+'px';
+    }
+    position();
+  }
   function logoBounds(){
     const boxes=paths.map(path=>path.getBoundingClientRect()).filter(box=>box.width>0&&box.height>0);
     if(boxes.length===paths.length){
@@ -258,14 +279,14 @@ export function mountBrandAccountMenu(brand, initial = {}) {
   function pageTransition(from,to,back=false,focus=true,enabled=true,progress=0){
     win.clearTimeout(pageTimer);clearPageMotion();const version=++navigation;
     const label=back?null:from.focus?.querySelector?.('.obm-label'),labelBox=label?.getBoundingClientRect(),origin=labelBox?{left:labelBox.left,top:labelBox.top,width:labelBox.width,height:labelBox.height,fontSize:Number.parseFloat(win.getComputedStyle(label).fontSize)}:null;
-    const fromHeight=slider.getBoundingClientRect().height||measure(from.node);from.node.dataset.pageId=back?'2':'1';to.node.dataset.pageId=back?'1':'2';
+    const fromHeight=slider.getBoundingClientRect().height||measure(from.node);resizeMotion?.cancel();from.node.dataset.pageId=back?'2':'1';to.node.dataset.pageId=back?'1':'2';
     from.node.inert=true;from.node.setAttribute('aria-hidden','true');to.node.inert=false;to.node.removeAttribute('aria-hidden');
     for(const item of to.node.querySelectorAll('[data-obm-selected]'))delete item.dataset.obmSelected;
     const width=slider.getBoundingClientRect().width||Math.max(1,parseFloat(panel.style.width)-20)||300,{fromLayer,toLayer}=stackLayers(from,to,back);
     slider.dataset.page=back?'2':'1';slider.style.height=fromHeight+'px';
     slider.style.setProperty('--page-exit-enabled',enabled&&!reduced()?'1':'0');
     void slider.offsetHeight;slider.dataset.page=back?'1':'2';resize();
-    const end=()=>{if(version!==navigation||destroyed)return;settlePages();if(focus){const target=back?(to.focus||to.node.querySelector('[data-obm-item]')):to.node.querySelector('h2,[data-obm-item]');target?.focus({preventScroll:true});}notify();};
+    const end=()=>{if(version!==navigation||destroyed)return;settlePages();if(focus){const target=back?(to.focus||to.node.querySelector('[data-obm-item]')):to.node.querySelector('h2,[data-obm-item]');if(canFocus())target?.focus({preventScroll:true});}notify();};
     if(reduced()||!enabled)end();else{
       panel.dataset.stackMoving='true';const duration=Math.max(90,time('--stack-push-dur',420)*(1-progress)),timing={duration,easing:easing('--stack-ease'),fill:'both'};
       stackAnimate(fromLayer,[{transform:`translateX(${back?width*progress:0}px)`},{transform:`translateX(${back?width:-width*.3}px)`}],timing);
@@ -275,15 +296,76 @@ export function mountBrandAccountMenu(brand, initial = {}) {
     }
     notify();
   }
+  // Dirty forms share the same leave decision for Back, swipe, close and permission changes.
+  let leavePending=null,accessPending=null,destroying=false;
+  const canFocus=()=>doc.hasFocus()||win.navigator.userActivation?.isActive===true;
+  const approvedPages=new WeakSet();
+  function leavePages(reason){return reason==='back'||reason==='access'?[pages.at(-1)]:pages.slice(1).reverse();}
+  function leaveGuards(selected){
+    if(destroying)return [];
+    return selected.filter(page=>page&&page.id!=='root'&&!approvedPages.has(page)&&
+      (typeof page.dispose?.beforeLeave==='function'||typeof options.beforeLeave==='function'));
+  }
+  function requestLeave(reason,retry,current=()=>true){
+    if(destroyed)return Promise.resolve(false);
+    const selected=leavePages(reason),guards=leaveGuards(selected);
+    if(leavePending){
+      const pending=leavePending;
+      return pending.reason===reason&&pending.selected.length===selected.length&&pending.selected.every((page,index)=>page===selected[index])?pending.promise:Promise.resolve(false);
+    }
+    if(!guards.length)return Promise.resolve(current()&&retry()!==false);
+    const pending={reason,selected,promise:null};leavePending=pending;
+    pending.promise=Promise.resolve().then(async()=>{
+      for(const page of guards){
+        if(destroyed||page.abort.signal.aborted||!pages.includes(page))return false;
+        const context={reason,id:page.id,signal:page.abort.signal,confirmationContainer:pages.at(-1)?.node.querySelector('.obm-panel-content')||panel};
+        if(typeof page.dispose?.beforeLeave==='function'&&await page.dispose.beforeLeave(context)!==true)return false;
+        if(typeof options.beforeLeave==='function'&&await options.beforeLeave(context)!==true)return false;
+      }
+      if(destroyed||selected.some(page=>!pages.includes(page)||page.abort.signal.aborted)||!current())return false;
+      guards.forEach(page=>approvedPages.add(page));
+      return retry()!==false;
+    }).catch(error=>{options.onError?.({id:pages.at(-1)?.id,error});return false;}).finally(()=>{if(leavePending===pending)leavePending=null;});
+    return pending.promise;
+  }
+  function reconcileAccess(){
+    if(accessPending)return accessPending;
+    const pending=Promise.resolve().then(async()=>{
+      while(!destroyed&&phase!=='closed'&&phase!=='closing'&&pages.length>1&&!allowed(pages.at(-1).id)){
+        // An already requested close/back owns its decision. Never prompt again
+        // after a veto, and only continue after an actual successful operation.
+        if(leavePending){if(!await leavePending.promise)break;continue;}
+        const previous=pages.at(-1);
+        const accepted=await requestLeave('access',()=>pop({animate:false,focus:false}),
+          ()=>pages.at(-1)===previous&&!allowed(previous.id));
+        if(!accepted||pages.at(-1)===previous)break;
+      }
+    }).catch(error=>options.onError?.({id:pages.at(-1)?.id,error})).finally(()=>{
+      if(accessPending===pending)accessPending=null;if(!destroyed)resize();
+    });
+    accessPending=pending;return pending;
+  }
+  function requestClose(settings={}){
+    if(phase==='closed')return Promise.resolve(true);
+    return requestLeave('close',()=>close(settings));
+  }
+  function requestBack(settings={}){
+    if(pages.length<2)return Promise.resolve(false);
+    return requestLeave('back',()=>pop(settings));
+  }
   function disposePage(page){page.abort.abort();page.dispose?.();page.node.remove();}
+  function validPage(id,title){
+    return Object.hasOwn(titleById,id)||(typeof title==='string'&&title.trim().length>0&&title.length<=80&&/^(profile|notifications|manage)\.[a-z0-9.-]{1,100}$/.test(id));
+  }
   function push(id,source=null,title=null){
-    const extra=typeof title==='string'&&title.trim().length>0&&title.length<=80&&/^(profile|notifications|manage)\.[a-z0-9.-]{1,100}$/.test(id);
-    if(!authenticated||phase==='closed'||destroyed||!allowed(id)||(!Object.hasOwn(titleById,id)&&!extra)||id==='root')return false;
+    if(leavePending)return false;
+    if(!authenticated||phase==='closed'||destroyed||!allowed(id)||!validPage(id,title)||id==='root')return false;
     settlePages();const from=pages.at(-1);if(from.id===id)return true;from.focus=source||doc.activeElement;
     if(source)source.dataset.obmSelected='true';
     const next=makePage(id,title||titleById[id]);pages.push(next);pageTransition(from,next);return true;
   }
   function pop(settings={}){
+    if(leaveGuards([pages.at(-1)]).length){void requestBack(settings);return false;}
     if(pages.length<2)return false;settlePages();const from=pages.pop(),to=pages.at(-1);
     from.abort.abort();from.dispose?.();pageTransition(from,to,true,settings.focus!==false,settings.animate!==false);return true;
   }
@@ -294,6 +376,7 @@ export function mountBrandAccountMenu(brand, initial = {}) {
     event.preventDefault();blockClickUntil=win.performance.now()+400;
     const progress=gesture.offset/gesture.width,velocity=event.timeStamp-gesture.lastTime<100?gesture.velocity:0;
     if(!cancel&&(progress>=.35||(progress>.03&&velocity>500))){
+      if(leaveGuards([pages.at(-1)]).length){delete slider.dataset.obmDragging;settlePages();void requestBack();return;}
       delete slider.dataset.obmDragging;const from=pages.pop(),to=pages.at(-1);from.abort.abort();from.dispose?.();pageTransition(from,to,true,true,true,progress);return;
     }
     const version=++navigation,duration=Math.max(90,time('--stack-push-dur',420)*progress),timing={duration,easing:easing('--stack-ease'),fill:'both'};
@@ -303,9 +386,17 @@ export function mountBrandAccountMenu(brand, initial = {}) {
     pageTimer=win.setTimeout(()=>{if(version===navigation&&!destroyed){settlePages();notify();}},duration+20);
   }
   function resetPages(){++navigation;win.clearTimeout(pageTimer);while(pages.length>1)disposePage(pages.pop());settlePages();}
-  function open(section=null,{last=false}={}){
-    if(!authenticated||destroyed||paused||(section&&!allowed(section)))return false;
-    if(phase==='open'||phase==='opening'){if(section)push(section);return true;}
+  function open(section=null,{last=false,title=null,parents=false}={}){
+    const openSection=()=>{
+      const parent=section?.split('.')[0];
+      if(parents&&parent&&parent!==section&&Object.hasOwn(titleById,parent)&&!pages.some(p=>p.id===parent)){
+        constructingParent=true;
+        try{push(parent);}finally{constructingParent=false;}
+      }
+      return push(section,null,title);
+    };
+    if(!authenticated||destroyed||paused||(section&&(!allowed(section)||!validPage(section,title))))return false;
+    if(phase==='open'||phase==='opening')return section?openSection():true;
     const prepareOrigin=phase==='closed';
     if(prepareOrigin)surface.style.transitionProperty='none';
     const from=points(),version=++generation;cancelArrival();halt();
@@ -319,24 +410,33 @@ export function mountBrandAccountMenu(brand, initial = {}) {
     // Measure the final row positions without freezing layout or scaling text.
     lastRootRects=rootPointsAtRest();
     pointTravel(from,lastRootRects,duration);
-    completeMotion(version,duration+2*time('--duration-stagger',40),()=>{phase='open';delete root.node.dataset.pointsMoving;lastRootRects=rootPointsAtRest();if(section)push(section);else{const items=[...root.node.querySelectorAll('[data-obm-item]')].filter(item=>!item.hidden);items[last?items.length-1:0]?.focus({preventScroll:true});}notify();});notify();return true;
+    completeMotion(version,duration+2*time('--duration-stagger',40),()=>{phase='open';delete root.node.dataset.pointsMoving;lastRootRects=rootPointsAtRest();if(section)openSection();else{const items=[...root.node.querySelectorAll('[data-obm-item]')].filter(item=>!item.hidden);if(canFocus())items[last?items.length-1:0]?.focus({preventScroll:true});}notify();});notify();return true;
   }
   function close({focus=true,immediate=false}={}){
+    if(authenticated&&phase!=='closed'&&leaveGuards(pages.slice(1)).length){void requestClose({focus,immediate});return false;}
     if(phase==='closed'||destroyed)return false;
     const from=points(),to=paths.map(path=>path.getBoundingClientRect()),version=++generation;settlePages();halt();
     phase='closing';trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-label',authenticated?'계정 메뉴 열기':'Order 로고');panel.inert=true;root.node.dataset.pointsMoving='true';
-    const finish=()=>{surface.dataset.open='false';try{if(panel.matches(':popover-open'))panel.hidePopover();}catch{}panel.hidden=true;panel.inert=false;phase='closed';brand.dataset.accountOpen='false';svg.style.opacity='';delete root.node.dataset.pointsMoving;resetPages();restoreIdle();if(focus)trigger.focus({preventScroll:true});notify();};
+    const finish=()=>{surface.dataset.open='false';try{if(panel.matches(':popover-open'))panel.hidePopover();}catch{}panel.hidden=true;panel.inert=false;phase='closed';brand.dataset.accountOpen='false';svg.style.opacity='';delete root.node.dataset.pointsMoving;resetPages();restoreIdle();if(focus&&canFocus())trigger.focus({preventScroll:true});notify();};
     if(immediate||reduced()){finish();return true;}
     const duration=time('--morph-close-dur',250);surface.dataset.open='false';
     pointTravel(from,to,duration);completeMotion(version,duration+2*time('--duration-stagger',40),finish);notify();return true;
   }
+  let pendingArrival=null;
   function setAuthenticated(value,{animate:shouldAnimate=true}={}){
     const next=value===true,changed=next!==authenticated,before=trigger.getBoundingClientRect();
-    if(changed)cancelArrival();
-    if(!next&&phase!=='closed')close({focus:false,immediate:true});authenticated=next;brand.dataset.authenticated=String(next);
+    if(changed){pendingArrival=null;delete brand.dataset.arrivalPending;cancelArrival();}
+    // An expired or ended session cannot be kept open by a pending draft dialog.
+    authenticated=next;
+    if(!next&&phase!=='closed')close({focus:false,immediate:true});
+    brand.dataset.authenticated=String(next);
     trigger.setAttribute('aria-label',next?(phase==='closed'?'계정 메뉴 열기':'계정 메뉴 닫기'):'Order 로고');
     if(next){trigger.setAttribute('aria-haspopup','menu');trigger.setAttribute('aria-expanded',String(['open','opening'].includes(phase)));}else{trigger.removeAttribute('aria-haspopup');trigger.removeAttribute('aria-expanded');}
-    if(changed&&shouldAnimate)arrival({left:before.left,top:before.top},next);
+    if(changed&&shouldAnimate){
+      const origin={left:before.left,top:before.top};
+      if(paused&&next&&!reduced()){pendingArrival=origin;brand.dataset.arrivalPending='true';}
+      else arrival(origin,next);
+    }
     notify();return authenticated;
   }
   function cancelArrival(){
@@ -360,7 +460,7 @@ export function mountBrandAccountMenu(brand, initial = {}) {
       {transform:'translate(0,0)',offset:1}
     ],{duration,fill:'both',easing:'linear'});
     motion.id='order-brand-arrival';
-    const fade=period?.animate?.([{opacity:next?1:0},{opacity:next?0:1}],{duration:300,fill:'both'});
+    const fade=period?.animate?.([{width:'9px',opacity:next?1:0},{width:'9px',opacity:next?0:1}],{duration:300});
     if(fade)fade.id='order-brand-period';
     authAnimations=[motion,fade].filter(Boolean);for(const animation of authAnimations)animation.finished.catch(()=>{});
     arrivalTimer=win.setTimeout(()=>{arrivalTimer=null;if(!destroyed&&!paused&&arrivalGeneration===version&&!reduced())player?.gather?.();},duration*.48);
@@ -369,8 +469,13 @@ export function mountBrandAccountMenu(brand, initial = {}) {
     });
     notify();return true;
   }
-  function pause(){paused=true;cancelArrival();close({focus:false,immediate:true});trigger.disabled=true;player?.stopRandom?.();player?.stop?.();}
-  function resume(){paused=false;trigger.disabled=false;restoreIdle();}
+  function pause(){paused=true;brand.dataset.motionPaused='true';cancelArrival();close({focus:false,immediate:true});trigger.disabled=true;player?.stopRandom?.();player?.stop?.();}
+  function resume(){
+    if(destroyed||!paused)return;
+    paused=false;delete brand.dataset.motionPaused;trigger.disabled=false;
+    const origin=pendingArrival;pendingArrival=null;delete brand.dataset.arrivalPending;
+    if(!origin||!authenticated||!arrival(origin))restoreIdle();
+  }
   function setUnread(value){
     if(!Number.isSafeInteger(value)||value<0)return false;const changed=value!==unread;unread=value;
     for(const badge of badges){badge.firstElementChild.textContent=value>99?'99+':String(value);if(changed&&value>0){badge.dataset.open='false';void badge.offsetWidth;}badge.dataset.open=String(value>0);}
@@ -378,17 +483,19 @@ export function mountBrandAccountMenu(brand, initial = {}) {
   }
   function update(next={}){
     Object.assign(options,next);
+    brand.dataset.motionReduced=String(reduced());
     if(Object.hasOwn(next,'authenticated'))setAuthenticated(next.authenticated,{animate:next.animate!==false});
     if(Object.hasOwn(next,'unread'))setUnread(next.unread);
     if(Object.hasOwn(next,'canAccess')||Object.hasOwn(next,'navigate')){
       for(const page of pages)for(const item of page.node.querySelectorAll('[data-obm-item]'))item.hidden=!allowed(item.dataset.obmItem);
-      while(pages.length>1&&!allowed(pages.at(-1).id))pop({animate:false,focus:false});
+      void reconcileAccess();
       resize();
     }
   }
   function destroy(){
-    if(destroyed)return;close({focus:false,immediate:true});destroyed=true;++generation;++navigation;halt();cancelArrival();controller.abort();preference?.removeEventListener?.('change',preferenceChanged);win.clearTimeout(pageTimer);win.cancelAnimationFrame?.(frame);observer?.disconnect();for(const page of pages)disposePage(page);player?.destroy?.();panel.remove();
-    original.parent.insertBefore(svg,original.next?.parentNode===original.parent?original.next:null);trigger.remove();svg.style.opacity='';brand.classList.remove('obm-brand');word?.classList.remove('obm-wordmark');delete brand.dataset.authenticated;delete brand.dataset.accountOpen;delete brand.dataset.accountArrivalCount;
+    if(destroyed)return;
+    destroying=true;close({focus:false,immediate:true});resizeMotion?.cancel();destroyed=true;++generation;++navigation;halt();cancelArrival();controller.abort();preference?.removeEventListener?.('change',preferenceChanged);win.clearTimeout(pageTimer);win.cancelAnimationFrame?.(frame);observer?.disconnect();for(const page of pages)disposePage(page);player?.destroy?.();panel.remove();
+    original.parent.insertBefore(svg,original.next?.parentNode===original.parent?original.next:null);trigger.remove();svg.style.opacity='';brand.classList.remove('obm-brand');word?.classList.remove('obm-wordmark');delete brand.dataset.authenticated;delete brand.dataset.accountOpen;delete brand.dataset.accountArrivalCount;delete brand.dataset.motionPaused;delete brand.dataset.motionReduced;delete brand.dataset.arrivalPending;
     if(periodOrigin&&period.parentNode!==periodOrigin.parent)periodOrigin.parent.insertBefore(period,periodOrigin.next?.parentNode===periodOrigin.parent?periodOrigin.next:null);
     for(const [key,value] of Object.entries(original.sizing))if(value)brand.style.setProperty(key,value);else brand.style.removeProperty(key);
     for(const [name,value] of [['role',original.role],['tabindex',original.tabindex],['aria-label',original.label]])if(value===null)brand.removeAttribute(name);else brand.setAttribute(name,value);
@@ -429,18 +536,28 @@ export function mountBrandAccountMenu(brand, initial = {}) {
   on(panel,'keydown',event=>{
     if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();return;}
     if(event.target.matches('input,textarea,select,[contenteditable=true]'))return;
+    // With no interactive content after a panel heading, some browsers send
+    // Tab to the address bar. Return to the opener without trapping the next Tab.
+    if(event.key==='Tab'&&!event.shiftKey&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&event.target.matches('.obm-heading')){
+      const body=event.target.closest('[data-obm-page]').querySelector('.obm-panel-content');
+      const candidates=body.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex],[contenteditable="true"],iframe,audio[controls],video[controls]');
+      if(![...candidates].some(el=>el.tabIndex>=0&&!el.matches(':disabled')&&!el.closest('[hidden],[inert]')&&el.getClientRects().length)){
+        event.preventDefault();trigger.focus({preventScroll:true});return;
+      }
+    }
     if(event.key==='ArrowLeft'&&pages.length>1){event.preventDefault();pop();return;}
     const items=[...pages.at(-1).node.querySelectorAll('[data-obm-item], [data-obm-back]')].filter(el=>!el.disabled&&!el.closest('[hidden],[inert]'));
-    if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)&&items.length){event.preventDefault();const current=items.indexOf(doc.activeElement),target=event.key==='Home'?0:event.key==='End'?items.length-1:(current+(event.key==='ArrowUp'?-1:1)+items.length)%items.length;items[target].focus();}
+    if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)&&items.length){event.preventDefault();const current=items.indexOf(doc.activeElement),target=event.key==='Home'?0:event.key==='End'?items.length-1:(current+(event.key==='ArrowUp'?-1:1)+items.length)%items.length;if(canFocus())items[target].focus();}
   });
   on(doc,'pointerdown',event=>{if(phase!=='closed'&&!panel.contains(event.target)&&!trigger.contains(event.target))close({focus:false});});
   on(doc,'focusin',event=>{if(['open','opening'].includes(phase)&&!panel.contains(event.target)&&!trigger.contains(event.target))close({focus:false});});
   const updatePosition=()=>{win.cancelAnimationFrame?.(frame);frame=win.requestAnimationFrame?.(()=>{if(phase!=='closed')position();});};
   on(win,'resize',updatePosition);on(doc,'scroll',updatePosition,{capture:true,passive:true});if(win.visualViewport){on(win.visualViewport,'resize',updatePosition);on(win.visualViewport,'scroll',updatePosition);}
   const observer=win.ResizeObserver?new win.ResizeObserver(()=>resize()):null;observer?.observe(root.node);
-  function preferenceChanged(){if(reduced()){cancelArrival();settlePages();if(phase==='opening'){++generation;halt();phase='open';delete root.node.dataset.pointsMoving;}else if(phase==='closing')close({immediate:true});player?.stopRandom?.();player?.stop?.();}else restoreIdle();}
+  function preferenceChanged(){brand.dataset.motionReduced=String(reduced());if(reduced()){cancelArrival();settlePages();if(phase==='opening'){++generation;halt();phase='open';delete root.node.dataset.pointsMoving;}else if(phase==='closing')close({immediate:true});player?.stopRandom?.();player?.stop?.();}else restoreIdle();}
   preference?.addEventListener?.('change',preferenceChanged);
-  const api={setAuthenticated,setUnread,update,open,close,back:pop,show:push,pause,resume,arrival,destroy,inspect,trigger,panel};brand.__orderAccountMenu=api;
+  const api={setAuthenticated,setUnread,update,open,close,requestClose,requestBack,back:pop,show:push,pause,resume,arrival,destroy,inspect,trigger,panel};brand.__orderAccountMenu=api;
+  brand.dataset.motionReduced=String(reduced());
   setAuthenticated(options.authenticated===true,{animate:false});setUnread(options.unread||0);
   if(authenticated&&options.animateInitial===true)arrival(options.arrivalOrigin);
   return api;
@@ -457,7 +574,7 @@ export const brandAccountMenuCss=String.raw`
 .obm-brand[data-account-open=true] .obm-trigger{background:transparent}
 .obm-brand .obm-trigger>svg{display:block!important;width:var(--obm-svg-w,59.343px)!important;height:var(--obm-svg-h,29.047px)!important;max-width:none;margin:0!important;left:var(--obm-svg-x,-3.7346px)!important;top:calc(50% - var(--obm-mark-h,20.7478px)/2 + var(--obm-svg-y,-4.1496px))!important;position:absolute!important;pointer-events:none;overflow:visible}
 @media(forced-colors:none){
-  .obm-brand .obm-trigger:focus-visible,.obm-panel :is(.obm-row,.obm-back,.obm-retry):focus-visible{outline:0}
+  .obm-brand .obm-trigger:focus-visible,.obm-panel :is(.obm-row,.obm-back,.obm-retry):focus-visible{outline:revert}
 }
 @media(forced-colors:active){
   .obm-brand .obm-trigger:focus-visible,.obm-panel button:focus-visible{outline:2px solid Highlight;outline-offset:-2px}
@@ -479,7 +596,7 @@ export const brandAccountMenuCss=String.raw`
   .obm-panel .obm-row:hover .obm-chevron .obm-arrow{color:var(--intro-blue,#315de6)}
 }
 .obm-arrow path{vector-effect:non-scaling-stroke;transform-origin:10px 8px}
-.obm-back .obm-arrow{rotate:180deg}
+.obm-back .order-arrow-direction{display:inline-flex;width:20px;height:20px;line-height:0;transform:rotate(180deg)}
 @media(prefers-reduced-motion:no-preference){
   .obm-arrow,.obm-arrow path{transition:transform 350ms cubic-bezier(.22,1,.36,1)}
   .obm-panel button:hover .obm-arrow{transform:translateX(2px)}

@@ -165,8 +165,9 @@ function social(signup){
 function signupOptions(){
   return `<div class="password-meter" data-level="0"><div class="liquid-segments">${'<i><b></b><em aria-hidden="true"></em></i>'.repeat(4)}</div><p class="meter-label" aria-live="polite">${meterText[0]}</p></div>
     <div class="consent-block">${consents.map(([name,text,action,aria],i)=>`<div class="consent-line"${i===1?' hidden':''}>
-      <label class="check-row access-check"><input autocomplete="off" type="checkbox" name="${name}"${i<2?' required':''}>${mark}<span>${text}</span></label>
-      <button type="button" class="consent-details t-learn" data-action="${action}" aria-label="${aria}"><span class="t-learn-chevron" aria-hidden="true">${chevron}</span></button></div>`).join('')}</div>`;
+      <label class="check-row access-check"><input autocomplete="off" type="checkbox" name="${name}"${i<2?' required aria-errormessage="access-consent-error"':''}>${mark}<span>${text}</span></label>
+      <button type="button" class="consent-details t-learn" data-action="${action}" aria-label="${aria}"><span class="t-learn-chevron" aria-hidden="true">${chevron}</span></button></div>`).join('')}
+      <span class="access-sr" id="access-consent-error" data-consent-feedback role="status"></span></div>`;
 }
 function recoveryOptions(){
   return `<fieldset class="recovery-methods"><legend>복구 방법</legend>${methods.map(([value,label])=>`<label class="access-check"><input autocomplete="off" type="radio" name="recovery-method" value="${value}"${value==='send-reset'?' checked':''}><i class="order-choice-mark" aria-hidden="true"></i>${label}</label>`).join('')}</fieldset>`;
@@ -198,9 +199,19 @@ export function createAccountAccess(root,{signIn}={}){
     root.replaceChildren();delete root.dataset.authScreen;delete sheet.dataset.authScreen;
   }
   function stage(mode,label){
+    const reading=mode==='terms';
+    const slide=sheet.open&&now()&&reading!==(now()==='terms')&&!reduced();
+    const height=slide&&sheet.getBoundingClientRect().height;
     sheet.setAttribute('aria-label',label);
     sheet.dataset.authScreen=root.dataset.authScreen=mode;
     scroll.scrollTop=0;
+    if(height){
+      const timing={duration:280,easing:'cubic-bezier(.22,1,.36,1)'};
+      sheet.animate([{height:height+'px'},{height:sheet.getBoundingClientRect().height+'px'}],timing);
+      find(reading?'.terms-page':'.access-body').animate([
+        {opacity:.15,transform:'translateX('+(reading?34:-34)+'px)'},{opacity:1,transform:'translateX(0)'}
+      ],timing);
+    }
   }
   function focusEntry(){
     (matchMedia('(pointer:coarse)').matches?find('h1'):find('[name=email]')).focus({preventScroll:true});
@@ -212,7 +223,7 @@ export function createAccountAccess(root,{signIn}={}){
     status.textContent=text;
     status.scrollIntoView({block:'nearest',behavior:'instant'});
   }
-  function error(input,message=''){
+  function error(input,message='',shake=true){
     const wrapper=input.closest('.access-field');
     input.setAttribute('aria-invalid',String(!!message));
     wrapper.querySelector('[data-field-message]').textContent=message;
@@ -226,12 +237,15 @@ export function createAccountAccess(root,{signIn}={}){
       const duration=now()==='login'?5000:now()==='signup'&&input.name==='email'?2500:1800;
       timers.set(input,setTimeout(()=>{wrapper.classList.remove('shows-message');timers.delete(input);},duration));
     }
-    if(message&&!reduced())wrapper.querySelector('.input-shell').animate([{translate:'0'},{translate:'-4px'},{translate:'4px'},{translate:'0'}],{duration:250});
+    if(message&&shake&&!reduced())wrapper.querySelector('.input-shell').animate({
+      transform:['translateX(0)','translateX(6px)','translateX(-6px)','translateX(4px)','translateX(0)'],
+      offset:[0,.2857,.5714,.7857,1]
+    },280);
     return !message;
   }
   function requirements(input,checking){
     const label=find('.meter-label');
-    if(!label)return;
+    if(!label||checking&&label.querySelector('[data-requirement=missing]'))return;
     const parts=rules.map(([text,pattern],i)=>{
       const part=document.createElement('span');
       part.textContent=text;
@@ -239,6 +253,9 @@ export function createAccountAccess(root,{signIn}={}){
       return [part,[', ',', ','를 포함해 ',' 입력해 주세요.'][i]];
     });
     label.replaceChildren(...parts.flat());
+    if(checking&&!reduced())for(const part of label.querySelectorAll('[data-requirement=missing]')){
+      part.animate([0,-2,2,-1,1,0].map(x=>({transform:'translateX('+x+'px)'})),{duration:240,easing:'ease-in-out'});
+    }
   }
   function submit(){
     if(composing||now()==='terms')return;
@@ -267,8 +284,10 @@ export function createAccountAccess(root,{signIn}={}){
     }
     if(signup&&(!required.checked||!privacy.checked)){
       const target=required.checked?privacy:required;
-      notice(required.checked?'개인정보 수집 및 이용 안내를 확인해 주세요.':'필수 약관에 동의해 주세요.',find('.consent-block'));
-      target.focus();return;
+      find('[data-consent-feedback]').textContent=required.checked?'개인정보 수집 및 이용 안내를 확인해 주세요.':'필수 약관에 동의해 주세요.';
+      target.focus({preventScroll:true});
+      target.closest('label').scrollIntoView({block:'nearest',behavior:'instant'});
+      return;
     }
     if(now()==='login'&&typeof signIn==='function'){
       // Only a caller-provided sign-in service can accept the credentials.
@@ -341,6 +360,7 @@ export function createAccountAccess(root,{signIn}={}){
       find('[data-action=send-reset]').textContent=methods.find(([value])=>value===target.value)[2];
     }
     if(target.type==='checkbox')target.removeAttribute('aria-invalid');
+    if(target.name==='required-consent'||target.name==='privacy-ack')find('[data-consent-feedback]').textContent='';
     if(target.name==='required-consent'){
       const privacy=find('[name=privacy-ack]');
       privacy.closest('.consent-line').hidden=!target.checked;
@@ -363,9 +383,22 @@ export function createAccountAccess(root,{signIn}={}){
     life.signal.addEventListener('abort',()=>choices.cancel(),{once:true});
     if(mode==='signup'){
       linkStrength(root,life,{reduced},{strength,meterText,uid:key=>'access-'+key});
-      const password=find('[name=password]');
-      password.addEventListener('focus',()=>requirements(password,false),opts);
-      password.addEventListener('blur',()=>{if(password.value)requirements(password,true);},opts);
+      const email=find('[name=email]'),password=find('[name=password]');
+      // Tab resumes editing. Focus moved by a failed submission must keep the error visible.
+      let tabbing=false;
+      root.addEventListener('keydown',event=>{tabbing=event.key==='Tab';},opts);
+      root.addEventListener('keyup',()=>{tabbing=false;},opts);
+      root.addEventListener('focusin',({target})=>{
+        if(tabbing&&(target===email||target===password)&&target.getAttribute('aria-invalid')==='true')error(target);
+        tabbing=false;
+      },opts);
+      email.addEventListener('blur',()=>{
+        if(!composing&&email.value.trim())error(email,window.OrderEmail.parse(email.value).valid?'':'이메일 양식을 확인해 주세요',false);
+      },opts);
+      password.addEventListener('focus',()=>{if(password.getAttribute('aria-invalid')!=='true')requirements(password,false);},opts);
+      password.addEventListener('blur',event=>{
+        if(password.value&&event.relatedTarget?.dataset.action!=='password-visibility')requirements(password,true);
+      },opts);
     }
     root.addEventListener('click',click,opts);
     root.addEventListener('input',edit,opts);

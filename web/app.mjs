@@ -1009,7 +1009,6 @@ async function upsertSku(confirmed=false){
  if(!wasInitial)requestAnimationFrame(()=>$('added-lines').querySelector(`[data-line-id="${CSS.escape(String(copy.id))}"] button`)?.focus({preventScroll:true}));
 }
 function finishAddress(){if(!guardPendingEdits('q3-next'))return;if(!S.locations.length)return err('err-q3','사업장을 먼저 추가해 주세요.');return withStoredEmailProofs('q3-next',proofs=>{const bad=S.locations.find(site=>OrderSiteContract.issues(site,{emailProof:proofs.get(site.id)}).length);if(bad){const issues=OrderSiteContract.issues(bad,{emailProof:proofs.get(bad.id)});if(issues.every(OrderSiteContract.isAwaiting)){refreshCompletionBadges();return false;}err('err-q3',issues[0].message);editSite(bad.id);q3PaintErrors(issues);return false;}err('err-q3','');if(changeOpen('q4'))navigateRegularStage('q4');return true;});}
-function finishMode(){if(!requestValidationFeedback('q4-finish'))return;err('err-q4','');if(changeOpen(''))navigateRegularStage(null)}
 $('guest-detailed').onclick=()=>{
  if(simpleMode){
   if(onModeRequest)return onModeRequest(false);
@@ -1035,7 +1034,11 @@ document.querySelectorAll('.accordion-trigger[data-open]').forEach(b=>b.addEvent
   if(changeOpen('q3'))navigateRegularStage('q3');
   return;
  }
- if(S.open==='q4'&&target==='q4')return simpleMode?simpleUI.finishOrder():finishMode();
+ if(S.open==='q4'&&target==='q4'){
+  if(simpleMode)return simpleUI.finishOrder();
+  if(changeOpen(''))navigateRegularStage(null);
+  return;
+ }
  changeOpen(S.open===target?'':target);
 }));
 $('picks-housing').onclick=$('picks-size').onclick=$('picks-pack').onclick=e=>{
