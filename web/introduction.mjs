@@ -170,6 +170,8 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     const target=new URL(win.location.href);
     target.searchParams.delete('quote');target.searchParams.delete('step');
     target.searchParams.set('mode','simple');target.hash='/form';
+    // Simple mode can load a new document. Preserve just the originating step on Back.
+    if(page===3)win.history.replaceState({...win.history.state,returnToModes:true},'');
     win.location.assign(target.href);
   }
   const syncRole=()=>{
@@ -205,7 +207,8 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     if(slide)slide.finished.then(show,()=>{});else show();
   }
   if(brand)new win.MutationObserver(syncRole).observe(brand,{attributes:true,attributeFilter:['data-authenticated']});
-  syncRole();
+  if(win.history.state?.returnToModes&&win.performance.getEntriesByType('navigation')[0]?.type==='back_forward')move(3);
+  else syncRole();
   doc.getElementById('intro-member-simple').onclick=()=>{if(member())startQuote(true);};
   doc.getElementById('intro-member-detailed').onclick=()=>{if(member())startQuote(false);};
   login.onclick=()=>showAccess(login);

@@ -171,12 +171,15 @@ try{
   await dots.nth(3).click();await prompt(detail,'로그인');
   await p.goBack();await closed('.intro-modes .detail');
   assert.equal(await access.count(),0);
-  if(width===390){
-    // A tap while the home fade finishes must still open the chosen mode.
-    await simple.tap();await p.locator('#page-form.active').waitFor();
-    assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');
-  }
   if(width===390||width===1440){
+    // A tap while the home fade finishes must still open the chosen mode.
+    if(width===390)await simple.tap();else await simple.click();
+    await p.locator('#page-form.active').waitFor();
+    assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');
+    await p.goBack();await p.locator('#page-home.active').waitFor();
+    assert.equal(await dots.nth(3).getAttribute('aria-current'),'step');
+    assert.equal(await p.locator('#guest-access[open]').count(),0);
+
     // Use the full product shell and a test account context, never a live session.
     memberAdapter=true;
     await p.addInitScript(()=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true,unread:1,canAccess:id=>!['profile.connections','manage.dashboard'].includes(id)};});
