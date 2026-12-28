@@ -267,3 +267,43 @@ export function mountQuoteLock(host, markup, onAction) {
     }
   };
 }
+
+// Only the card moves. The modal shell owns backdrop, scroll, focus and dismissal.
+export function mountQuoteModePresentation(root,environment){
+  const dialog=root.querySelector('#quote-mode-dialog'),panel=dialog?.querySelector('.q1-confirm');
+  if(!panel)return ()=>{};
+  const description=dialog.querySelector('#quote-mode-description');
+  if(description)description.textContent='간편 견적과 상세 견적은 각각 마지막으로 작성한 내용만 저장돼요.';
+  const doc=root.ownerDocument,win=doc.defaultView,media=environment.matchMedia('(prefers-reduced-motion: reduce)');
+  let phase='closed',animation=null,disposed=false;
+  const cancel=()=>{animation?.cancel();animation=null;};
+  const duration=(name,fallback)=>{const value=win.getComputedStyle(dialog).getPropertyValue(name).trim(),number=parseFloat(value);return Number.isFinite(number)&&number>=0?number*(value.endsWith('ms')?1:1000):fallback;};
+  const sync=()=>{
+    if(disposed)return;
+    const next=!dialog.open?'closed':dialog.classList.contains('is-closing')?'closing':'open';
+    if(next===phase)return;
+    const prior=phase,painted=win.getComputedStyle(panel).transform;phase=next;cancel();
+    if(next==='closed'||media.matches||doc.hidden||typeof panel.animate!=='function')return;
+    const first=prior==='closing'||next==='closing'?painted&&painted!=='none'?painted:'scale(1,1)':'scale(.72,.55)';
+    const frames=next==='open'?[
+      {transform:first,offset:0},
+      {transform:'scale(1.04,.96)',offset:.46},
+      {transform:'scale(.98,1.035)',offset:.68},
+      {transform:'scale(1.012,.992)',offset:.84},
+      {transform:'scale(1,1)',offset:1},
+    ]:[
+      {transform:first,offset:0},
+      {transform:'scale(1.03,.74)',offset:.45},
+      {transform:'scale(.82,.12)',offset:1},
+    ];
+    const current=panel.animate(frames,{duration:next==='open'?duration('--quote-mode-wobble-duration',420):duration('--ui-modal-fade-close',150),easing:'linear',fill:'both'});
+    animation=current;
+    current.finished.then(()=>{if(animation===current){current.cancel();animation=null;}},()=>{if(animation===current)animation=null;});
+  };
+  const observer=new environment.MutationObserver(sync);
+  observer.observe(dialog,{attributes:true,attributeFilter:['open','class']});
+  const stopForPreference=()=>{if(media.matches||doc.hidden)cancel();};
+  media.addEventListener?.('change',stopForPreference);doc.addEventListener('visibilitychange',stopForPreference);
+  sync();
+  return ()=>{if(disposed)return;disposed=true;observer.disconnect();cancel();media.removeEventListener?.('change',stopForPreference);doc.removeEventListener('visibilitychange',stopForPreference);};
+}

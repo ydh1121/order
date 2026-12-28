@@ -22,7 +22,7 @@ import {CODE1_UI,CODE1_ORDER_VALIDATION,CODE1_ORDER_ERRORS} from './common-ui.mj
 import {regionSelection,listRegionRoots,listRegionLeaves} from './region-reference.mjs';
 import {addressFields,addressStatus,addressLines} from './address-contract.mjs';
 import {createAddressEditor} from './address-ui.mjs';
-import {paintOneTimeOrders,focusQuoteStage,simpleSkuAction,showAddressReselection,focusQuotePhoneField,siteHeading,deliveryActions,deliverySubtitle,deliverySummary,bindSimplePriceViewport} from './quote-controls.mjs';
+import {mountQuoteModePresentation,paintOneTimeOrders,focusQuoteStage,simpleSkuAction,showAddressReselection,focusQuotePhoneField,siteHeading,deliveryActions,deliverySubtitle,deliverySummary,bindSimplePriceViewport} from './quote-controls.mjs';
 import {blankSimpleQuote,projectSimpleQuote,upgradeSimpleQuote,projectSimpleInput,inspectSimpleQuote} from './simple-quote-contract.mjs';
 import {bindQuoteModeSwitch} from './quote-mode-switch.mjs';
 import {createSimpleQuoteUI} from './simple-quote-ui.mjs';
@@ -155,6 +155,7 @@ $('save-checkpoint').onclick=async()=>{
  }else if(result.status==='CANCELLED')clearCheckpointStatus();
  else{paintCheckpointButton('idle');status.classList.remove('ui-feedback-sr');status.hidden=false;status.textContent=storageText(result);status.dataset.state=result.status==='CONFLICT'?'conflict':'failed';delete status.dataset.revision;delete status.dataset.transaction;}
 };
+mountQuoteModePresentation(document.body,window);
 bindQuoteModeSwitch({
  simple:simpleMode,dialog:$('quote-mode-dialog'),trigger:$('quote-mode-switch'),shell:window.OrderModalShell,
  source:bodyCheckpoint,guard:opener=>{

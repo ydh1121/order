@@ -296,7 +296,12 @@ html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96
 #saved-business-picker .q4-check-icon{align-self:center;margin-top:0}
 #saved-business-picker .q4-check-row input{top:50%;transform:translateY(-50%)}
 
-@media(max-width:600px),(pointer:coarse){#saved-business-picker .directory-scope select{font-size:max(16px,1rem)}}
+/* Keep editable controls legible before focus. Unit labels retain their own type. */
+@media(max-width:600px),(pointer:coarse){
+  :is(#section-q3,#q4-regular-dialog) .qa-combo-editable input,
+  :is(#section-q4,#q4-regular-dialog) .qa-date-segments input[data-order-date-part],
+  #saved-business-picker .directory-scope select{font-size:max(16px,1rem)}
+}
 #site-directory-choice[hidden]{display:none}
 #site-directory-choice{margin-top:8px;font-size:14px;gap:8px;min-height:44px}
 #site-directory-error{font-size:13px}
@@ -369,3 +374,7 @@ html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96
   #page-form .period-track .period-wheel:focus-visible{outline:revert;outline-offset:revert}
 }
 @media(forced-colors:active){#page-form .period-wheel{mask-image:none}#page-form .period-wheel [aria-selected=true]{outline:2px solid SelectedItem;outline-offset:-2px}}
+
+#page-form>.stack>.t-acc>.accordion-trigger .t-acc-chevron{color:var(--text-secondary,#56677b)}
+#page-form>.stack>.t-acc:where([data-open=true],[data-complete=true]):not([data-error=true],[data-order-error-stage=true],:has(.picks[aria-invalid=true]))>.accordion-trigger .t-acc-chevron{color:var(--order-blue,#315de6)}
+#page-form>.stack>.t-acc[data-error=false]:has(>.accordion-trigger>.stage-check[data-state=draft-valid])>.accordion-trigger .t-acc-chevron{color:var(--order-blue,#315de6)}

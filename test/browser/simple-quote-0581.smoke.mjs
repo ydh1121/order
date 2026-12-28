@@ -427,6 +427,7 @@ try{
    await opener.click();
    await p.locator('#order-mode-menu').getByRole('menuitem',{name:label,exact:true}).click();
    await dialog.waitFor();
+   assert.equal(await dialog.locator('#quote-mode-description').innerText(),'간편 견적과 상세 견적은 각각 마지막으로 작성한 내용만 저장돼요.');
   }
   await openMode('상세 견적');assert.equal(await dialog.locator('[data-mode-option]').isChecked(),false);
   await dialog.locator('[data-mode-cancel]').click();await dialog.waitFor({state:'hidden'});

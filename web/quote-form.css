@@ -34,8 +34,6 @@
 }
 #page-form > .stack > .t-acc > .accordion-trigger { padding: 12px 16px; gap: var(--ui-action-gap) }
 #page-form > .stack > .t-acc > .accordion-trigger .qcopy strong { color: var(--text-primary); font-weight: var(--type-weight-title); letter-spacing: -.035em }
-#page-form > .stack > .t-acc > .accordion-trigger > .t-acc-chevron { color: var(--text-secondary) }
-#page-form > .stack > .t-acc[data-complete=true] > .accordion-trigger > .t-acc-chevron { color: var(--blue) }
 #page-form > .stack > .t-acc:is([data-error=true],[data-order-error-stage=true],:has(.picks[aria-invalid=true])) > .accordion-trigger :is(.t-acc-chevron,.qcopy strong) { color: var(--ui-danger) }
 @media(prefers-reduced-motion:no-preference) {
   #page-form :is(.ui-choice,.stage-submit,.ui-transaction-action,#to-result):not(:disabled),#sku-dialog .ui-choice,
@@ -133,12 +131,6 @@
 }
 #site-editor-dialog #site-editor [data-q3-field][data-error=true] > .ui-field-title { color: var(--ui-danger) }
 #site-editor-dialog #site-editor [data-q3-field=email] input::placeholder { opacity: 1 }
-@media (max-width: 600px), (pointer: coarse) {
-  #section-q3 .qa-combo-editable input,
-  :is(#section-q4, #q4-regular-dialog) .qa-date-segments input[data-order-date-part] {
-    font-size: max(16px, 1rem);
-  }
-}
 #section-q4 #allocations-delivery:has(> .q4-body-item) { --q4-item-inset: 16px; gap: 8px }
 #section-q3 .q3-site-accordion,
 #section-q4 #allocations-delivery > .q4-body-item {
@@ -186,7 +178,7 @@ body:not([data-member-tools]) #page-form #save-checkpoint { font-size: var(--typ
   font-size: var(--type-control);
   letter-spacing: -.025em;
 }
-:is(#reset-input-confirm,#quote-mode-dialog) .q1-confirm > p:first-of-type {
+#reset-input-confirm .q1-confirm > p:first-of-type {
   word-break: keep-all;
   text-wrap: balance;
 }
@@ -224,18 +216,4 @@ body:not([data-member-tools]) #page-form #save-checkpoint { font-size: var(--typ
   #quote-mode-dialog::backdrop { transition: backdrop-filter var(--ui-modal-fade-open) var(--ui-ease) }
   @starting-style { #quote-mode-dialog[open]::backdrop { backdrop-filter: blur(0) } }
   #quote-mode-dialog.is-closing::backdrop { backdrop-filter: blur(0); transition-duration: var(--ui-modal-fade-close) }
-  #quote-mode-dialog[open] > .q1-confirm { animation: quote-mode-enter 420ms linear }
-  #quote-mode-dialog.is-closing > .q1-confirm { animation: quote-mode-exit var(--ui-modal-fade-close) linear forwards }
-  @keyframes quote-mode-enter {
-    from { transform: scale(.72,.55) }
-    46% { transform: scale(1.04,.96) }
-    68% { transform: scale(.98,1.035) }
-    84% { transform: scale(1.012,.992) }
-    to { transform: scale(1) }
-  }
-  @keyframes quote-mode-exit {
-    from { transform: scale(1) }
-    45% { transform: scale(1.03,.74) }
-    to { transform: scale(.82,.12) }
-  }
 }
