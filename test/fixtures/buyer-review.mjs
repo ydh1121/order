@@ -46,6 +46,19 @@ const account={
     container.textContent=messages[id]||'이 화면은 아직 연결되지 않았습니다.';
   }
 };
+// The private build hides the general LAB toolbar. Use its existing, offline
+// responses for signed-in buyers so a site can be reviewed through Q3.
+// A new, signed-out frame always starts with both unavailable again.
+function useBuyerExamples(){
+  if(!account.authenticated||ended)return;
+  for(const [id,value] of [['qa-lab-address','synthetic'],['qa-lab-dns','example-route']]){
+    const control=document.getElementById(id);
+    control.value=value;
+    if(control.value!==value)throw Error('MEMBER_REVIEW_EXAMPLE_UNAVAILABLE');
+    control.dispatchEvent(new Event('change'));
+  }
+}
+useBuyerExamples();
 window.ORDER_BRAND_ACCOUNT_CONTEXT=account;
 // The real feature endpoint is never contacted, regardless of the current role.
 window.fetch=async path=>{
@@ -63,6 +76,7 @@ export function mountIntroduction(doc){
   function signIn(email,password){
     if(ended||account.authenticated||!code||email!==buyer||password!==code)return false;
     code='';account.authenticated=true;account.unread=1;
+    useBuyerExamples();
     doc.querySelector('header.header .brand').__orderAccountMenu.update(account);
     owner.postMessage('signed-in');
     return true;
