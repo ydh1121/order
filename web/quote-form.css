@@ -34,8 +34,6 @@
 }
 #page-form > .stack > .t-acc > .accordion-trigger { padding: 12px 16px; gap: var(--ui-action-gap) }
 #page-form > .stack > .t-acc > .accordion-trigger .qcopy strong { color: var(--text-primary); font-weight: var(--type-weight-title); letter-spacing: -.035em }
-#page-form > .stack > .t-acc > .accordion-trigger > .t-acc-chevron { color: var(--text-secondary) }
-#page-form > .stack > .t-acc[data-complete=true] > .accordion-trigger > .t-acc-chevron { color: var(--blue) }
 #page-form > .stack > .t-acc:is([data-error=true],[data-order-error-stage=true],:has(.picks[aria-invalid=true])) > .accordion-trigger :is(.t-acc-chevron,.qcopy strong) { color: var(--ui-danger) }
 @media(prefers-reduced-motion:no-preference) {
   #page-form :is(.ui-choice,.stage-submit,.ui-transaction-action,#to-result):not(:disabled),#sku-dialog .ui-choice,
@@ -47,13 +45,13 @@
   :is(#reset-input-confirm,#quote-mode-dialog,#site-editor-dialog,#address-editor-dialog) .ui-transaction-action:not(:disabled):active { scale:.98;transform:none }
 }
 #page-form > .stack > .t-acc:not([data-error=true],[data-order-error-stage=true],:has(.picks[aria-invalid=true])):where([data-open=true], [data-complete=true], :has(> .accordion-trigger > [data-state=draft-valid])) {
-  outline-color: var(--blue);
+  outline-color: var(--order-blue,#315de6);
 }
 #page-form > .stack > .t-acc[data-error=false] > .accordion-trigger > .stage-check[data-state=draft-valid] {
   background: var(--stage-done-icon);
 }
 #page-form > .stack > .t-acc:is([data-error=true], [data-order-error-stage=true], :has(.picks[aria-invalid=true])) {
-  outline-color: var(--ui-danger);
+  outline-color: var(--order-control-error,#d33443);
 }
 #page-form .stage-submit:not(:disabled) { border: 0; background: var(--blue); color: #fff }
 @media (hover: hover) {
@@ -93,78 +91,6 @@
   #page-form :is(#add-line, #add-site):hover { background: var(--surface-soft, #f5f7fa) }
 }
 
-/* The quantity owner already measures long values and sets data-number-stack. */
-#q2-lines { gap: 16px }
-#q2-lines > .line-panel { padding: 0 0 16px; border-color: var(--line); background: transparent }
-#q2-lines > .line-panel:last-child { padding-bottom: 0 }
-#q2-lines > .line-panel > legend { margin-bottom: var(--ui-field-nested-gap) }
-#q2-lines .line-subtotal { padding-top: 12px }
-#q2-lines .pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 24px;
-}
-#q2-lines[data-number-stack=true] .pair { grid-template-columns: minmax(0, 1fr) }
-@media (max-width: 374px) {
-  #q2-lines .pair { grid-template-columns: minmax(0, 1fr) }
-}
-#q2-lines .ui-egg-number { width: 100% }
-#q2-lines .ui-egg-number > input {
-  flex: 1 1 0%;
-  width: 100%;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-  text-align: left;
-}
-#q2-lines .q2-demand-note:empty { display: none }
-#q2-aggregate { gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line) }
-#section-q2 :is(.line-subtotal, #q2-aggregate) > output:not([hidden]) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  line-height: var(--reel-cell, 1.2em);
-}
-/* Keep the existing row-wide edit target, swipe and deletion confirmation. */
-[data-quote-mode=simple] #page-form #added-lines .sku-entry-actions > [data-edit] {
-  position: static;
-  text-indent: 0;
-  overflow: visible;
-}
-[data-quote-mode=simple] #page-form #added-lines .sku-entry-actions > [data-edit]::after {
-  content: "";
-  position: absolute;
-  inset: 0 4rem 0 0;
-  z-index: 1;
-}
-#q2-prerequisite:not([hidden]) {
-  position: relative;
-  display: grid;
-  align-items: center;
-  min-height: 168px;
-  isolation: isolate;
-}
-#q2-prerequisite .q2-preview-fields { padding-block: 16px; pointer-events: none }
-#q2-prerequisite .q2-preview-overlay {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 12px;
-  padding: 16px;
-  background: rgb(255 255 255 / 85%);
-  text-align: center;
-}
-#q2-prerequisite-label {
-  margin: 0;
-  padding-inline: 4px;
-  background: #fff;
-  box-shadow: 0 -4px 0 #fff;
-  color: var(--text-primary);
-  font-size: var(--type-label, .9375rem);
-  font-weight: 600;
-  line-height: 1.5;
-}
 /* Site inputs and order lines retain their native focus and error handling. */
 #section-q3 .add-row { padding-block: var(--ui-field-nested-gap) }
 #section-q3 .add-row[hidden] + .stage-footer { padding-block-start: var(--ui-field-nested-gap) }
@@ -191,10 +117,6 @@
 }
 :is(#site-editor-dialog, #address-editor-dialog, #q4-regular-dialog) .q4-regular-head > .ui-icon-button svg { width: 1.25rem; height: 1.25rem }
 :is(#site-name, #site-email, #q3-address-slot, #address-detail, #address-dropoff) { min-height: 3rem }
-#site-editor [data-q3-field][data-error=true] :is(.ui-input-control, .ui-phone-shell) {
-  background: #fff0f2;
-  border-color: var(--ui-danger);
-}
 /* Keep the parent visible and the results in the scroll region above the actions. */
 #address-editor-dialog[data-modal-variant] {
   width: min(calc(var(--ui-modal-editor-width) - 2rem), calc(100vw - 3.5rem));
@@ -209,67 +131,6 @@
 }
 #site-editor-dialog #site-editor [data-q3-field][data-error=true] > .ui-field-title { color: var(--ui-danger) }
 #site-editor-dialog #site-editor [data-q3-field=email] input::placeholder { opacity: 1 }
-@media (max-width: 600px), (pointer: coarse) {
-  #section-q3 .qa-combo-editable input,
-  :is(#section-q4, #q4-regular-dialog) .qa-date-segments input[data-order-date-part] {
-    font-size: max(16px, 1rem);
-  }
-}
-/* Both simple order wheels share a single fixed selection row. */
-#page-form .simple-order-picker{
-  --period-row:max(44px,2.75rem);
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;min-width:0;
-}
-#page-form .simple-order-picker :is(#simple-order-kinds,#simple-flex-basis){display:block;min-width:0}
-#page-form .period-track{position:relative;isolation:isolate}
-#page-form .period-track::before{
-  content:'';position:absolute;z-index:-1;inset:var(--period-row) 0;
-  border-block:1px solid #dce3eb;pointer-events:none;
-}
-#page-form .period-track:has([aria-invalid=true])::before{border-color:#efabb5;background:#fff0f2}
-#page-form #simple-flex-basis .period-track::after{
-  content:'';position:absolute;top:50%;left:0;height:16px;width:1px;background:#dce3eb;
-  transform:translateY(-50%);pointer-events:none;
-}
-#page-form .period-wheel{
-  position:relative;height:calc(3 * var(--period-row));box-sizing:border-box;overflow-y:auto;overscroll-behavior-y:contain;
-  scroll-snap-type:y mandatory;scrollbar-width:none;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
-  mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent);font-variant-numeric:tabular-nums;cursor:grab;
-}
-/* Native mouse scrolling would otherwise commit an unintentional selection on scrollend. */
-#page-form .period-wheel[data-mouse]{overflow-y:hidden;overscroll-behavior-y:auto}
-#page-form .period-wheel::-webkit-scrollbar{display:none}
-#page-form .period-wheel::before,#page-form .period-wheel::after{content:'';display:block;height:var(--period-row)}
-#page-form .period-wheel[data-dragging]{cursor:grabbing;scroll-snap-type:none}
-#page-form .period-wheel[aria-disabled=true]{overflow:hidden;cursor:default;touch-action:auto}
-#page-form .period-wheel :is(.period-option,.period-placeholder){
-  display:grid;place-items:center;height:var(--period-row);scroll-snap-align:center;
-  font-size:1rem;line-height:1.35;white-space:nowrap;color:#617387;font-weight:500;
-}
-#page-form .period-option>span{display:grid;place-items:center;height:100%;transform:scale(.9)}
-#page-form .period-option[aria-selected=true]>span{transform:none;color:#264fce;font-weight:700}
-#page-form .period-placeholder[hidden]{display:none!important}
-#page-form .period-wheel .period-placeholder{font-size:var(--type-small,.875rem);font-weight:600}
-#page-form #simple-order-kinds .period-placeholder{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;text-wrap:balance}
-#page-form .period-wheel[aria-invalid=true] .period-placeholder{color:#b42332}
-@media(hover:hover){
-  #page-form .period-wheel:not([data-dragging]) [aria-selected=false]:hover{color:#264fce;cursor:pointer}
-}
-/* Move the emphasis with the text, including during native touch inertia.
- * The middle of three rows covers 50% of each caption's view timeline. */
-@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
-  @supports(animation-timeline:view()){
-    @keyframes order-period-roll{
-      0%,25%,75%,100%{transform:scale(.9);color:inherit;font-weight:500}
-      47%,53%{transform:scale(1);color:#264fce;font-weight:700}
-    }
-    #page-form .period-option>span{animation:order-period-roll auto linear both;animation-timeline:view(block)}
-  }
-}
-@media(forced-colors:none){
-  #page-form .period-track:has(.period-wheel:focus-visible) .period-wheel{outline:0;box-shadow:none}
-}
-@media(forced-colors:active){#page-form .period-wheel{mask-image:none}#page-form .period-wheel [aria-selected=true]{outline:2px solid SelectedItem;outline-offset:-2px}}
 #section-q4 #allocations-delivery:has(> .q4-body-item) { --q4-item-inset: 16px; gap: 8px }
 #section-q3 .q3-site-accordion,
 #section-q4 #allocations-delivery > .q4-body-item {
@@ -285,22 +146,7 @@
 #page-form #section-q4 [data-saved-row] .q4-allocation-item-actions > .saved-actions-toggle { display: none }
 #page-form #section-q4 [data-saved-row] .q4-allocation-item-actions > .code1-text-action:nth-child(2) { display: inline-flex; align-items: center; justify-content: center }
 
-/* Keep the approved title baseline while secondary actions follow the primary row. */
 #page-form { padding-block-start: var(--ui-icon-target) }
-#page-form .quote-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 8px;
-  margin-top: 8px;
-}
-#page-form .quote-tools > button {
-  padding-inline: 4px;
-  min-height: var(--ui-icon-target);
-  font-size: var(--type-small);
-  word-break: keep-all;
-}
 #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err:only-child) { margin-block: 0 }
 #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err[hidden]:only-child) { display: none }
 
@@ -311,7 +157,6 @@ body[data-member-tools]:has(#page-form.active)::after {
 }
 body[data-member-tools] { --action-slot: 0px }
 #page-form > .form-primary-actions button {
-  padding-inline: 4px;
   font-size: var(--type-label);
 }
 body:not([data-member-tools]) #page-form #save-checkpoint { font-size: var(--type-body) }
@@ -333,7 +178,7 @@ body:not([data-member-tools]) #page-form #save-checkpoint { font-size: var(--typ
   font-size: var(--type-control);
   letter-spacing: -.025em;
 }
-:is(#reset-input-confirm,#quote-mode-dialog) .q1-confirm > p:first-of-type {
+#reset-input-confirm .q1-confirm > p:first-of-type {
   word-break: keep-all;
   text-wrap: balance;
 }
@@ -371,18 +216,4 @@ body:not([data-member-tools]) #page-form #save-checkpoint { font-size: var(--typ
   #quote-mode-dialog::backdrop { transition: backdrop-filter var(--ui-modal-fade-open) var(--ui-ease) }
   @starting-style { #quote-mode-dialog[open]::backdrop { backdrop-filter: blur(0) } }
   #quote-mode-dialog.is-closing::backdrop { backdrop-filter: blur(0); transition-duration: var(--ui-modal-fade-close) }
-  #quote-mode-dialog[open] > .q1-confirm { animation: quote-mode-enter 420ms linear }
-  #quote-mode-dialog.is-closing > .q1-confirm { animation: quote-mode-exit var(--ui-modal-fade-close) linear forwards }
-  @keyframes quote-mode-enter {
-    from { transform: scale(.72,.55) }
-    46% { transform: scale(1.04,.96) }
-    68% { transform: scale(.98,1.035) }
-    84% { transform: scale(1.012,.992) }
-    to { transform: scale(1) }
-  }
-  @keyframes quote-mode-exit {
-    from { transform: scale(1) }
-    45% { transform: scale(1.03,.74) }
-    to { transform: scale(.82,.12) }
-  }
 }

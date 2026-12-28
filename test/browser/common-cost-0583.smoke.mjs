@@ -57,6 +57,14 @@ async function amount(id,expected){
 }
 async function visualAmount(id,expected){
   const actual=await output(id).evaluate(el=>[...el.querySelectorAll('.t-reel-col')].map(col=>[...col.querySelectorAll('.t-reel-digit')].filter(d=>Number(getComputedStyle(d).opacity)>.999).map(d=>d.textContent)));
+  if(!actual.length){
+    // During edits the approved amount is typeset as a single text run.
+    const reel=output(id).locator('.t-reel');
+    assert.equal(await reel.isVisible(),true);
+    assert.equal(await reel.evaluate(el=>el.childNodes.length===1&&el.firstChild.nodeType===3),true);
+    assert.equal(await reel.innerText(),won(expected),'edited amount must land on the exact visible value');
+    return;
+  }
   assert.ok(actual.every(column=>column.length===1),'settled reel has exactly one visible digit per column');assert.equal(actual.flat().join(''),expected,'visible final digits match the independent exact amount');
 }
 async function hidden(id){
@@ -132,7 +140,9 @@ try{
     await price(A).press('Control+z');await amount(A,'10000');await amount('total','16300');assert.equal(await price(A).evaluate(el=>document.activeElement===el),true);await stable();await ready();
   });
   await check('CC08_SELECTED_REEL_MOTION_CHANGED_DIGITS_PUNCTUATION_AND_ACCESSIBILITY',async item=>{
-    await settle(A);await settle('total');item.environment=await page.evaluate(()=>({visibilityState:document.visibilityState,hasFocus:document.hasFocus()}));assert.equal(item.environment.visibilityState,'visible','motion evidence requires a foreground product document');await price(A).fill('5001');await amount(A,'10002');
+    // New presentations roll by column. Live edits count on one text node.
+    await open(fixture([row(A,{qty:'31',price:'5001'}),row(B,{qty:'3',price:'2100'})]),{reducedMotion:'no-preference'});
+    item.environment=await page.evaluate(()=>({visibilityState:document.visibilityState,hasFocus:document.hasFocus()}));assert.equal(item.environment.visibilityState,'visible','motion evidence requires a foreground product document');await amount(A,'10002');
     const observation=frames(A);await framePause(470);await capture('common-cost-reel-intermediate-390.png');const sample=await observation;const gaps=sample.slice(1).map((s,i)=>s.t-sample[i].t);item.frameCadence={samples:sample.length,firstMs:sample[0]?.t,lastMs:sample.at(-1)?.t,maxGapMs:gaps.length?Math.max(...gaps):null,gapsMs:gaps};report.motion.push({id:item.id,environment:item.environment,frameCadence:item.frameCadence,samples:sample});assert.ok(sample.length>=10,'actual frame cadence must resolve the spring, not background-tab timer throttling');
     assert.ok(sample.some(s=>s.state==='rolling'),'actual rAF rolling state observed');
     assert.ok(sample.some(s=>s.columns.some(c=>c.moving==='true'&&c.cells.some(d=>d.transform!=='none'&&d.opacity>0&&d.opacity<1))),'moving drum has transformed faint adjacent digits');
@@ -145,7 +155,10 @@ try{
     await amount(A,'10002');
   });
   await check('CC09_RAPID_VALUES_SETTLE_ONLY_LATEST_GENERATION',async()=>{
-    await price(A).fill('5999');await price(A).fill('5002');await price(A).fill('5003');await amount(A,'10006');await amount('total','16306');const generation=await output(A).getAttribute('data-counter-generation');await settle(A);await settle('total');await amount(A,'10006');await ready();assert.equal(await output(A).getAttribute('data-counter-generation'),generation);assert.equal((await stored()).data.lines[0].price,'5003');
+    await price(A).fill('5999');
+    assert.equal(await output(A).getAttribute('data-counter-state'),'rolling');
+    assert.equal(await output(A).locator('.t-reel').evaluate(el=>el.childNodes.length===1&&el.firstChild.nodeType===3),true);
+    await price(A).fill('5002');await price(A).fill('5003');await amount(A,'10006');await amount('total','16306');const generation=await output(A).getAttribute('data-counter-generation');await settle(A);await settle('total');await amount(A,'10006');await ready();assert.equal(await output(A).getAttribute('data-counter-generation'),generation);assert.equal((await stored()).data.lines[0].price,'5003');
   });
   await check('CC10_RUNTIME_REDUCED_MOTION_CANCELS_TO_EXACT_FINAL',async()=>{
     await price(A).fill('5999');assert.equal(await output(A).getAttribute('data-counter-state'),'rolling');await page.emulateMedia({reducedMotion:'reduce'});await settle(A);await settle('total');await amount(A,'11998');await amount('total','18298');
@@ -161,7 +174,7 @@ try{
     await page.reload();await ready();await amount(A,'999999999998000000000001');await amount('total','999999999998000000006301');assert.deepEqual((await stored()).data,saved.data);
   });
   await check('CC12_DELETE_RESET_AND_ROUTE_EXIT_CANCEL_OLD_VISUAL_WORK',async()=>{
-    await open(complete(),{reducedMotion:'no-preference'});await settle(A);await price(A).fill('5999');await output(A).evaluate(el=>{window.__common0583OldOutput=el;});await ready();await page.locator('#form-back').click();await page.locator('#page-home.active').waitFor();
+    await open(complete(),{reducedMotion:'no-preference'});await settle(A);await price(A).fill('5999');await output(A).evaluate(el=>{window.__common0583OldOutput=el;});await ready();await page.goto(new URL('#/home',page.url()).href);await page.locator('#page-home.active').waitFor();
     assert.notEqual(await page.evaluate(()=>window.__common0583OldOutput.dataset.counterState),'rolling','route exit stops reel');await enterDetailed();
     await price(A).fill('999999999999');assert.equal(await output(A).getAttribute('data-counter-state'),'rolling');await output(A).evaluate(el=>{window.__common0583DeletedOutput=el;});await ready();await stage('q1');
     await page.locator(`[data-remove="${A}"]`).click();await page.locator('#sku-delete-dialog[open]').waitFor();await page.locator('#sku-delete-commit').click();await page.waitForFunction(id=>!document.querySelector(`#q2-lines [data-line-id="${id}"]`),A);await ready();await stage('q2');await amount('total','6300');

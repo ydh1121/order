@@ -1,4 +1,4 @@
-import {bindQuoteInputReview} from './quote-input-review.mjs';
+import {createSavedBusinessBridge,mountBusinessSelection,resolveSiteRegion} from './business-directory.mjs';
 import {q4Issue,inspectQ4Allocation,monthlyIssues} from './q4-validation.mjs';
 import {createBrowserStorage,projectStoredPayload} from './storage.mjs';
 import {bindNumericInputs} from './numeric-input.mjs';
@@ -19,9 +19,10 @@ import {compare,fromRatio,multiply} from '../src/engine/calculation/exact.mjs';
 import {quantityUnit,quantityDisplayUnit,quantityInputText,quantityDisplayNote,numericInput,moneyDisplay,quantityLabel,validMonthlyQuantity,monthlyQuantityText,convertMonthlyUnit,currentPurchaseCost,totalPurchaseCost,exactDisplay,baseQuantity,quantityFactor,monthlyPlanSnapshot} from './quantity-contract.mjs';
 
 import {CODE1_UI,CODE1_ORDER_VALIDATION,CODE1_ORDER_ERRORS} from './common-ui.mjs';
+import {regionSelection,listRegionRoots,listRegionLeaves} from './region-reference.mjs';
 import {addressFields,addressStatus,addressLines} from './address-contract.mjs';
 import {createAddressEditor} from './address-ui.mjs';
-import {paintOneTimeOrders,showAddressReselection,focusQuotePhoneField,deliveryActions,deliverySubtitle,deliverySummary,bindSimplePriceViewport} from './quote-controls.mjs';
+import {mountQuoteModePresentation,paintOneTimeOrders,focusQuoteStage,simpleSkuAction,showAddressReselection,focusQuotePhoneField,siteHeading,deliveryActions,deliverySubtitle,deliverySummary,bindSimplePriceViewport} from './quote-controls.mjs';
 import {blankSimpleQuote,projectSimpleQuote,upgradeSimpleQuote,projectSimpleInput,inspectSimpleQuote} from './simple-quote-contract.mjs';
 import {bindQuoteModeSwitch} from './quote-mode-switch.mjs';
 import {createSimpleQuoteUI} from './simple-quote-ui.mjs';
@@ -154,13 +155,13 @@ $('save-checkpoint').onclick=async()=>{
  }else if(result.status==='CANCELLED')clearCheckpointStatus();
  else{paintCheckpointButton('idle');status.classList.remove('ui-feedback-sr');status.hidden=false;status.textContent=storageText(result);status.dataset.state=result.status==='CONFLICT'?'conflict':'failed';delete status.dataset.revision;delete status.dataset.transaction;}
 };
+mountQuoteModePresentation(document.body,window);
 bindQuoteModeSwitch({
  simple:simpleMode,dialog:$('quote-mode-dialog'),trigger:$('quote-mode-switch'),shell:window.OrderModalShell,
- source:bodyCheckpoint,guard:()=>{
+ source:bodyCheckpoint,guard:opener=>{
   if(!guardPendingEdits('mode-switch'))return false;
   if(!simpleMode||member())return true;
-  const opener=$('quote-mode-switch');
-  onAuthRequest?.({opener,afterLogin:()=>opener.click()});
+  onAuthRequest?.({opener,afterLogin:()=>$('quote-mode-switch').click()});
   return false;
  },detailedStore:()=>createBrowserStorage(),
  saveCurrent:async canCommit=>{
@@ -258,6 +259,7 @@ const resultScreen=mountQuoteResult($('receipt'),{
  onGuideSeen(){if(!isolatedResult()){try{localStorage.setItem(guideKey,'seen');}catch{}}},
  onDetail:async()=>issuedId()?readIssuedResult(issuedId()):projectProductResult(quoteService.snapshot()),
  onAction(action){
+   if(action==='signup'){onAuthRequest?.();return;}
    if(['consult','delivery','verify'].includes(action)){
      if(privateProduct)privateProduct.navigate(action,action==='verify'?null:issuedId());
      else if(action==='verify'&&typeof onAuthRequest==='function')onAuthRequest();
@@ -288,18 +290,28 @@ async function loadIssuedResult(id){
 }
 function paintQuoteResult(){
  if(issuedId()||current!=='result')return;
+ const model=projectProductResult(quoteSnapshot);
+ if(model.state==='unverified')clearInvoice();
+ else{
+  if(!$('quote-outcome-value'))renderInvoice();
+  $('result-details').hidden=false;
+ }
  patchQuoteResult(document,quoteResultView(quoteSnapshot,{currentPurchaseTotal:buyerTotal()}));
- resultScreen.show(projectProductResult(quoteSnapshot));
+ resultScreen.show(model);
 }
-function clearPrivateResult(){issuedRequest?.abort();issuedRequest=null;resultScreen.clear();}
+function clearInvoice(){
+ $('result-details').hidden=true;$('result-details').open=false;$('result-detail-content').replaceChildren();
+}
+function clearPrivateResult(){issuedRequest?.abort();issuedRequest=null;clearInvoice();resultScreen.clear();}
 window.addEventListener('pagehide',()=>{quoteService.detach();clearPrivateResult();});
 document.addEventListener('visibilitychange',()=>{
  if(current!=='result'||!issuedId())return;
  if(document.hidden)clearPrivateResult();else void loadIssuedResult(issuedId());
 });
-window.addEventListener('pageshow',e=>{if(e.persisted&&current==='result'&&issuedId())void loadIssuedResult(issuedId());});
+window.addEventListener('pageshow',e=>{if(!e.persisted||current!=='result')return;if(issuedId())void loadIssuedResult(issuedId());else fromHash();});
 // Field-owned error state, never animate or paint the entire accordion/dialog.
 function legacyErrorState(id,message,missingChoices=message?.includes('난각번호')){
+ if(id==='err-q4'&&simpleMode)simpleUI?.paintOrderFeedback(!!message);
  const candidates=id==='err-q1'?[...document.querySelectorAll('#sku-editor .picks')]:id==='err-q2'?[...document.querySelectorAll('#q2-lines input')]:id==='err-q3'?[...document.querySelectorAll('#site-editor input:not([type=hidden]),#q3-address-slot')]:[];
  for(const target of candidates){
   for(const control of [target,...target.querySelectorAll('[data-pick]')]){control.removeAttribute('aria-invalid');control.removeAttribute('aria-describedby');control.classList.remove('legacy-error-shake');}
@@ -360,12 +372,12 @@ function show(page,record=true,{emailProofs=null}={}){
  for(const p of ['home','form','result']){const n=$('page-'+p);if(n!==previous&&n!==dest)cleanup(n);}
  current=page;$('app').hidden=page==='qa';if($('qa-route'))$('qa-route').hidden=page!=='qa';
  if(page==='result' && issuedId()){
-  $('result-details').hidden=true;$('result-details').open=false;$('result-detail-content').replaceChildren();
+  clearInvoice();
   $('email-notice').hidden=true;void loadIssuedResult(issuedId());
  }else if(page==='result'){
   $('result-details').hidden=false;
   const input=reconcileQuoteInput();
-  if(prior!==page||!$('quote-outcome-value')){if(prior!==page)$('result-details').open=false;renderResult();}
+  $('email-notice').hidden=true;
   if(prior!==page||quoteSnapshot?.inputRevision!==quoteInputRevision||['IDLE','STALE','DETACHED'].includes(quoteSnapshot?.status))quoteService.start({input,inputRevision:quoteInputRevision});
   else paintQuoteResult();
  }
@@ -373,7 +385,11 @@ function show(page,record=true,{emailProofs=null}={}){
  const showDestination=()=>{if(seq!==pageSeq)return;
   if(previous&&previous!==dest)cleanup(previous);
   dest.classList.add('active');dest.classList.remove('leaving');dest.inert=false;dest.removeAttribute('aria-hidden');dest.style.opacity='';
-  if(page==='form')paintQ2Costs();
+  if(page==='form'){
+   paintQ2Costs();
+   // A member can enter from the introduction without a new document boot.
+   if(ready&&prior==='home')openRequestedInput();
+  }
   if(!ready||reduce){dest.classList.remove('entering');return;}
   dest.classList.add('entering');routeAnimation=dest.animate([{opacity:0},{opacity:1}],{duration:135,easing:'ease-out'});
   const mine=routeAnimation;mine.finished.then(()=>{if(seq===pageSeq&&routeAnimation===mine){dest.classList.remove('entering');routeAnimation=null;}},()=>{});
@@ -519,7 +535,6 @@ function navigateOrderIssue(issue,{animate=true}={}){
    :issue.stage==='q3'?$('simple-site-count')
    :issue.issueId==='simple:q4:FLEX_BASIS_REQUIRED'?document.querySelector('#simple-flex-basis [role=listbox]')
    :document.querySelector('#simple-order-kinds [role=listbox]');
-  if(issue.stage==='q4'&&target)target.setAttribute('aria-invalid','true');
   err('err-'+issue.stage,issue.message||'입력을 확인해 주세요.');target?.focus({preventScroll:true});target?.scrollIntoView({block:'nearest',behavior:'instant'});if(animate)orderShake(target);return !!target;
  }
  if(issue.blocker){const x=issue.stage==='q4'?'q4-regular-dialog':issue.stage==='q1'?'sku-dialog':'site-editor';document.getElementById(x)?.focus?.();return true}
@@ -568,8 +583,6 @@ function updateResultCTA(){
  const checkpoint=$('save-checkpoint');
  checkpoint.disabled=!storageReady||!!checkpointAttempt?.pending||!p.canCheckpoint;
  if(!p.canCheckpoint&&checkpoint.dataset.state==='saved')clearCheckpointStatus();
- $('input-review-save').disabled=checkpoint.disabled;
- $('input-review-result').textContent=label;
  $('review-incomplete')?.remove();$('order-incomplete-list')?.remove();
  const owners=[];
  for(const stage of ['q1','q2','q3','q4']){
@@ -713,7 +726,7 @@ function render(){reconcileQuoteInput();if(editorMode==='initial'&&S.lines.lengt
  const priorEditor=$('sku-editor');
  if(editorMode==='initial'&&priorEditor.parentElement?.id==='sku-dialog-slot')$('add-controls').after(priorEditor);
  $('added-lines').hidden=!S.lines.length;$('add-controls').hidden=!!editorMode||simpleMode;
- $('added-lines').innerHTML=S.lines.map(line=>`<div class="sku-entry" data-saved-row role="group" aria-label="${esc(itemIdentity(line))}" data-line-id="${esc(line.id)}"><div class="sku-entry-copy"><div class="sku-name">${esc(itemIdentity(line))}</div>${savedPurchaseTags(line)}</div>${savedRowActions(itemIdentity(line),'edit','remove',line.id,'수정','삭제','sku-entry-actions')}</div>`).join('');
+ $('added-lines').innerHTML=S.lines.map(line=>`<div class="sku-entry" data-saved-row role="group" aria-label="${esc(itemIdentity(line))}" data-line-id="${esc(line.id)}"><div class="sku-entry-copy"><div class="sku-name">${esc(itemIdentity(line))}</div>${savedPurchaseTags(line)}</div>${simpleMode?simpleSkuAction(CODE1_UI.textAction,esc(line.id),esc(itemIdentity(line)+' 수정')):savedRowActions(itemIdentity(line),'edit','remove',line.id,'수정','삭제','sku-entry-actions')}</div>`).join('');
  const node=$('sku-editor');node.hidden=!editorMode||skuConfirmationPending;
  if(editorMode){
   const previous=lineById(editing.id);
@@ -724,14 +737,19 @@ function render(){reconcileQuoteInput();if(editorMode==='initial'&&S.lines.lengt
   else $('add-controls').after(node);
  }else $('add-controls').after(node);
  $('sku-confirm').hidden=!skuConfirmationPending;
- renderQ2();if(simpleMode)simpleUI.render();else{renderAddress();renderDelivery();}$('q1-step-actions').hidden=!S.lines.length||!!editorMode||simpleMode&&!simpleUnknown();if(orderErrorExposure)renderOrderPageFeedback();
+ renderQ2();if(simpleMode)simpleUI.render();else{renderAddress();renderDelivery();}$('q1-step-actions').hidden=simpleMode||!S.lines.length||!!editorMode;if(orderErrorExposure)renderOrderPageFeedback();
 }
 function renderSimpleQ1(){
  const editor=$('sku-editor'),actions=editor.querySelector('.sku-editor-actions');
  if(!$('simple-spec-unknown')){
   const button=document.createElement('button');button.id='simple-spec-unknown';button.type='button';button.className='ui-copy-action simple-spec-unknown';button.textContent='어떤 걸 골라야 할지 잘 모르겠어요';actions.before(button);
-  button.onclick=()=>{editing.specUnknown=true;if(editing.consultationInterest===undefined)editing.consultationInterest=S.simpleQuote.consultationInterest;skuConsultationAdvance=false;if(editorMode==='initial')void upsertSku();else render();};
-  const selected=document.createElement('div');selected.id='simple-unknown-selection';selected.className='sku-entry';selected.innerHTML='<div class="sku-entry-copy"><div class="sku-name">계란 규격 미확인</div></div><button class="ui-copy-action" type="button" id="simple-known-edit">다시 선택</button>';button.before(selected);
+  button.onclick=()=>{editing.specUnknown=true;if(editing.consultationInterest===undefined)editing.consultationInterest=S.simpleQuote.consultationInterest;skuConsultationAdvance=false;if(editorMode==='initial')void upsertSku();
+   else{
+    if($('err-q1').hasAttribute('data-missing-choices'))err('err-q1','');
+    render();
+    $('simple-known-edit').focus({preventScroll:true});
+   }};
+  const selected=document.createElement('div');selected.id='simple-unknown-selection';selected.innerHTML='<h2>계란 규격 미확인</h2><button class="ui-copy-action ui-copy-action--primary" data-copy-align="end" type="button" id="simple-known-edit">규격 선택</button>';button.before(selected);
   $('simple-known-edit').onclick=()=>{editing.specUnknown=false;skuConsultationAdvance=false;render();requestAnimationFrame(()=>$('picks-housing').querySelector('button')?.focus({preventScroll:true}));};
  }
  const editingUnknown=!!editing.specUnknown;
@@ -775,7 +793,7 @@ const q2CostCounters=new Map();
 const q2LineRenderKey=line=>JSON.stringify([line.id,itemIdentity(line),q2DisplayUnit(line),q2QuantityText(line),simpleUnknown()?S.simpleQuote.unknownMonthly.budget:String(line.price??'')]);
 function settleQ2Costs(){for(const counter of q2CostCounters.values())counter.settle();}
 function releaseQ2Cost(output){q2CostCounters.get(output)?.destroy();q2CostCounters.delete(output);}
-function paintQ2Costs(){
+function paintQ2Costs(editing=false){
  const list=$('q2-lines'),total=$('q2-aggregate');
  if(simpleUnknown()){for(const [output,counter]of q2CostCounters){counter.hide();const area=output.closest('.line-subtotal')||total;if(area){area.hidden=true;area.dataset.costVisible='false';}}total.hidden=true;total.dataset.costVisible='false';return;}
  const view=projectQ2Costs(S.lines,id=>{
@@ -787,7 +805,7 @@ function paintQ2Costs(){
   if(!output||!area)return;
   let counter=q2CostCounters.get(output);if(!counter){counter=createSpinningCounter(output);q2CostCounters.set(output,counter);}
   if(cost===null){counter.hide();area.hidden=true;area.dataset.costVisible='false';return;}
-  area.hidden=false;area.dataset.costVisible='true';counter.set(w(cost),{visible:current==='form'&&$('page-form').classList.contains('active')&&S.open==='q2'});
+  area.hidden=false;area.dataset.costVisible='true';counter.set(w(cost),{editing,visible:current==='form'&&$('page-form').classList.contains('active')&&S.open==='q2'});
  };
  for(const row of view.rows){const output=list.querySelector(`[data-line-subtotal="${CSS.escape(String(row.id))}"]`);paint(output,output?.closest('.line-subtotal'),row.cost);}
  paint($('q2-total'),total,view.total);
@@ -868,6 +886,7 @@ function paintPageFieldIssues(issues,{shake=false,projection=orderValidationProj
 
 function updateLineSpend(){const l=lineById(S.current);$('line-total').textContent=l&&lineSubtotal(l)!==null?w(lineSubtotal(l)):'—';}
 // Owns Q3 and Q4 only. v0.15R1 Q1/Q2 layout code remains from baseline.
+let siteDirectory=null;
 let siteEditing=null;let siteEditOriginal=null;let siteDraftBaseline=null;let siteEditGeneration=0;let primarySiteId=null;let focusedDetailDraft=null;let siteManagementOpen=false;let connectingLineId=null;let editingAllocationId=null;let deliveryDraft=null;
 const q3Expanded=new Map();let q3EditorReturn=null,q3EditorSelector='#add-site',q4AssignmentDraft=null;const addressTrace=[];
 const addressMarkup=site=>addressLines(site).map(line=>`<span>${esc(line)}</span>`).join('');
@@ -913,7 +932,7 @@ function renderAddress(){
   const actions=savedRowActions(siteName(site),'site-edit','site-delete',site.id,'수정','삭제','q3-site-actions');
   const contacts=`<div class="q3-contact-grid"><div class="q3-contact-cell" data-q3-summary-field="contactPhone"><span class="q3-info-label">담당자</span><span>${esc(site.contactPhone||'—')}</span></div><div class="q3-contact-cell" data-q3-summary-field="storePhone"><span class="q3-info-label">대표번호</span><span>${esc(site.storePhone||'—')}</span></div><div class="q3-contact-cell q3-contact-cell--email" data-q3-summary-field="email"><span class="q3-info-label">이메일</span><span>${esc(site.email||'—')}</span></div>${contactCopy}</div>`;
   const items=itemCount?`<section class="q3-products-frame" aria-label="납품받을 품목"><h4 class="q3-delivered-title"><span>납품받을 품목</span><span class="q3-product-count">${itemCount}종</span></h4>${savedItems.map(a=>{const line=lineById(a.lineId);return `<div class="q3-delivered-item" data-saved-row data-q3-item="${esc(a.id)}"><div class="q3-item-copy"><strong>${esc(itemIdentity(line))}</strong><span>${esc(deliveryLabel(a))}</span><span data-q3-summary-fields="monthly qty min max">${deliveryQuantityMarkup(line,a)}</span></div>${savedRowActions(itemIdentity(line),'q3-q4-edit','q3-unlink',a.id,'수정','해제')}</div>`;}).join('')}</section>`:'';
-  return CODE1_UI.accordion({id:'q3-site-'+site.id,label:esc(siteName(site)),content:`<div class="q3-information-group"><div class="q3-address-row" data-saved-row><div><h4 class="q3-information-title q3-info-label" data-q3-summary-label="address">사업장 소재지</h4>${address}</div>${actions}</div>${contacts}</div>${items}`,complete:siteValid(site),expanded:q3Expanded.get(site.id)||false,extraClass:'q3-site-accordion'});
+  return CODE1_UI.accordion({id:'q3-site-'+site.id,label:siteHeading(siteName(site),itemCount,esc),content:`<div class="q3-information-group"><div class="q3-address-row" data-saved-row><div><h4 class="q3-information-title q3-info-label" data-q3-summary-label="address">사업장 소재지</h4>${address}</div>${actions}</div>${contacts}</div>${items}`,complete:siteValid(site),expanded:q3Expanded.get(site.id)||false,extraClass:'q3-site-accordion'});
  }).join('');$('q3-empty').hidden=S.locations.length>0;
  if(!simpleMode)$('q3-next').hidden=!S.locations.length;
 }
@@ -975,13 +994,11 @@ function invoiceDetails(stats){
 }
 
 
-function renderResult(){
+function renderInvoice(){
  const stats={buyer:buyerTotal()};
  // The inputs behind this result remain inspectable in their own invoice.
  const status='<p id="quote-outcome" class="invoice-row"><span id="quote-outcome-label"></span><strong id="quote-outcome-value"></strong></p><p id="quote-result-status" role="status"></p>';
  $('result-detail-content').innerHTML=invoiceDetails(stats)+status;
- paintQuoteResult();
- $('email-notice').hidden=true;
 }
 
 function errorAt(q,msg){changeOpen(q);err('err-'+q,msg)}
@@ -1034,7 +1051,7 @@ function openDetailed(){
  if(!S.lines.length)S.open='q1';
  show('form');
 }
-$('form-back').onclick=()=>show('home');$('result-edit').onclick=()=>{if(issuedId()){const url=new URL(location.href);url.searchParams.delete('quote');history.replaceState(history.state,'',url);}show('form');};
+$('result-edit').onclick=()=>{if(issuedId()){const url=new URL(location.href);url.searchParams.delete('quote');history.replaceState(history.state,'',url);}show('form');};
 // Both forms use the adjacent section headings. Keep each validation owner.
 $('q2-prerequisite-action').onclick=backToSpec;
 document.querySelectorAll('.accordion-trigger[data-open]').forEach(b=>b.addEventListener('click',()=>{
@@ -1094,7 +1111,7 @@ $('q2-lines').addEventListener('input',event=>{
   if(input.dataset.lineQty){const previousUnit=quantityUnit(line);for(const allocation of S.allocations.filter(a=>a.lineId===line.id))if(!allocation.monthlyDemandUnit)allocation.monthlyDemandUnit=previousUnit;delete line.qtyExact;line.qtyUnit=quantityDisplayUnit(line);}
   line[input.dataset.lineQty?'qty':'price']=digits;if(input.dataset.lineQty)q4InvalidateSiteDemand(id);
  }
- const demand=document.querySelector(`[data-line-demand="${CSS.escape(String(id))}"]`);if(demand)demand.textContent=lineDemandNote(line);stampQ2Line(line);paintQ2Costs();
+ const demand=document.querySelector(`[data-line-demand="${CSS.escape(String(id))}"]`);if(demand)demand.textContent=lineDemandNote(line);stampQ2Line(line);paintQ2Costs(true);
  if(!$('err-q2').hidden){
   if(simpleMode)err('err-q2',simpleVerdict().fieldErrors.find(issue=>issue.stage==='q2')?.message||'');
   else if(buyerTotal()!==null)err('err-q2','');
@@ -1109,7 +1126,7 @@ function cancelRegularStageNavigation(){regularStageEpoch++;}
 // A user who already focused a field during expansion owns that focus.
 $('page-form').addEventListener('focusin',cancelRegularStageNavigation);
 window.addEventListener('wheel',cancelRegularStageNavigation,{passive:true});window.addEventListener('touchstart',cancelRegularStageNavigation,{passive:true});window.addEventListener('pointerdown',cancelRegularStageNavigation,{passive:true});
-function navigateRegularStage(q){const seq=++regularStageEpoch;requestAnimationFrame(()=>{const animations=[...document.querySelectorAll('#page-form .t-acc-panel')].flatMap(e=>e.getAnimations());Promise.allSettled(animations.map(a=>a.finished)).then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))).then(()=>{if(seq!==regularStageEpoch||$('q4-regular-dialog').open)return;const target=q?document.querySelector(`#section-${q}>.accordion-trigger`):$('to-result');if(!target)return;target.scrollIntoView({block:'nearest',behavior:'instant'});target.focus({preventScroll:true});});});}
+function navigateRegularStage(q){const seq=++regularStageEpoch;requestAnimationFrame(()=>{const animations=[...document.querySelectorAll('#page-form .t-acc-panel')].flatMap(e=>e.getAnimations());Promise.allSettled(animations.map(a=>a.finished)).then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))).then(()=>{if(seq!==regularStageEpoch||$('q4-regular-dialog').open)return;const target=q?document.querySelector(`#section-${q}>.accordion-trigger`):$('to-result');if(!target)return;target.scrollIntoView({block:'nearest',behavior:'instant'});focusQuoteStage(target);});});}
 function backToSpec(){if(guardPendingEdits('q2-back'))moveToInputStage('q1');}
 function bindSavedRowActions(root){
  let gesture=null,opened=null,suppressClick=null;
@@ -1123,7 +1140,7 @@ function bindSavedRowActions(root){
   suppressClick=null;
   const row=event.target.closest('[data-saved-row]');
   if(opened&&opened!==row)setOpen(opened,false);
-  if(!row||!event.isPrimary||event.button!==0||event.target.closest('[data-saved-actions-toggle],.saved-row-actions .code1-text-action:nth-child(2)'))return;
+  if(!row?.querySelector('[data-saved-actions-toggle]')||!event.isPrimary||event.button!==0||event.target.closest('[data-saved-actions-toggle],.saved-row-actions .code1-text-action:nth-child(2)'))return;
   gesture={row,id:event.pointerId,x:event.clientX,y:event.clientY,horizontal:false};
  });
  root.addEventListener('pointermove',event=>{
@@ -1229,6 +1246,7 @@ function q3PaintErrors(issues,{focus=true}={}){
  });if(focus&&issues.length){const el=$(q3FieldId(issues[0].key));el?.scrollIntoView({block:'nearest',behavior:'instant'});el?.focus({preventScroll:true});orderShake(el?.closest('.ui-phone-shell')||el);}
 }
 function q3MountEditor(trigger){
+ siteDirectory?.reset(!siteEditOriginal);
  addressEditor.invalidate();siteEditGeneration++;
  const dialog=$('site-editor-dialog');q3EditorReturn=trigger||document.activeElement;q3EditorSelector=siteEditOriginal?`[data-site-edit="${CSS.escape(siteEditOriginal)}"]`:'#add-site';
  $('site-editor-title').textContent=siteEditOriginal?'사업장 수정':'사업장 추가';
@@ -1245,6 +1263,7 @@ function closeSiteEditor(){addressEditor.invalidate();siteEditGeneration++;Order
 let q3SaveRevision=0,q3SaveBusy=false;
 function q3SyncSaveAction(){const button=$('save-site');if(!siteEditing){button.disabled=false;return;}const value=$('site-email').value,parsed=OrderEmail.parse(value),proof=OrderEmailUI.instance($('site-email'))?.proof?.()||OrderEmailDomain.status(value),checking=$('site-email').dataset.domainState==='CHECKING';
  const draft=!addressStatus(siteEditing).valid||parsed.valid&&!OrderEmailDomain.isSuccess(proof)&&!OrderEmailDomain.isHard(proof);
+ if(siteDirectory)$('site-save-directory').disabled=q3SaveBusy;
  button.dataset.saveIntent=draft?'draft':'valid';button.textContent=q3SaveBusy||checking?'확인 중':'저장';button.disabled=q3SaveBusy||checking;
 }
 async function saveSite(){
@@ -1261,8 +1280,18 @@ async function saveSite(){
   data.addressState=addressStatus(data).state;data.basicInfoDraft=!addressStatus(data).valid||!OrderEmailDomain.isSuccess(currentProof);
   if(intent!=='draft'&&data.basicInfoDraft){q3PaintErrors([{key:'email',code:'DOMAIN_UNCONFIRMED',message:'현재 이메일 주소를 확인할 수 없습니다.'}]);return false;}
   const index=S.locations.findIndex(x=>x.id===data.id);if(siteEditOriginal&&index<0){$('site-editor-error').textContent='사업장이 변경되었습니다. 취소 후 다시 열어 주세요.';return false;}
+  const useDirectory=!siteEditOriginal&&siteDirectory?.checked;
+  const current=()=>revision===q3SaveRevision&&!!siteEditing&&siteEditing.id===id&&JSON.stringify(siteEditing)===fingerprint&&(intent==='draft'||OrderEmailDomain.isCurrent(emailProof,data.email))&&(!useDirectory||member()&&siteDirectory.checked);
+  if(useDirectory){
+    const profile={name:data.name,...addressFields(data),regionSelection:resolveSiteRegion(data,listRegionRoots,listRegionLeaves,regionSelection),
+      contactName:'',contactPhone:data.contactPhone,storePhone:data.storePhone,email:data.email};
+    const businessId=await siteDirectory.save(profile,current);
+    if(!businessId||!current())return false;
+    data.id='saved-'+businessId;
+    $('section-q3').dispatchEvent(new window.Event('order-q3-account-ready'));
+  }
   const candidate={...S,locations:index<0?[...S.locations,data]:S.locations.map(x=>x.id===data.id?data:x)};
-  const result=await save(candidate,{errorId:'site-editor-error',canCommit:()=>revision===q3SaveRevision&&!!siteEditing&&siteEditing.id===id&&JSON.stringify(siteEditing)===fingerprint&&(intent==='draft'||OrderEmailDomain.isCurrent(emailProof,data.email))});
+  const result=await save(candidate,{errorId:'site-editor-error',canCommit:current});
   if(!result.ok)return false;q3Expanded.set(data.id,true);closeSiteEditor();renderDelivery();return true;
  }finally{if(revision===q3SaveRevision){q3SaveBusy=false;q3SyncSaveAction();}}
 }
@@ -1596,19 +1625,23 @@ if(simpleMode){
 }
 const quoteDocument=()=>buildQuoteDocumentModel({state:S,snapshot:quoteService.snapshot(),inputRevision:quoteInputRevision,observedAt:Date.now()});
 function moveToInputStage(stage){if(changeOpen(stage))navigateRegularStage(stage);}
-function canReviewInput(){
- if(!guardPendingEdits('input-review'))return false;
- const issue=orderVerdict().fieldErrors.find(error=>error.stage==='q1');
- if(issue){errorAt('q1',issue.message);navigateRegularStage('q1');return false;}
- return true;
-}
-const inputReview=bindQuoteInputReview({document,shell:window.OrderModalShell,quoteDocument,canReview:canReviewInput,editStage:moveToInputStage,validation:orderValidationProjection});
 function openRequestedInput(){
+ if(current!=='form')return;
  const url=new URL(location.href),step=url.searchParams.get('step');
- if(current!=='form'||!['review','q2'].includes(step))return;
- url.searchParams.delete('step');history.replaceState(history.state,'',url.href);
- if(step==='review')inputReview.open();
- else if(canReviewInput())moveToInputStage('q2');
+ // Legacy review links return to the restored form.
+ if(step==='review'||step==='q2'){
+  url.searchParams.delete('step');history.replaceState(history.state,'',url.href);
+ }
+ if(step==='q2'){
+  if(!guardPendingEdits('q2-repair'))return;
+  const issue=orderVerdict().fieldErrors.find(error=>error.stage==='q1');
+  if(issue){errorAt('q1',issue.message);navigateRegularStage('q1');return;}
+  moveToInputStage('q2');return;
+ }
+ if(document.activeElement===document.body&&!document.querySelector('dialog[open]')){
+  const header=document.querySelector('#page-form .accordion-trigger[aria-expanded="true"]');
+  if(header)focusQuoteStage(header);
+ }
 }
 window.OrderValidationState=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(orderValidationProjection())),line:id=>JSON.parse(JSON.stringify(lineById(id)||null))});window.__orderReviewBoot=async()=>{
  if(!storageHydration){
@@ -1619,6 +1652,20 @@ window.OrderValidationState=Object.freeze({snapshot:()=>JSON.parse(JSON.stringif
   fromHash();
   return;
  }
- const restored=await storageHydration;storageRevision=restored.revision;storageToken=restored.versionToken;document.documentElement.dataset.storageStatus=restored.status;if(restored.ok&&restored.data){S=ensureMigration(restored.data);lastCommitted=structuredClone(S);editorMode=S.lines.length?null:'initial';if(editorMode==='initial'&&S.bodyCheckpoint)editing={...empty(),...S.bodyCheckpoint.q1Selection};}else if(!restored.ok)storageFailure=restored;storageReady=true;$('app').inert=false;render();fromHash();if(storageFailure)storageFeedback(storageFailure);OrderEmailLifecycle.boot();document.documentElement.dataset.storageReady='true';storagePaint();openRequestedInput();};
+ const restored=await storageHydration;storageRevision=restored.revision;storageToken=restored.versionToken;document.documentElement.dataset.storageStatus=restored.status;if(restored.ok&&restored.data){S=ensureMigration(restored.data);lastCommitted=structuredClone(S);editorMode=S.lines.length?null:'initial';if(editorMode==='initial'&&S.bodyCheckpoint)editing={...empty(),...S.bodyCheckpoint.q1Selection};}else if(!restored.ok)storageFailure=restored;storageReady=true;$('app').inert=false;render();fromHash();if(storageFailure)storageFeedback(storageFailure);OrderEmailLifecycle.boot();document.documentElement.dataset.storageReady='true';storagePaint();openRequestedInput();
+ const account=window.ORDER_BRAND_ACCOUNT_CONTEXT,adapter=account?.memberAdapter;
+ if(!simpleMode&&member()&&adapter?.roleRequest&&account.openBusiness){
+  siteDirectory=adapter.mountSiteDirectory?.(document);
+  const savedBusinessBridge=createSavedBusinessBridge({getState:()=>S,guard:guardPendingEdits,save,render,blankSite,addressFields,addressStatus});
+  mountBusinessSelection({savedBusinessBridge},{document,window,member:true,simple:false,
+   manageHref:location.href,openBusinessDirectory:account.openBusiness,requestAnimationFrame:fn=>requestAnimationFrame(fn),
+   async readBusinesses(){
+    const {businesses}=await adapter.roleRequest('/businesses',null);
+    if(!member()||!Array.isArray(businesses))throw Error('AUTH');
+    return businesses;
+   }
+  });
+ }
+};
 return Object.freeze({regularBridge:window.OrderRegularQ4Bridge,quoteService,simpleReview:window.OrderSimpleQuoteReview,quoteDocument,connectQ4(controller){if(q4ReviewUI)throw Error('Q4_ALREADY_CONNECTED');q4ReviewUI=controller;},boot:window.__orderReviewBoot,openDetailed,showHome:()=>show('home')});
 }

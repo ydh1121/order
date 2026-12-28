@@ -55,6 +55,8 @@ async function contextFor(base,{width=390,height=900,motion='reduce',phase='afte
  return {context:c,control};
 }
 async function enterDetailed(p){
+ await p.goto(new URL('#/home',p.url()).href);
+ await p.locator('#page-home.active').waitFor();
  await p.locator('#intro-member-detailed').click();
  await p.locator('#page-form.active').waitFor();
  assert.equal(new URL(p.url()).hash,'#/form');
@@ -97,7 +99,6 @@ async function runFunctional(base){
  await scenario(base,'A07_A10_LATE_RESPONSE_CANCEL_REOPEN_OTHER_SITE',async({page:p,control})=>{await site(p);await address(p);control.mode='hold';await p.locator('#address-query').fill('문성');await until(()=>control.held.length>0,'held synthetic address request');await p.locator('#address-cancel').click();await closed(p,DIALOG);await p.locator('#cancel-site').click();await closed(p,'site-editor-dialog');await site(p,'qa-site-1');await address(p);control.mode='normal';await choose(p,'새주소');for(const h of control.held.splice(0))await h.route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(response([A]))}).catch(()=>{});await delay(100);await confirmAddress(p);assert.match(await p.locator('#q3-address-slot').innerText(),/테헤란로/);assert.equal(await writes(p),0);await p.locator('#cancel-site').click();assert.ok((await env(p)).data.locations.every(s=>!s.road));},{fixture:fixture({count:2})});
  await scenario(base,'A07_REAL_F00_FORM_BACK_CHILD_THEN_PARENT_ZERO',async({page:p})=>{
   // Use only the product's real route and modal history; no injected history entries.
-  await p.locator('#form-back').click();await p.locator('#page-home.active').waitFor();
   await enterDetailed(p);
   const before=await env(p);await site(p);await address(p);await choose(p);
   await p.locator('#address-detail').fill('뒤로가기 자식 초안');
@@ -110,7 +111,7 @@ async function runFunctional(base){
   assert.deepEqual(await env(p),before);assert.equal(await writes(p),0);
  });
  await scenario(base,'A07_A10_IME_COMPOSITION_NATIVE_BACK_CANCELS_CHILD_ONLY',async({page:p,control})=>{
-  await p.locator('#form-back').click();await p.locator('#page-home.active').waitFor();await enterDetailed(p);
+  await enterDetailed(p);
   const before=await env(p);await site(p);await address(p);const query=p.locator('#address-query');
   await query.dispatchEvent('compositionstart');await query.fill('문');await query.dispatchEvent('input',{isComposing:true});
   await p.goBack();await closed(p,DIALOG);assert.equal(await p.locator('#site-editor-dialog').evaluate(e=>e.open),true);
@@ -118,7 +119,7 @@ async function runFunctional(base){
   await p.goBack();await closed(p,'site-editor-dialog');assert.equal(new URL(p.url()).hash,'#/form');assert.deepEqual(await env(p),before);
  });
  await scenario(base,'A07_BUTTON_ESCAPE_RAPID_REOPEN_BACK_OWNS_CURRENT_MODAL',async({page:p})=>{
-  await p.locator('#form-back').click();await p.locator('#page-home.active').waitFor();await enterDetailed(p);
+  await enterDetailed(p);
   const before=await env(p);await site(p);await address(p);await choose(p);
   await p.locator('#address-cancel').click();await closed(p,DIALOG);
   assert.equal(await p.locator('#site-editor-dialog').evaluate(e=>e.open),true);

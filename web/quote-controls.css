@@ -152,23 +152,23 @@ html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96
 }
 
 /* These editors live outside the page container. */
-:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog){
+:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog,#saved-business-picker){
   font-family:var(--font);font-size:var(--type-control);line-height:1.5;
 }
 #q4-regular-dialog .qa-closure-field[data-error=true]>.qa-site-label{color:var(--ui-danger)}
 #q4-regular-dialog .qa-holiday-days button[data-day][aria-invalid=true]{border:0;background:#fff0f2;color:#b42332}
-:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) .ui-transaction-action{border:0}
-:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) .ui-transaction-action:not(:disabled,.ui-transaction-action--primary,.ui-transaction-action--danger){
+:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog,#saved-business-picker) .ui-transaction-action{border:0}
+:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog,#saved-business-picker) .ui-transaction-action:not(:disabled,.ui-transaction-action--primary,.ui-transaction-action--danger){
   background:var(--ui-choice-bg,#f1f3f6);color:var(--ink);
 }
 @media(hover:hover){
-  :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) .ui-transaction-action:not(:disabled,.ui-transaction-action--primary,.ui-transaction-action--danger):hover{background:var(--ui-choice-hover-bg,#e7ecf3)}
+  :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog,#saved-business-picker) .ui-transaction-action:not(:disabled,.ui-transaction-action--primary,.ui-transaction-action--danger):hover{background:var(--ui-choice-hover-bg,#e7ecf3)}
 }
 @media(prefers-reduced-motion:no-preference){
-  :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) :is(.ui-choice,.ui-transaction-action):not(:disabled,[aria-disabled=true],[data-magnetic-action]){
+  :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog,#saved-business-picker) :is(.ui-choice,.ui-transaction-action):not(:disabled,[aria-disabled=true],[data-magnetic-action]){
     transition-property:scale,background-color,color,border-color;transition-duration:150ms;
   }
-  :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) :is(.ui-choice,.ui-transaction-action):not(:disabled,[aria-disabled=true],[data-magnetic-action]):is(:active,[data-touch-pressed]){
+  :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog,#saved-business-picker) :is(.ui-choice,.ui-transaction-action):not(:disabled,[aria-disabled=true],[data-magnetic-action]):is(:active,[data-touch-pressed]){
     scale:var(--action-press-scale,.98);transform:none;
   }
 }
@@ -180,6 +180,32 @@ html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96
 }
 @media(forced-colors:active){
   :is(#page-form, dialog.q1-sku-dialog, dialog.q4-regular-dialog, dialog.ui-editor-dialog, .ui-quantity-menu, .simple-region-overlay) :is(button,summary,[role=option]):focus-visible{outline:2px solid Highlight;outline-offset:2px}
+}
+#q2-prerequisite:not([hidden]) {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 168px;
+  isolation: isolate;
+}
+#q2-prerequisite .q2-preview-fields { padding-block: 16px; pointer-events: none }
+#q2-prerequisite .q2-preview-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: rgb(255 255 255 / 85%);
+  text-align: center;
+}
+#q2-prerequisite-label {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--type-label, .9375rem);
+  font-weight: 600;
+  line-height: 1.5;
 }
 #page-form #q2-prerequisite .q2-preview-overlay > button:not(:disabled){
   width:auto;min-width:96px;min-height:44px;padding:8px 20px;
@@ -194,3 +220,163 @@ html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96
   #page-form #q2-prerequisite .q2-preview-overlay > button:not(:disabled){transition:scale 150ms,background-color 150ms}
   #page-form #q2-prerequisite .q2-preview-overlay > button:not(:disabled):active{scale:.98}
 }
+
+/* The saved unknown SKU ends with the consultation row. Its upper margin
+ * already provides the nested gap, so give the panel sole ownership below. */
+#section-q1 .sku-manager>#simple-consultation-row{margin-bottom:0}
+#page-form>.stack>#section-q1[data-open=true]>.accordion-body>.t-acc-panel-inner:has(.sku-manager>#simple-consultation-row:not([hidden])){padding-bottom:var(--ui-field-nested-gap)}
+/* The regular SKU editor moves between the accordion and a native dialog.
+ * These compact insets apply only while the unknown-spec header is visible. */
+#sku-dialog #simple-consultation-row{margin-block:var(--ui-field-control-gap) 0;font-size:var(--type-body)}
+#sku-dialog #simple-consultation-row:not([hidden]) + .sku-editor-actions{margin-top:var(--ui-confirm-actions-gap)}
+:is(#simple-consultation-row,#saved-business-picker,#site-directory-choice) .q4-check-icon{border-radius:5px}
+:is(#simple-consultation-row,#saved-business-picker,#site-directory-choice) input:enabled:not(:checked,[aria-invalid=true])+.q4-check-icon{border-color:#617387;box-shadow:inset 0 0 0 .5px #617387}
+#sku-dialog:has(#sku-editor:not([hidden]) #simple-unknown-selection:not([hidden])){--ui-modal-role-width:var(--ui-modal-selection-width)}
+#sku-dialog #simple-unknown-selection:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:var(--ui-confirm-content-gap);margin:0}
+#sku-dialog #simple-unknown-selection h2{margin:0;font-size:var(--type-control);font-weight:var(--type-weight-title);line-height:1.5;color:var(--ui-title-color);word-break:keep-all}
+#sku-dialog #simple-known-edit{flex:none;padding-inline-end:0;font-size:var(--type-body);font-weight:var(--type-weight-field)}
+
+#page-form .q3-site-accordion>.accordion-trigger .qcopy{min-width:0}
+#page-form .q3-site-accordion .q3-site-name{min-width:0;display:inline-block;vertical-align:middle;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#page-form .q3-site-accordion .q3-item-count{flex:none;display:inline-flex;align-items:center;margin-inline-start:8px;padding:3px 7px;border-radius:6px;background:#e8edf3;color:var(--text-secondary,#576579);font-size:var(--type-meta,.75rem);font-weight:var(--type-weight-information,400);white-space:nowrap}
+#page-form .q3-site-accordion>.accordion-trigger[aria-expanded=true] .q3-item-count{display:none}
+
+/* The quote uses the same type scale inside the embedded and standalone forms. */
+#page-form{font-size:var(--type-control);line-height:1.5;letter-spacing:-.025em;text-align:left}
+/* Q2 fields and totals are the original calculation controls, in the same card. */
+#page-form #q2-lines{gap:16px}
+#page-form #q2-lines>.line-panel{padding:0 0 16px;border-color:var(--line,#e3e8eb);background:transparent}
+#page-form #q2-lines>.line-panel:last-child{padding-bottom:0;border-bottom:0}
+#page-form #q2-lines>.line-panel>legend{margin-bottom:var(--ui-field-nested-gap)}
+#page-form #q2-lines .line-subtotal{padding-top:12px}
+#page-form #q2-aggregate{gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line,#e3e8eb)}
+/* The same line box centers both labels against their visible reel. */
+#page-form #section-q2 :is(.line-subtotal,#q2-aggregate):not([hidden]){display:flex;align-items:center}
+#page-form #section-q2 :is(.line-subtotal,#q2-aggregate)>output:not([hidden]){display:inline-flex;align-items:center;justify-content:flex-end;line-height:var(--reel-cell,1.2em);font-variant-numeric:normal;letter-spacing:inherit}
+#page-form #section-q2 .t-reel{font-variant-numeric:inherit;letter-spacing:inherit}
+#page-form #body-q2 .stage-footer{margin:0;padding:0}
+#page-form #q2-lines .q2-demand-note:empty{display:none}
+#page-form #q2-lines input:is([aria-invalid=true],[data-order-invalid=true],[data-numeric-state=invalid])::placeholder{color:#f3aab4;opacity:1}
+/* Number grouping and draft saves must not move the other column or
+ * toggle the border of a previously complete stage while the user types. */
+#page-form #q2-lines .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+#page-form #q2-lines[data-number-stack=true] .pair{grid-template-columns:minmax(0,1fr)}
+#page-form #q2-lines .ui-egg-number{width:100%}
+#page-form #q2-lines .ui-egg-number>input{flex:1 1 0%;width:100%;font-variant-numeric:tabular-nums;letter-spacing:0;text-align:left}
+@media(max-width:374px){#page-form #q2-lines .pair{grid-template-columns:minmax(0,1fr)}}
+
+#saved-business-picker [hidden]{display:none!important}
+#saved-business-picker .directory-toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:0 0 10px;min-width:0}
+#saved-business-picker .directory-scope{position:relative;display:block;min-width:0;max-width:100%;color:#315de6}
+#saved-business-picker .directory-scope>svg{position:absolute;top:50%;transform:translateY(-50%);pointer-events:none}
+#saved-business-picker .directory-scope>svg:first-child{left:10px}
+#saved-business-picker .directory-scope>svg:last-child{right:9px}
+#saved-business-picker .directory-scope select{appearance:none;display:block;box-sizing:border-box;max-width:100%;width:100%;height:40px;border:0;padding:0 30px 0 34px;border-radius:10px;background:#eef3ff;color:inherit;font:inherit;font-size:14px;font-weight:650;cursor:pointer;text-overflow:ellipsis}
+#saved-business-picker div.directory-scope{width:fit-content;min-width:min(145px,65%)}
+#saved-business-picker div.directory-scope>svg{z-index:1}
+#saved-business-picker .directory-scope .order-toolbar-trigger{width:100%;height:40px;min-height:40px;border:0;padding:0 9px 0 34px;border-radius:10px;background:#eef3ff;color:#315de6;font-size:14px;font-weight:650}
+#saved-business-picker .directory-scope .ui-quantity-label{min-width:0;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:inherit}
+#saved-business-picker .directory-scope .order-toolbar-chevron{color:inherit}
+#saved-business-filter{max-width:calc(100vw - 32px)}
+#saved-business-filter [role=option]>span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#saved-business-picker .qa-copy-feedback:empty{display:none}
+#saved-business-picker .directory-count{flex:none;color:#576579;font-size:13px;margin-left:auto}
+#saved-business-picker .directory-next{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:#f5f7fa;border:0;color:#315de6;padding:0;cursor:pointer}
+#saved-business-picker .directory-next[data-end=true] svg{transform:rotate(180deg)}
+@media(max-width:350px){#saved-business-picker .directory-toolbar{gap:6px}}
+#saved-business-picker .directory-sites{display:flex;flex-direction:column;gap:0;overflow-y:auto;overflow-x:hidden;max-height:clamp(124px,27dvh,244px);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bac7da transparent}
+#saved-business-picker .directory-sites:has(>.q4-check-row:nth-child(4)){height:clamp(124px,27dvh,244px)}
+#saved-business-picker .directory-sites .q4-check-row{flex:none;box-sizing:border-box;min-height:58px;padding:9px 4px 9px 0;max-width:100%;cursor:pointer}
+#saved-business-picker .directory-sites .q4-check-copy{min-width:0;overflow-wrap:anywhere;white-space:normal}
+#saved-business-picker .directory-prefix{color:#617387;font-weight:500}
+#saved-business-picker .directory-link{display:inline-flex;align-items:center;justify-content:flex-start;align-self:flex-start;justify-self:start;width:fit-content;gap:5px;min-height:40px;margin:4px 0 0;padding:0;color:#315de6;font-size:14px;font-weight:600;text-decoration:none}
+#saved-business-picker .directory-link:hover{text-decoration:underline;text-underline-offset:3px}
+#saved-business-picker [data-directory-guide]{color:#576579;font-size:13px;line-height:1.5;white-space:pre-line;word-break:keep-all}
+#saved-business-picker .q4-check-row{align-items:center;gap:8px}
+#saved-business-picker .q4-check-icon{align-self:center;margin-top:0}
+#saved-business-picker .q4-check-row input{top:50%;transform:translateY(-50%)}
+
+/* Keep editable controls legible before focus. Unit labels retain their own type. */
+@media(max-width:600px),(pointer:coarse){
+  :is(#section-q3,#q4-regular-dialog) .qa-combo-editable input,
+  :is(#section-q4,#q4-regular-dialog) .qa-date-segments input[data-order-date-part],
+  #saved-business-picker .directory-scope select{font-size:max(16px,1rem)}
+}
+#site-directory-choice[hidden]{display:none}
+#site-directory-choice{margin-top:8px;font-size:14px;gap:8px;min-height:44px}
+#site-directory-error{font-size:13px}
+#site-editor [data-q3-field][data-error=true] :is(.ui-input-control, .ui-phone-shell) {
+  background: #fff0f2;
+  border-color: var(--ui-danger);
+}
+#site-editor .ui-input-control{transition-property:background-color;transform:none}
+@media(forced-colors:none){
+  #site-editor .ui-input-control:focus{
+    border-color:var(--order-blue,#315de6);
+    outline:1px solid var(--order-blue,#315de6);outline-offset:-1px;
+  }
+  #site-editor .ui-input-control[aria-invalid=true]{border-color:var(--order-control-error,#d33443);outline-color:var(--order-control-error,#d33443)}
+}
+/* Both simple order wheels share a single fixed selection row. */
+#page-form .simple-order-picker{
+  --period-row:max(44px,2.75rem);
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;min-width:0;
+}
+#page-form .simple-order-picker :is(#simple-order-kinds,#simple-flex-basis){display:block;min-width:0}
+#page-form .period-track{position:relative;isolation:isolate}
+#page-form .period-track::before{
+  content:'';position:absolute;z-index:-1;inset:var(--period-row) 0;
+  border-block:1px solid #dce3eb;pointer-events:none;
+}
+#page-form .period-track:has([aria-invalid=true])::before{border-color:#efabb5;background:#fff0f2}
+#page-form #simple-flex-basis .period-track::after{
+  content:'';position:absolute;top:50%;left:0;height:16px;width:1px;background:#dce3eb;
+  transform:translateY(-50%);pointer-events:none;
+}
+#page-form .period-wheel{
+  position:relative;height:calc(3 * var(--period-row));box-sizing:border-box;overflow-y:auto;overscroll-behavior-y:contain;
+  scroll-snap-type:y mandatory;scrollbar-width:none;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
+  mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent);font-variant-numeric:tabular-nums;cursor:grab;
+}
+/* Native mouse scrolling would otherwise commit an unintentional selection on scrollend. */
+#page-form .period-wheel[data-mouse]{overflow-y:hidden;overscroll-behavior-y:auto}
+#page-form .period-wheel::-webkit-scrollbar{display:none}
+#page-form .period-wheel::before,#page-form .period-wheel::after{content:'';display:block;height:var(--period-row)}
+#page-form .period-wheel[data-dragging]{cursor:grabbing;scroll-snap-type:none}
+#page-form .period-wheel[aria-disabled=true]{overflow:hidden;cursor:default;touch-action:auto}
+#page-form .period-wheel :is(.period-option,.period-placeholder){
+  display:grid;place-items:center;height:var(--period-row);scroll-snap-align:center;
+  font-size:1rem;line-height:1.35;white-space:nowrap;color:#617387;font-weight:500;
+}
+#page-form .period-option>span{display:grid;place-items:center;height:100%;transform:scale(.9)}
+#page-form .period-option[aria-selected=true]>span{transform:none;color:#264fce;font-weight:700}
+#page-form .period-placeholder[hidden]{display:none!important}
+#page-form .period-wheel .period-placeholder{font-size:var(--type-small,.875rem);font-weight:600}
+#page-form #simple-order-kinds .period-placeholder{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;text-wrap:balance}
+#page-form .period-wheel[aria-invalid=true] .period-placeholder{color:#b42332}
+@media(hover:hover){
+  #page-form .period-wheel:not([data-dragging]) [aria-selected=false]:hover{color:#264fce;cursor:pointer}
+}
+/* Move the emphasis with the text, including during native touch inertia.
+ * The middle of three rows covers 50% of each caption's view timeline. */
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+  @supports(animation-timeline:view()){
+    @keyframes order-period-roll{
+      0%,25%,75%,100%{transform:scale(.9);color:inherit;font-weight:500}
+      47%,53%{transform:scale(1);color:#264fce;font-weight:700}
+    }
+    #page-form .period-option>span{animation:order-period-roll auto linear both;animation-timeline:view(block)}
+  }
+}
+@media(forced-colors:none){
+  #business-verification .opening-date > button:focus-visible:not([aria-invalid=true]),
+  dialog.order-sheet .company-handle button:focus-visible,
+  #page-form .period-track .period-wheel:focus-visible{outline:revert;outline-offset:revert}
+}
+@media(forced-colors:active){#page-form .period-wheel{mask-image:none}#page-form .period-wheel [aria-selected=true]{outline:2px solid SelectedItem;outline-offset:-2px}}
+
+/* The check stays valid while a save is pending. Use the same color for the SVG stroke. */
+#page-form>.stack>.t-acc[data-complete=false]>.accordion-trigger .t-acc-chevron{color:var(--order-control-neutral,#617387)}
+#page-form>.stack>.t-acc[data-complete]:where([data-complete=true],:has(>.accordion-trigger>.stage-check[data-state=draft-valid]))>.accordion-trigger .t-acc-chevron{color:var(--order-control-active,#315de6)}
+#page-form>.stack>.t-acc:is([data-error=true],[data-order-error-stage=true],[data-order-invalid=true],:has(.picks[aria-invalid=true]))>.accordion-trigger .t-acc-chevron{color:var(--order-control-error,#d33443)}
+#page-form>.stack>.t-acc>.accordion-trigger .t-acc-chevron svg{color:inherit}

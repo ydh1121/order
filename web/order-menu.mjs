@@ -33,7 +33,7 @@ export function mountOrderMenu({simple, switchMode}) {
       try{switchMode();}
       catch{
         container.hidden=true;
-        document.getElementById('quote-mode-switch')?.focus();
+        document.getElementById('form-title')?.focus({preventScroll:true});
       }
     };
     panel.append(item);return item;

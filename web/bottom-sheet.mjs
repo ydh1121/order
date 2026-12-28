@@ -87,6 +87,18 @@ export function revealSheetField(sheet,scroll=sheet){
   if(list)sheet.style.setProperty('--email-room',Math.max(54,Math.min(192,bottom-field.getBoundingClientRect().bottom-4))+'px');
 }
 
+// The native dialog and the embedded customer sheet share the same motion.
+// Keep this function self-contained for the existing browser serializer.
+export function sheetMotionSpec(kind,opening,from){
+  const login=kind==='login',auth=login||kind==='auth';
+  const hidden=auth?'translateY(105%)':'translate3d(0,100%,0)';
+  const opened=auth?'translateY(0)':'translate3d(0,0,0)';
+  const frames=[{transform:from??(opening?hidden:opened)},{transform:opening?opened:hidden}];
+  if(login&&!opening){frames[0].filter='blur(0px)';frames[1].filter='blur(2px)';}
+  const duration=opening?(auth?360:300):(login?350:auth?300:240);
+  return {frames,timing:{duration,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'},dimDuration:login?280:250};
+}
+
 // One gesture owner for the customer sheets. The native dialog shell owns
 // focus, page locking, keyboard geometry, back navigation and nested dialogs.
 export function bindBottomSheet(dialog,{kind='auth',onClose}={}) {
@@ -110,7 +122,7 @@ export function bindBottomSheet(dialog,{kind='auth',onClose}={}) {
     });
   }
   const gesture=mountSheetGesture(dialog,[grip],{
-    open:false,manageScroll:false,surface:company?dialog:null,
+    open:false,manageScroll:false,surface:company||kind==='date'?dialog:null,
     reduced:()=>win.matchMedia('(prefers-reduced-motion: reduce)').matches,
     close:()=>shell.requestClose(dialog,'close')
   });
@@ -123,15 +135,13 @@ export function bindBottomSheet(dialog,{kind='auth',onClose}={}) {
   });
   function motion(opening,from){
     if(!opening)gesture.stop();
-    const hidden=auth?'translateY(105%)':'translateY(100%)';
-    const duration=opening?(auth?360:300):(auth?300:240);
-    const animation=dialog.animate([
-      {transform:opening?hidden:from},{transform:opening?'translateY(0)':hidden}
-    ],{duration,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'});
+    const screen=auth&&dialog.dataset.authScreen==='login'?'login':kind;
+    const {frames,timing,dimDuration}=sheetMotionSpec(screen,opening,opening?undefined:from);
+    const animation=dialog.animate(frames,timing);
     let backdropAnimation=null;
-    if(auth)try{
-      backdropAnimation=dialog.animate([{opacity:opening?0:1},{opacity:opening?1:0}],
-        {duration:opening?300:250,easing:'ease-out',fill:'both',pseudoElement:'::backdrop'});
+    if(auth&&!opening)try{
+      backdropAnimation=dialog.animate([{opacity:1},{opacity:0}],
+        {duration:dimDuration,easing:'ease-out',fill:'both',pseudoElement:'::backdrop'});
     }catch{}
     return {animation,backdropAnimation};
   }

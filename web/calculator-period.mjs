@@ -1,13 +1,17 @@
 // Simple quotes own one method and at most one matching cadence. The two
 // wheels only project that quote; no secondary draft or input mode is kept.
-export function bindCalculatorPeriod(methodHost,periodHost,kinds,commit){
+export function bindCalculatorPeriod(methodHost,periodHost,kinds,commit,{
+  choices={FLEX:[['WEEK','1주 단위'],['MONTH','월 단위']]},defaults
+}={}){
   const doc=methodHost.ownerDocument,win=doc.defaultView;
-  // The production quote accepts only an explicitly chosen week or month.
-  // Keep a previous FLEX choice in raw intent while a different method is active.
-  const cadence=[['WEEK','1주 단위'],['MONTH','월 단위']];
   let method='',basis='',disposed=false;
-  const methods=column(methodHost,'주문 방식','simpleKind','주문 유형을 선택해주세요',next=>commit(next,basis));
-  const periods=column(periodHost,'주문 주기','simpleBasis','주기 선택',next=>commit(method,next));
+  const methods=column(methodHost,'주문 방식','simpleKind','주문 유형을 선택해주세요',next=>{
+    // Without a default, preserve the buyer's manual FLEX choice across methods.
+    const fallback=defaults?.[next];
+    const keep=fallback===undefined||choices[next]?.some(([id])=>id===basis);
+    commit(next,keep?basis:fallback);
+  });
+  const periods=column(periodHost,'주문 주기','simpleBasis',defaults?'':'주기 선택',next=>commit(method,next));
   methods.setOptions(Object.entries(kinds));
 
   function column(host,label,field,prompt,change){
@@ -171,12 +175,13 @@ export function bindCalculatorPeriod(methodHost,periodHost,kinds,commit){
   function paint(next,kind){
     if(disposed)return;
     if(kind!==method||!periods.list.childElementCount){
-      if(kind==='FIXED')periods.empty.id='simple-consult-fixed';
+      const rows=choices[kind];
+      if(kind==='FIXED'&&!rows?.length)periods.empty.id='simple-consult-fixed';
       else periods.empty.removeAttribute('id');
-      if(kind==='FLEX')periods.setOptions(cadence,kinds[kind]+' 주기');
+      if(rows?.length)periods.setOptions(rows,kinds[kind]+' 주기');
       else{
         const inactive=kind==='FIXED'?'협의':kind==='ONCE'?'주기 없음':'';
-        periods.setOptions([],'주문 주기 · '+(inactive||'방식 먼저 선택'),inactive);
+        periods.setOptions([],'주문 주기 · '+(inactive||'방식 먼저 선택'),defaults?'':inactive);
       }
     }
     method=kind;basis=next;

@@ -120,7 +120,11 @@ try{
   });
   await check('QR02_NO_PROVIDER_REMAINS_UNAVAILABLE_NO_FAKE_AMOUNT_OR_STORAGE_WRITE',async()=>{
     await open({provider:'absent'});const before=await stored(),writes=await nativeWrites();await enterResult();await waitStatus('UNAVAILABLE');
-    assert.equal((await calls()).length,0);await noSupplyAmount();assert.deepEqual((await stored()).data,before.data);assert.equal(await nativeWrites(),writes);
+    assert.equal((await calls()).length,0);
+    await page.locator('#receipt .oq-lock').waitFor();
+    assert.equal(await page.locator('#result-detail-content').innerHTML(),'');
+    assert.doesNotMatch(await text('receipt'),/[0-9]+원/);
+    assert.deepEqual((await stored()).data,before.data);assert.equal(await nativeWrites(),writes);
     assert.equal((await state()).proof.orderConfirmed,false);
   });
   await check('QR03_PARTIAL0_PARTIAL1_COMPLETE_PATCH_STABLE_DOM_NO_PERSISTED_PROOF',async()=>{

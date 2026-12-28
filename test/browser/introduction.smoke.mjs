@@ -27,6 +27,17 @@ try{
   const dots=p.locator('[data-mf-intro]');
   const anchors=()=>p.locator('.intro-dots,#start,.intro-info').evaluateAll(list=>list.map(e=>e.getBoundingClientRect().top));
   const positions=await anchors();
+  const guidance=[
+   ['우리 사업장에 맞는\n계란 최저가를 알아보세요','초기 창업자, 일반 매장 뿐만 아니라\n엔터프라이즈급 사업장까지 지원해요'],
+   ['최저가에\n놀라지 마세요','가격 거품을 최대한 걷어내고\n국내 최대 규모의 농장에서 직접 배송해요'],
+   ['다수 사업장도\n간편하게 견적하세요','사업장이 많거나 지역이 달라도\n자동으로 합산해서 견적을 알려드려요']
+  ];
+  const copy=i=>p.locator('.intro-track > section').nth(i).locator('.ob-copy > :is(h1,h2,p)').allInnerTexts();
+  assert.deepEqual(await copy(0),guidance[0]);
+  assert.deepEqual(await p.locator('.intro-track .ob-art-caption').allTextContents(),[
+   '1일 출하량 약 12만 구 이상 규모난각번호 1번, 2번 합산 기준',
+   '당사 1일 출하량 약 120,000 구 이상난각번호 1번, 2번 합산 기준전국 1일 평균 : 약 16,000구'
+  ]);
   await shot(1);
   assert.equal(await p.locator('#start').innerText(),'로그인');
   assert.equal(await p.locator('#intro-signup').innerText(),'회원가입');
@@ -37,6 +48,7 @@ try{
   for(const i of [1,2,3]){
    await dots.nth(i).click();
    await p.locator('.intro-track').evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+   if(i<3)assert.deepEqual(await copy(i),guidance[i]);
    assert.deepEqual(await anchors(),positions);
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await shot(i+1);
@@ -110,6 +122,13 @@ try{
   };
   await prompt(p.locator('#intro-signup'),'회원가입');await p.keyboard.press('Escape');await closed('#intro-signup');
   await prompt(p.locator('#start'),'로그인');
+  const password=access.locator('input[name=password]');
+  const endPadding=()=>password.evaluate(el=>getComputedStyle(el).paddingRight);
+  assert.equal(await endPadding(),'78px');
+  await access.locator('[data-action=submit-login]').click();
+  await access.locator('[name=email]:focus').waitFor();
+  assert.equal(await password.getAttribute('aria-invalid'),'true');
+  assert.equal(await endPadding(),'78px');
   await access.locator('[data-action=reset-password]').click();
   const lookup=access.locator('[data-action=lookup]'),choices=access.locator('#access-lookup[open]');
   await lookup.click();await choices.waitFor();
@@ -143,11 +162,12 @@ try{
   await p.locator('#quote-company').click();await company.waitFor();
   await p.keyboard.press('Escape');await company.waitFor({state:'hidden'});
   await p.locator('#quote-company:focus').waitFor();
-  await p.locator('#quote-mode-switch').click();await access.waitFor();
+  assert.equal(await p.locator('.quote-tools,#form-back,#input-review-open,#input-review-dialog,#quote-mode-switch:visible,.order-menu-trigger:visible').count(),0);
+  await p.goto(new URL('#/home',p.url()).href);await p.locator('#page-home.active').waitFor();
+  await dots.nth(3).click();await prompt(detail,'로그인');
   assert.equal(await p.locator('#quote-mode-dialog[open],#guest-detailed').count(),0);
-  await p.keyboard.press('Escape');await p.locator('#quote-mode-switch:focus').waitFor();
+  await p.keyboard.press('Escape');await closed('.intro-modes .detail');
   assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');
-  await p.locator('#form-back').click();await p.locator('#page-home.active').waitFor();
   await prompt(p.locator('#start'),'로그인');await p.keyboard.press('Escape');await access.waitFor({state:'hidden'});
   for(const target of ['/?step=review#/form','/#/result']){
     await p.goto(url+target);await access.waitFor();
@@ -158,12 +178,15 @@ try{
   await dots.nth(3).click();await prompt(detail,'로그인');
   await p.goBack();await closed('.intro-modes .detail');
   assert.equal(await access.count(),0);
-  if(width===390){
-    // A tap while the home fade finishes must still open the chosen mode.
-    await simple.tap();await p.locator('#page-form.active').waitFor();
-    assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');
-  }
   if(width===390||width===1440){
+    // A tap while the home fade finishes must still open the chosen mode.
+    if(width===390)await simple.tap();else await simple.click();
+    await p.locator('#page-form.active').waitFor();
+    assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');
+    await p.goBack();await p.locator('#page-home.active').waitFor();
+    assert.equal(await dots.nth(3).getAttribute('aria-current'),'step');
+    assert.equal(await p.locator('#guest-access[open]').count(),0);
+
     // Use the full product shell and a test account context, never a live session.
     memberAdapter=true;
     await p.addInitScript(()=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true,unread:1,canAccess:id=>!['profile.connections','manage.dashboard'].includes(id)};});
@@ -193,6 +216,11 @@ try{
     await toggle.click();await menu.getByText('간편 견적',{exact:true}).click();
     await p.locator('#quote-mode-dialog[open]').waitFor();
     await p.keyboard.press('Escape');await p.locator('.order-menu-trigger:focus').waitFor();
+    await p.goto(url+'/');await p.locator('#intro-member-simple:visible').waitFor();
+    await dots.nth(3).click();await detail.click();
+    await p.locator('#page-form.active .accordion-trigger[data-open="q1"]:focus').waitFor();
+    assert.equal(await p.locator('#section-q1 .accordion-trigger .t-acc-chevron svg').first().evaluate(e=>getComputedStyle(e).color),'rgb(97, 115, 135)');
+    assert.match(await p.locator('#quote-company').evaluate(e=>getComputedStyle(e).fontFamily),/^Pretendard/);
     await p.goto(url+'/');await p.locator('#intro-member-simple:visible').click();
     await p.locator('#page-form.active').waitFor();
     assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');

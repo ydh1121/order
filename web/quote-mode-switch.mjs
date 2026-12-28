@@ -22,8 +22,7 @@ export function bindQuoteModeSwitch({simple,dialog,trigger,shell,source,guard,sa
  const cancel=dialog.querySelector('[data-mode-cancel]'),confirm=dialog.querySelector('[data-mode-confirm]');
  const error=dialog.querySelector('[data-mode-error]'),other=simple?'상세 견적':'간편 견적';
  mountOrderMenu({simple,switchMode:()=>trigger.click()});
- const returnTarget=()=>dialog.ownerDocument?.querySelector('.order-menu:not([hidden]) .order-menu-trigger')||trigger;
- trigger.textContent=other+'으로 전환';
+ const returnTarget=()=>dialog.ownerDocument?.querySelector('.order-menu:not([hidden]) .order-menu-trigger')||dialog.ownerDocument?.getElementById('form-title')||trigger;
  dialog.querySelector('[data-mode-title]').textContent=other+'으로 전환할까요?';
  dialog.querySelector('[data-mode-option-label]').textContent=simple?'선택한 계란 규격과 구매정보도 가져가기':'다시 표시하지 않기';
  let attempt=null,destinationAtOpen=null;
@@ -34,7 +33,7 @@ export function bindQuoteModeSwitch({simple,dialog,trigger,shell,source,guard,sa
  cancel.addEventListener('click',dismiss);
  shell.bind(dialog,dismiss);
  async function change(skipDialog=false){
-  if(attempt||!guard())return;
+  if(attempt||!guard(returnTarget()))return;
   const current={cancelled:false};attempt=current;
   confirm.disabled=true;trigger.disabled=true;
   const active=()=>attempt===current&&!current.cancelled;
@@ -69,7 +68,7 @@ export function bindQuoteModeSwitch({simple,dialog,trigger,shell,source,guard,sa
   }
  }
  trigger.addEventListener('click',()=>{
-  if(attempt||!guard())return;
+  if(attempt||!guard(returnTarget()))return;
   error.hidden=true;option.checked=false;
   row.hidden=simple&&copySimpleLine(source(),{lines:[],allocationRevision:0}).status!=='READY';
   if(!simple&&preference.get()){void change(true);return;}

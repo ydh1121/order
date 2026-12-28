@@ -73,9 +73,30 @@ export function mountNotificationPreferences({container, adapter, signal, quiet=
   const retryButton = node('button', '다시 시도', 'research-notifications-retry'); retryButton.type = 'button'; retryButton.dataset.notificationPreferencesRetry = ''; retryButton.hidden = true;
   const reloadButton = node('button', '최신 설정 확인', 'research-notifications-retry'); reloadButton.type = 'button'; reloadButton.dataset.notificationPreferencesReload = ''; reloadButton.hidden = true;
   actions.append(retryButton, reloadButton); root.append(fieldset, status, actions); container.append(root);
-  const pushControls=mountNotificationPush?.({container:root,adapter,signal:controller.signal,inline:true});
   const alive = () => !disposed && !controller.signal.aborted && root.parentNode === container;
   const listen = (target, type, callback) => {target.addEventListener(type, callback); cleanups.push(() => target.removeEventListener(type, callback));};
+  // The provider owns the device state, separate from the three consent fields.
+  function mountDevice({checked, onChange, state}) {
+    const group = node('section', undefined, 'research-notification-push');
+    group.dataset.notificationPush = ''; group.dataset.pushState = state;
+    const toggle = node('button', '이 기기 알림', 'research-notification-preference');
+    toggle.type = 'button'; toggle.dataset.notificationPushToggle = ''; toggle.dataset.notificationDevice = '';
+    toggle.setAttribute('role', 'switch'); toggle.setAttribute('aria-label', toggle.textContent);
+    toggle.style.cssText = 'width:100%;padding:0;margin:0;border:0;background:none;font:inherit;color:inherit;font-size:14px;line-height:1.5;cursor:pointer;gap:12px';
+    fieldset.style.marginBottom = '0';
+    toggle.append(controlPaint.switchTrack()); group.append(toggle); root.append(group);
+    const paint = value => {toggle.dataset.on = String(value); toggle.setAttribute('aria-checked', String(value));};
+    paint(checked);
+    listen(toggle, 'click', () => {
+      if (!alive() || group.parentNode !== root) return;
+      const next = toggle.dataset.on !== 'true';
+      if (!onChange(next)) return;
+      toggle.classList.add('is-init'); paint(next);
+    });
+    return () => group.remove();
+  }
+  const mountPush = mountNotificationPush ?? adapter.mountNotificationPush;
+  const pushControls = mountPush?.({container:root, adapter, signal:controller.signal, inline:true, mountDevice});
   const values = () => Object.fromEntries([...inputs].map(([key, input]) => [key, input.checked]));
   const setValues = value => {for (const [key, input] of inputs) {input.classList.remove('is-init'); input.checked = value[key];}};
   const busy = value => {pending = value; fieldset.disabled = value; retryButton.disabled = value; reloadButton.disabled = value; root.setAttribute('aria-busy', String(value));};

@@ -151,33 +151,42 @@ test('locked result clears prior prices and routes actions using only the suppli
   t.after(()=>{if(prior)globalThis.cancelAnimationFrame=prior;else delete globalThis.cancelAnimationFrame;});
   const nodes=[],calls=[];
   const doc={defaultView:{},createElement(){
-    const el={ownerDocument:doc,dataset:{},attrs:{},style:{setProperty(){}},classList:{add(){},remove(){}},
+    const el={ownerDocument:doc,dataset:{},attrs:{},style:{setProperty(k,v){this[k]=v;},removeProperty(k){delete this[k];}},classList:{add(){},remove(){}},
       setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},toggleAttribute(){},
       append(child){child.parentNode=this;},replaceChildren(child){if(child)this.append(child);}};
     nodes.push(el);return el;
   }};
   const byClass=name=>nodes.find(el=>el.className==='oq-'+name);
   const account={authenticated:'true'};
-  const view=mountQuoteResult(doc.createElement(),{brand:false,brandAccount:account,reducedMotion:()=>true,onAction:id=>calls.push(id)});
+  const host=doc.createElement();
+  let actions;
+  host.querySelector=selector=>{
+    assert.equal(selector,'.oq-lock');
+    const state=host.innerHTML.match(/data-state="(guest|unverified)"/)[1];
+    actions=Array.from(host.innerHTML.matchAll(/<button [^>]*data-action="([^"]+)">([^<]+)<\/button>/g),
+      ([,action,label])=>({dataset:{action},textContent:label}));
+    return {dataset:{state},querySelectorAll:()=>actions};
+  };
+  const view=mountQuoteResult(host,{brand:false,brandAccount:account,reducedMotion:()=>true,onAction:id=>calls.push(id)});
   view.show({state:'saving',current:'50000',proposed:'48000',difference:'2000',productLabel:'PRIVATE'});
   assert.equal(byClass('number').textContent,'2,000');
   view.show({...denied,authenticated:true,proposed:'88888',current:'99999'});
   assert.equal(byClass('plot').attrs['aria-hidden'],'true');
-  assert.equal(byClass('title').textContent,'사업자 확인 후\n납품가를 볼 수 있어요');
-  assert.equal(byClass('primary').textContent,'사업장 회원가입');
-  assert.equal(byClass('primary').parentNode,byClass('actions'));
-  assert.equal(byClass('secondary').textContent,'내 입력 내용');
-  assert.equal(byClass('secondary').dataset.action,'back');
-  assert.equal(byClass('consult').textContent,'상담 예약');
-  assert.equal(byClass('consult').hidden,false);
-  assert.doesNotMatch(JSON.stringify(nodes.map(el=>[el.textContent,el.attrs])),/PRIVATE|50,000|48,000|2,000|88,888|99,999|절감|최저가/);
-  byClass('primary').onclick();byClass('secondary').onclick();byClass('consult').onclick();
-  assert.deepEqual(calls,['verify','back','consult']);
+  assert.equal(host.dataset.state,'guest');
+  for(const node of nodes.filter(n=>n.className==='oq-series')){
+    assert.equal(node.style['--level'],undefined);assert.equal(node.style['--grow'],undefined);
+    assert.equal(node.dataset.accent,undefined);assert.equal(node.attrs['aria-pressed'],undefined);
+  }
+  assert.deepEqual(actions.map(x=>x.textContent),['사업장 회원가입','상담 예약']);
+  assert.match(host.innerHTML,/class="oq-lock-veil" aria-hidden="true"/);
+  assert.doesNotMatch(host.innerHTML+JSON.stringify(nodes.map(el=>[el.textContent,el.attrs])),/PRIVATE|50,000|48,000|2,000|88,888|99,999|절감|최저가/);
+  actions[0].onclick();actions[1].onclick();
   account.authenticated=true;view.gate();
-  assert.equal(byClass('primary').textContent,'사업장 인증하기');
+  assert.equal(host.dataset.state,'unverified');
+  assert.deepEqual(actions.map(x=>x.textContent),['사업장 인증하기','상담 예약']);
+  actions[0].onclick();
+  assert.deepEqual(calls,['signup','consult','verify']);
   view.show({state:'equal',current:'50000',proposed:'50000'});
-  assert.equal(byClass('consult').hidden,true);
-  assert.notEqual(byClass('consult').dataset.action,'consult');
   assert.equal(byClass('secondary').dataset.action,'consult');
   assert.equal(byClass('primary').parentNode,byClass('actions'));
   assert.equal(byClass('primary').dataset.action,'recompare');

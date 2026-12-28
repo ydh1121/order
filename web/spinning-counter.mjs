@@ -91,13 +91,22 @@ export function createSpinningCounter(output,{view=output?.ownerDocument?.defaul
   output.removeAttribute('aria-label');output.hidden=true;
   let value=null,columns=[],generation=0,raf=0,destroyed=false,state='hidden',presented=false;
   const media=view.matchMedia?.('(prefers-reduced-motion: reduce)');
-  const publishState=next=>{state=next;output.dataset.counterState=next;output.dataset.counterGeneration=String(generation);};
+  let displayed=null;
+  function writeAmount(text){
+    if(reel.childNodes?.length===1&&reel.firstChild?.nodeType===3){
+      if(reel.firstChild.data!==text)reel.firstChild.data=text;
+    }else reel.textContent=text;
+  }
+  const publishState=next=>{
+    if(next!=='rolling')displayed=null;
+    if(next==='settled'&&value!==null&&!columns.length)writeAmount(value);
+    state=next;output.dataset.counterState=next;output.dataset.counterGeneration=String(generation);};
   const cancel=()=>{generation++;if(raf)view.cancelAnimationFrame(raf);raf=0;};
   function settle(){if(destroyed)return;cancel();columns.forEach(rest);publishState(value===null?'hidden':'settled');}
   function hide(){if(destroyed)return;cancel();value=null;presented=false;semantic.textContent='';reel.replaceChildren();columns=[];output.hidden=true;delete output.dataset.counterTarget;publishState('hidden');}
   function destroy(){if(destroyed)return;settle();destroyed=true;media?.removeEventListener?.('change',onMotion);view.removeEventListener?.('pagehide',settle);instances.delete(output);publishState('destroyed');}
   function onMotion(){if(media.matches)settle();}
-  function set(next,{visible=true}={}){
+  function set(next,{visible=true,editing=false}={}){
     if(destroyed)return false;
     if(!validAmount(next)){hide();return false;}
     if(next===value){
@@ -105,6 +114,26 @@ export function createSpinningCounter(output,{view=output?.ownerDocument?.defaul
       if(presented)return true;
     }
     const previous=presented?value:null;cancel();value=next;semantic.textContent=next;output.dataset.counterTarget=next;output.hidden=false;
+    // Only the decorative amount moves during edits. The exact value is already published.
+    if(editing){
+      columns=[];presented=visible;
+      if(!visible||media?.matches||!view.requestAnimationFrame){settle();return true;}
+      const from=displayed??BigInt(previous?.replace(/\D/g,'')||'0');
+      const to=BigInt(next.replace(/\D/g,'')),token=generation;
+      if(from===to){settle();return true;}
+      const start=doc.timeline?.currentTime??view.performance.now();
+      const paint=amount=>{displayed=amount;writeAmount(amount.toLocaleString('ko-KR')+'원');};
+      const count=time=>{
+        if(destroyed||generation!==token)return;
+        const progress=Math.max(0,(time-start)/240);
+        if(progress>=1||output.isConnected===false){raf=0;publishState('settled');return;}
+        const fraction=BigInt(Math.floor((1-(1-progress)**3)*1000000));
+        paint(from+(to-from)*fraction/1000000n);
+        raf=view.requestAnimationFrame(count);
+      };
+      publishState('rolling');paint(from);raf=view.requestAnimationFrame(count);
+      return true;
+    }
     const digits=next.replace(/\D/g,''),fromDigits=(previous?.replace(/\D/g,'')||'').padStart(digits.length,'0').slice(-digits.length);
     const old=new Map(columns.map(col=>[col.place,col])), pieces=[];columns=[];let index=0;
     for(const ch of next){
