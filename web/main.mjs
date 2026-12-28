@@ -11,4 +11,4 @@ app.connectQ4(review);
 await app.boot();
 
 import {mountIntroduction} from './introduction.mjs';
-requestVerification=mountIntroduction(document);
+requestVerification=mountIntroduction(document,{onHomeRequest:app.showHome});

@@ -1,5 +1,5 @@
 /* The shared header is 78px. This page starts with its own back row. */
-#business-verification {
+:is(#business-verification,#member-view) {
   --business-blue: var(--intro-blue, #315de6);
   --business-ink: #191f28;
   --business-field: #f2f4f6;
@@ -11,7 +11,7 @@
   font: 400 15px/1.55 var(--font);
   letter-spacing: normal;
 }
-#business-verification [data-app-back] {
+:is(#business-verification,#member-view) [data-app-back] {
   display: flex;
   align-items: center;
   width: 44px;
@@ -22,6 +22,9 @@
   background: none;
   color: #617387;
 }
+#member-view { padding: 0 }
+#member-view > [data-app-back] { margin-left: 18px }
+#member-view:has(.research-notifications-navigation:not([hidden])) > [data-app-back] { display: none }
 #business-verification .business-page { padding-top: 28px }
 #business-verification h1 {
   margin: 0 0 28px;
@@ -30,7 +33,7 @@
   letter-spacing: -.055em;
   font-weight: 750;
 }
-#business-verification .business-fields { display: grid; gap: 12px }
+#business-verification .business-fields { display: grid }
 #business-verification .field { display: block; position: relative; margin: 0; min-width: 0 }
 #business-verification .input-shell {
   display: flex;
@@ -183,7 +186,7 @@
 @media (hover:hover) and (pointer:fine) {
   #business-verification .btn.secondary:hover { background: #e7ecf3 }
   #business-verification .btn.primary:hover { background: var(--action-hover-blue,#284fbd) }
-  #business-verification [data-app-back]:hover { color: var(--business-blue) }
+  :is(#business-verification,#member-view) [data-app-back]:hover { color: var(--business-blue) }
 }
 @media (prefers-reduced-motion:no-preference) {
   #business-verification .input-shell { transition: border-color .28s ease-out }
