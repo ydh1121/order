@@ -92,7 +92,7 @@
     {
       "source": "web/contact-ui.mjs",
       "output": "contact-ui.mjs",
-      "sha256": "fa8d402e03e5fae85e65d39d9e3e31cd46a51de2fc954bccf47285078409c90c"
+      "sha256": "c89b6c87e7a10619f47f8a4baa826e3ed6a1cfe924d6072108245a31ad3745d7"
     },
     {
       "source": "web/index.html",

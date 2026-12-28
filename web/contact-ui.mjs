@@ -131,7 +131,7 @@ window.OrderEmailUI=Object.freeze((()=>{
  listen(input,'input',()=>{if(composing){if(!OrderEmail.editAllowed(input.value))restore(compositionMark);return;}acceptedValue(input.value);});
  listen(input,'compositionstart',()=>{compositionMark=capture();composing=true;cancelRequest();});
  listen(input,'compositionend',()=>{composing=false;acceptedValue(input.value,compositionMark||mark);compositionMark=null;});
- listen(input,'blur',()=>{if(composing){composing=false;acceptedValue(input.value,compositionMark||mark);compositionMark=null;}blurTimer=setTimeout(close,120);if(active&&OrderEmail.parse(input.value).valid)check();});
+ listen(input,'blur',()=>{if(composing){composing=false;acceptedValue(input.value,compositionMark||mark);compositionMark=null;}blurTimer=setTimeout(()=>{if(document.activeElement!==input)close();},120);if(active&&OrderEmail.parse(input.value).valid)check();});
  for(const name of ['select','focus','keyup','pointerup'])listen(input,name,capture);
  listen(list,'pointerdown',e=>e.preventDefault());listen(list,'click',e=>{const b=e.target.closest('[data-email-suggestion]');if(!b)return;input.value=b.dataset.emailSuggestion;changed();close();input.focus({preventScroll:true});check();});
  listen(input,'keydown',e=>{if(e.isComposing)return;capture();if(!suggestionsOnly&&(e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();const next=historyAt+(e.key.toLowerCase()==='y'||e.shiftKey?1:-1);if(next>=0&&next<history.length){historyAt=next;input.value=history[next];changed({record:false});input.setSelectionRange(input.value.length,input.value.length);capture();}return;}

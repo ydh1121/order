@@ -117,7 +117,12 @@ try{
   await email.fill('sample@na');
   const suggestions=sheet.locator('[data-email-suggestion]');
   assert.deepEqual(await suggestions.allTextContents(),['sample@naver.com','sample@nate.com']);
-  await email.press('ArrowDown');await email.press('Enter');
+  await email.press('ArrowDown');
+  // A refocused field still owns its selection when the 120 ms blur delay expires.
+  await email.evaluate(input=>{ input.blur(); input.focus(); });
+  await page.waitForTimeout(160);
+  assert.equal(await email.getAttribute('aria-expanded'),'true');
+  await email.press('Enter');
   assert.equal(await email.inputValue(),'sample@naver.com');
   assert.equal(await email.getAttribute('aria-expanded'),'false');
   await email.fill('synthetic-member@example.com');
