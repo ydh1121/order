@@ -72,6 +72,8 @@ try{
     assert.equal(await reader.locator('[data-term][aria-pressed=true]').getAttribute('data-term'),topic);
     assert.equal(await reader.locator('.terms-body h2').innerText(),topic==='privacy'?'개인정보 처리방침':'오더 서비스 이용약관');
     assert.equal(await reader.locator('input,form,.bottom-actions,#guest-detailed:visible').count(),0);
+    assert.equal((await reader.locator('.policy-thumb').boundingBox()).height,36);
+    assert.equal((await reader.locator('[data-term=optional]').boundingBox()).height,44);
     await reader.locator('[data-term=optional]').click();
     assert.equal(await reader.locator('[data-term=optional]').getAttribute('aria-pressed'),'true');
     assert.equal(await reader.locator('.terms-body h2').innerText(),'마케팅 수신 동의 및 기타 고지');
@@ -107,7 +109,16 @@ try{
     assert.equal(await dots.nth(3).getAttribute('aria-current'),'step');
   };
   await prompt(p.locator('#intro-signup'),'회원가입');await p.keyboard.press('Escape');await closed('#intro-signup');
-  await prompt(p.locator('#start'),'로그인');await p.goBack();await closed('#start');
+  await prompt(p.locator('#start'),'로그인');
+  await access.locator('[data-action=reset-password]').click();
+  const lookup=access.locator('[data-action=lookup]'),choices=access.locator('#access-lookup[open]');
+  await lookup.click();await choices.waitFor();
+  assert.equal(await choices.locator('[data-choose]').count(),3);
+  if(width===390)await p.touchscreen.tap(4,10);else await p.mouse.click(4,10);
+  assert.equal(await choices.isVisible(),true);
+  await p.keyboard.press('Escape');await choices.waitFor({state:'hidden'});
+  await p.locator('[data-action=lookup]:focus').waitFor();
+  await p.goBack();await closed('#start');
   await prompt(detail,'로그인');
   await access.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
   await shot('guest');await p.locator('#guest-close').click();await closed('.intro-modes .detail');

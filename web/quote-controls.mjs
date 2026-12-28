@@ -60,6 +60,25 @@ export function deliverySummary(methodLabel, fields) {
   return '<div class="q4-summary-lines">' + line(true) + line(false) + '</div>';
 }
 
+// The weekdays are alternatives in one group. Clearing the error also
+// clears its individual button colors and stops the group motion.
+export function paintClosure(days,bad,note){
+ const field=days.closest('.qa-closure-field');
+ const newlyInvalid=bad&&field.dataset.error==='false';
+ field.dataset.error=String(bad);
+ for(const button of days.querySelectorAll('[data-day]'))button.setAttribute('aria-invalid',String(bad));
+ note.classList.remove('ui-feedback-sr');
+ note.textContent=bad?'매장 정기 휴무일을 선택해 주세요.':'';
+ note.hidden=!bad;
+ if(!bad)field.classList.remove('qa-shake');
+ else if(newlyInvalid)shakeClosure(field);
+}
+export function shakeClosure(field){
+ if(!field||field.ownerDocument.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ field.classList.remove('qa-shake');void field.offsetWidth;field.classList.add('qa-shake');
+ field.addEventListener('animationend',()=>field.classList.remove('qa-shake'),{once:true});
+}
+
 export function setDeliveryTitle(title, line, pack) {
   const spec = [line.housing + '번', line.size, pack + '구'];
   title.replaceChildren(...spec.flatMap((value, index) => {

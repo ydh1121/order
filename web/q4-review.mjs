@@ -1,4 +1,4 @@
-import {setDeliveryTitle} from './quote-controls.mjs';
+import {setDeliveryTitle,paintClosure,shakeClosure} from './quote-controls.mjs';
 import {createMonthlyAllocationDraft,monthlyAllocationDisplay,monthlyQuantityInputText,allocationUnitLabel} from './allocation-ui.mjs';
 import {validMonthlyQuantity,monthlyQuantityText,quantityLabel,exactDisplay} from './quantity-contract.mjs';
 import {createCadence,startDateRange,inspectStartDate,syncMonthlyPreferredDate,holidayPolicyFromSelection} from './cadence-contract.mjs';
@@ -142,7 +142,7 @@ function siteHolidayStatus(i){return siteHolidayComplete(i)?'complete':(state.at
 function siteHolidayMark(i){const e=$(`site-holiday-${i}`);if(!e)return;const st=siteHolidayStatus(i);e.dataset.state=st;e.dataset.complete=String(st==='complete');e.dataset.error=String(st==='error');if(st==='complete'){e.classList.remove('qa-shake');e.getAnimations().filter(a=>a.animationName==='qaShake').forEach(a=>a.cancel());}
  const form=e.querySelector(':scope > .ui-accordion__body')||e;
  const days=form?.querySelector('.qa-holiday-days');const dayBad=st==='error'&&!q4HasHolidayDays(i);
- if(days){days.dataset.error=String(dayBad);days.setAttribute('aria-invalid',String(dayBad));days.setAttribute('aria-describedby',`q4-site-holiday-${i}-day-error`);let msg=form.querySelector(`#q4-site-holiday-${i}-day-error`);if(!msg){msg=document.createElement('p');msg.id=`q4-site-holiday-${i}-day-error`;msg.className='qa-error qa-inline-error ui-feedback-sr';days.after(msg);}msg.textContent=dayBad?'매장 정기 휴무일을 선택해주세요.':'';msg.hidden=!dayBad;}
+ if(days){days.dataset.error=String(dayBad);days.setAttribute('aria-invalid',String(dayBad));days.setAttribute('aria-describedby',`q4-site-holiday-${i}-day-error`);let msg=form.querySelector(`#q4-site-holiday-${i}-day-error`);if(!msg){msg=document.createElement('p');msg.id=`q4-site-holiday-${i}-day-error`;msg.className='qa-error qa-inline-error ui-feedback-sr';days.after(msg);}paintClosure(days,dayBad,msg);}
  const conflict=form?.querySelector(`[data-combo="site-holiday-${i}-conflict"]`),badConflict=st==='error'&&!comboSelected('conflict',state.siteHolidays[i].conflict);
  if(conflict){conflict.setAttribute('aria-invalid',String(badConflict));conflict.dataset.error=String(badConflict);conflict.setAttribute('aria-describedby',`q4-site-holiday-${i}-conflict-error`);let msg=form.querySelector(`#q4-site-holiday-${i}-conflict-error`);if(!msg){msg=document.createElement('p');msg.id=`q4-site-holiday-${i}-conflict-error`;msg.className='qa-error qa-inline-error ui-feedback-sr';conflict.closest('.qa-combo')?.after(msg);}if(msg){msg.textContent=badConflict?'휴무일 납품 충돌 시 대응을 선택해주세요.':'';msg.hidden=!badConflict;}}
  refreshStatus(i);}
@@ -594,7 +594,7 @@ function travel(i,afterLayout=false){if(i<0||i>=state.count)return;state.parentO
  requestAnimationFrame(()=>{if(document.activeElement!==expectedFocus)return;const x=$(`site-${i}`);if(!x?.isConnected)return;const scroll=$('q4-regular-scroll');if(scroll){const r=x.getBoundingClientRect(),b=scroll.getBoundingClientRect();if(r.top<b.top||r.top>b.bottom-55)scroll.scrollTop+=r.top-b.top-10;}header()?.focus({preventScroll:true});});
 }
 function invalid(i){if(isIndividual()&&q4RevealSiteIssue(i))return;if(!fields(i).some(k=>q4QuantityInvalid(i,k))&&revealDateIssue(i))return;state.attempted=true;refreshStatus(i);const el=state.count===1?$('single-site'):$(`site-${i}`);if(!el)return;
- const first=fields(i).find(k=>q4QuantityInvalid(i,k));if(!first){if(isIndividual()&&siteMode(i)==='FIXED'&&!siteRepeatComplete(i)){const id=`site-repeat-${i}-${!comboSelected('period',state.siteRepeat[i].period)?'period':state.siteRepeat[i].period==='매월'?'date':'freq'}`;el.querySelector(`[data-combo="${id}"]`)?.focus({preventScroll:true});el.classList.remove('qa-shake');void el.offsetWidth;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.classList.add('qa-shake');return;}if(isIndividual()&&appliesSiteHoliday(i)&&!siteHolidayComplete(i)){exposeSiteHolidayInvalid(i);return;}if(isIndividual()&&!siteContactComplete(i)){el.querySelector('.qa-scoped-contact input')?.focus({preventScroll:true});return;}return;}
+ const first=fields(i).find(k=>q4QuantityInvalid(i,k));if(!first){if(!isIndividual()&&state.mode!=='ONCE'&&!holidayComplete()){exposeHolidayInvalid();return;}if(isIndividual()&&siteMode(i)==='FIXED'&&!siteRepeatComplete(i)){const id=`site-repeat-${i}-${!comboSelected('period',state.siteRepeat[i].period)?'period':state.siteRepeat[i].period==='매월'?'date':'freq'}`;el.querySelector(`[data-combo="${id}"]`)?.focus({preventScroll:true});el.classList.remove('qa-shake');void el.offsetWidth;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.classList.add('qa-shake');return;}if(isIndividual()&&appliesSiteHoliday(i)&&!siteHolidayComplete(i)){exposeSiteHolidayInvalid(i);return;}if(isIndividual()&&!siteContactComplete(i)){el.querySelector('.qa-scoped-contact input')?.focus({preventScroll:true});return;}return;}
  el.querySelectorAll('[data-qty]').forEach(field=>{const [si,k]=field.dataset.qty.split(':');if(Number(si)!==i)return;const bad=q4QuantityInvalid(i,k);field.setAttribute('aria-invalid',String(bad));const g=field.closest('.qa-field');if(g){g.dataset.error=String(bad);let p=g.querySelector('.qa-inline-error');if(p)p.hidden=!bad;}});
  const target=el.querySelector(`[data-qty="${i}:${first}"]`);if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',behavior:'smooth'});}
  el.classList.remove('qa-shake');void el.offsetWidth;el.classList.add('qa-shake');}
@@ -827,7 +827,7 @@ function initializeFromRegular(context){
   !bridge.committed.allocations.some(a=>a.id===first.id);
  const {profile,modes:restoredModes,sites:restoredSites,common}=restoredDeliverySettings(context.allocations,{holidayFromAllocation:allocationHoliday,repeatFromAllocation:allocationRepeat});
  const baseDate=datePolicy.today();
- Object.assign(state,{count,mode:profile,asOfLocalDate:localDateISO(),pack:String(context.line.pack),stage:'INPUT',attempted:false,parentOpen:true,siteOpen:Math.max(0,context.selectedIndex),advancedOpen:false,weekOpen:1,copySource:null,copyTargets:[],copyFields:null,drop:null,dialogClosed:true,calendarOpen:false,estimate:null,
+ Object.assign(state,{count,mode:profile,asOfLocalDate:localDateISO(),pack:String(context.line.pack),stage:'INPUT',attempted:Boolean(context.exposeMissing),parentOpen:true,siteOpen:Math.max(0,context.selectedIndex),advancedOpen:false,weekOpen:1,copySource:null,copyTargets:[],copyFields:null,drop:null,dialogClosed:true,calendarOpen:false,estimate:null,
   datesByAllocation:Object.fromEntries(context.allocations.map(a=>[JSON.stringify([context.line.id,a.id]),clone(a.q4Review?.deliveryDate||datePolicy.blank())])),dateTouched:new Set(),approvedDateParts:{},preferredDates:{},preferredTouched:new Set(),startDateReviews:{},startDateResults:{},calendarSite:null,calendarView:{year:baseDate.year,month:baseDate.month},
   quantityAdjusted:Array(count).fill(false),quantityTouched:new Set(),values:context.allocations.map(a=>{const saved=a.q4Review?.draft?.values||{};const active=a.mode==='ONCE'?{once:String(a.oneTimeDeliveryQty??a.qty??'')}:{base:String(a.qty??''),monthly:String(a.monthlyPlanQty??''),min:String(a.qtyMin??''),max:String(a.qtyMax??'')};return {...saved,...active};}),
   planningReferences:context.allocations.map(a=>clone(a.planningReference||{year:baseDate.year,month:baseDate.month,anchorDate:'',nominal:true})),nominalVisitCounts:context.allocations.map(a=>a.nominalVisitCount||''),deliveryPlans:context.allocations.map(a=>clone(a.deliveryPlan||null)),qtySources:context.allocations.map(a=>a.qtySource||'user'),
@@ -875,7 +875,15 @@ function validateForSave(){
 function showCommitError(result){let p=$('q4-commit-error');if(!p){p=document.createElement('p');p.id='q4-commit-error';p.className='ui-error';p.setAttribute('role','alert');$('q4-regular-fields').prepend(p);}p.classList.toggle('ui-feedback-sr',!!result.issues?.length);p.textContent=result.message||'입력값을 확인해 주세요.';p.setAttribute('tabindex','-1');p.focus({preventScroll:true});$('q4-regular-scroll').scrollTop=0;}
 async function saveRegularDraft(){if(committing||state.dialogClosed)return;const attempt=++commitAttempt;committing=true;
  try{
-  if(!validateForSave())return;
+  if(!validateForSave()){
+   const root=$('q4-regular-fields');
+   if(state.methodPending||root.querySelector('[data-qty][aria-invalid=true],[data-contact-owner][data-error=true]')){
+     for(const field of root.querySelectorAll('.qa-closure-field[data-error=true]')){
+       if(field.getClientRects().length&&!field.closest('.qa-shake'))shakeClosure(field);
+     }
+   }
+   return;
+  }
   const context=regularContext,patches=serializedAllocations(),fingerprint=JSON.stringify({patches,preferredDates:state.preferredDates});
   const epoch=commitEpoch;const sameEditor=()=>regularContext===context&&!state.dialogClosed;
   // Users can keep editing or cancel while storage waits for another tab.
@@ -960,7 +968,7 @@ window.OrderQ4Review=Object.freeze({open:initializeFromRegular,close:closeProduc
 // Global/single-site holiday view uses the same group-owned feedback as the preserved per-site view.
 function refreshHolidayStatus(){const p=$('qa-holiday')||$('qa-holiday-direct');if(!p)return;const st=holidayStatus();p.dataset.state=st;p.dataset.complete=String(st==='complete');p.dataset.error=String(st==='error');
  const days=p.querySelector('.qa-holiday-days'),missing=!(state.holidayNone||state.holidayIrregular||state.holidayDays.length),dayBad=state.attempted&&missing;
- if(days){days.dataset.error=String(dayBad);days.setAttribute('tabindex','-1');days.setAttribute('aria-invalid',String(dayBad));days.setAttribute('aria-describedby','qa-global-holiday-days-error');let note=$('qa-global-holiday-days-error');if(!note){note=document.createElement('p');note.id='qa-global-holiday-days-error';note.className='qa-error ui-feedback-sr';days.after(note);}note.textContent=dayBad?'매장 정기 휴무일을 선택해주세요.':'';note.hidden=!dayBad;}
+ if(days){days.dataset.error=String(dayBad);days.setAttribute('tabindex','-1');days.setAttribute('aria-invalid',String(dayBad));days.setAttribute('aria-describedby','qa-global-holiday-days-error');let note=$('qa-global-holiday-days-error');if(!note){note=document.createElement('p');note.id='qa-global-holiday-days-error';note.className='qa-error ui-feedback-sr';days.after(note);}paintClosure(days,dayBad,note);}
  const trigger=p.querySelector('[data-combo="holiday-conflict"]'),bad=state.attempted&&!comboSelected('conflict',state.holiday.conflict);if(trigger){trigger.dataset.error=String(bad);trigger.setAttribute('aria-invalid',String(bad));trigger.setAttribute('aria-describedby','qa-global-conflict-error');let note=$('qa-global-conflict-error');if(!note){note=document.createElement('p');note.id='qa-global-conflict-error';note.className='qa-error ui-feedback-sr';trigger.closest('.qa-combo').after(note);}note.textContent=bad?'휴무일 납품 충돌 시 대응을 선택해주세요.':'';note.hidden=!bad;}
  if(st==='complete'){p.classList.remove('qa-shake');p.getAnimations().filter(a=>a.animationName==='qaShake').forEach(a=>a.cancel());}
  schedulePopupBadges();

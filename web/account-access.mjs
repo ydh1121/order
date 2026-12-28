@@ -329,7 +329,7 @@ export function createAccountAccess(root,{signIn}={}){
     }
     const page=document.createElement('section');
     page.className='terms-page';
-    page.innerHTML=`<div class="segmented" role="group" aria-label="약관 종류">${Object.entries(policyNames).map(([id,label])=>`<button type="button" data-term="${id}">${label}</button>`).join('')}</div>
+    page.innerHTML=`<div class="segmented" role="group" aria-label="약관 종류"><span class="policy-thumb" aria-hidden="true"></span>${Object.entries(policyNames).map(([id,label])=>`<button type="button" data-term="${id}">${label}</button>`).join('')}</div>
       <div class="terms-reading"><div class="terms-body" role="region" tabindex="0" aria-label="약관 내용">
       <h2></h2><p role="status" data-policy-status id="policy-note">아직 게시된 본문이 없어 내용을 확인할 수 없어요.${opener?' 동의 내역은 저장되지 않아요.':''}</p></div></div>
       ${opener?`<div class="bottom-actions">${button('뒤로','back','secondary')}<button class="access-button primary" type="button" aria-describedby="policy-note" disabled>확인</button></div>`:''}`;
@@ -342,6 +342,14 @@ export function createAccountAccess(root,{signIn}={}){
   }
   function selectTerm(topic,focus=true){
     stage('terms',returnButton?'약관·동의':'약관');
+    const thumb=find('.policy-thumb'),bar=thumb.parentElement;
+    const previous=thumb.style.transform,next='translateX('+(Object.keys(policyNames).indexOf(topic)*100)+'%)';
+    thumb.style.transform=next;
+    if(previous&&previous!==next&&!reduced()&&thumb.animate){
+      bar.dataset.sliding='';
+      const settle=()=>{if(!thumb.getAnimations().length)delete bar.dataset.sliding;};
+      thumb.animate([{transform:previous},{transform:next}],{duration:300,easing:'cubic-bezier(.22,1,.36,1)'}).finished.then(settle,settle);
+    }
     for(const button of root.querySelectorAll('[data-term]')){
       button.setAttribute('aria-pressed',String(button.dataset.term===topic));
       if(focus&&button.dataset.term===topic)button.focus({preventScroll:true});
@@ -417,6 +425,10 @@ export function createAccountAccess(root,{signIn}={}){
       ${mode==='password'?button('로그인으로 돌아가기','login','text wide'):''}</div>`;
     const choices=window.OrderEmailUI.mount(find('[name=email]'),{suggestionsOnly:true});
     life.signal.addEventListener('abort',()=>choices.cancel(),{once:true});
+    if(mode==='password'){
+      const picker=find('#access-lookup'),shell=window.OrderModalShell;
+      shell.bind(picker,()=>shell.close(picker),{beforeClose:reason=>reason!=='backdrop'});
+    }
     if(mode==='signup'){
       linkStrength(root,life,{reduced},{strength,meterText,uid:key=>'access-'+key});
       const email=find('[name=email]'),password=find('[name=password]');

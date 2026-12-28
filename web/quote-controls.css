@@ -120,7 +120,18 @@ html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96
 #q4-regular-dialog #q4-regular-title .q4-spec-badge{padding:3px 7px;border-radius:6px;background:#e8edf3;color:var(--text-primary,#20272a);font-size:var(--type-small);white-space:nowrap}
 
 /* These editors live outside the page container. */
-:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog){font-family:var(--font)}
+:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog){
+  font-family:var(--font);font-size:var(--type-control);line-height:1.5;
+}
+#q4-regular-dialog .qa-closure-field[data-error=true]>.qa-site-label{color:var(--ui-danger)}
+#q4-regular-dialog .qa-holiday-days button[data-day][aria-invalid=true]{border:0;background:#fff0f2;color:#b42332}
+:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) .ui-transaction-action{border:0}
+:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) .ui-transaction-action:not(:disabled,.ui-transaction-action--primary,.ui-transaction-action--danger){
+  background:var(--ui-choice-bg,#f1f3f6);color:var(--ink);
+}
+@media(hover:hover){
+  :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) .ui-transaction-action:not(:disabled,.ui-transaction-action--primary,.ui-transaction-action--danger):hover{background:var(--ui-choice-hover-bg,#e7ecf3)}
+}
 @media(prefers-reduced-motion:no-preference){
   :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) :is(.ui-choice,.ui-transaction-action):not(:disabled,[aria-disabled=true],[data-magnetic-action]){
     transition-property:scale,background-color,color,border-color;transition-duration:150ms;
