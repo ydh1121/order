@@ -3,7 +3,16 @@ import {createAccountAccess} from './account-access.mjs';
 import {createBusinessVerification} from './business-verification.mjs';
 import {mountIntroPagination} from './intro-pagination.mjs';
 
-export function mountIntroduction(doc,{signIn,onModeRequest}={}) {
+import {mountSavedQuotePanel,savedQuoteCss} from './saved-quote-panel.mjs';
+import {issuedPassCss} from './issued-pass.mjs';
+import {mountManagement,mountManagementPanel,managementCss} from './management.mjs';
+import {mountNotifications,notificationCss} from './notifications.mjs';
+import {createCommonControlPaint,sharedArrowCss} from './notification-preferences-ui.mjs';
+import {createFieldControls} from './address-ui.mjs';
+import {mountBusinessDirectory,businessDirectoryCss,memberFormCss} from './business-directory.mjs';
+import * as regions from './region-reference.mjs';
+
+export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest}={}) {
   const home=doc.getElementById('page-home');
   if(!home?.querySelector('.intro-track'))return;
   const win=doc.defaultView,rail=home.querySelector('.intro-track'),panel=home.querySelector('.intro-window');
@@ -262,21 +271,87 @@ export function mountIntroduction(doc,{signIn,onModeRequest}={}) {
   const business=createBusinessVerification(registration,{back:()=>{
     if(previous)win.history.back();
   }});
-  function leaveRegistration(){
+  function leavePage(){
     const restore=previous;
     if(!restore)return;
-    previous=null;business.clear();registration.hidden=true;app.hidden=false;
+    previous=null;
+    if(restore.view){restore.life.abort();restore.view.remove();}
+    else{business.clear();registration.hidden=true;}
+    app.hidden=false;
     win.scrollTo({top:restore.y,behavior:'instant'});
     if(restore.opener?.isConnected)restore.opener.focus({preventScroll:true});
   }
   win.addEventListener('popstate',event=>{
-    if(!previous||event.state?.businessRegistration)return;
-    event.stopImmediatePropagation();leaveRegistration();
+    if(!previous||event.state?.businessRegistration||event.state?.memberView)return;
+    event.stopImmediatePropagation();
+    const directory=previous.directory;
+    if(directory?.pending()||directory?.dirty()){
+      win.history.pushState({memberView:true},'',win.location.href);
+      if(!directory.pending())void directory.cancelEdit();
+      return;
+    }
+    leavePage();
   },{capture:true});
   win.addEventListener('pagehide',()=>{
     if(access.open){account.clear();accessSheet.close({immediate:true});}
-    leaveRegistration();
+    leavePage();
   });
+
+  // Only an authenticated provider supplies the buyer's own projections.
+  // Account data never goes in the URL, history entry or persistent storage.
+  const context=win.ORDER_BRAND_ACCOUNT_CONTEXT,adapter=context?.memberAdapter,menu=brand?.__orderAccountMenu;
+  if(menu&&adapter){
+    const style=doc.createElement('style');
+    style.nonce=doc.querySelector('script[nonce],style[nonce]')?.nonce||'';
+    style.textContent=memberFormCss+sharedArrowCss+issuedPassCss+savedQuoteCss+managementCss+notificationCss+businessDirectoryCss+createCommonControlPaint(doc).switchCss;
+    doc.head.append(style);
+    const renderProfile=context.renderPanel;
+    const setUnread=count=>{if(member()){context.unread=count;menu.setUnread(count);}};
+    const inbox={adapter,createCommonControlPaint,setUnread};
+    async function onNavigate({screen,selectedId}){
+      if(!member()||!await menu.requestClose({focus:false})||!member())return false;
+      if(previous&&!previous.view||previous?.directory?.pending())return false;
+      if(previous?.directory?.dirty()&&!await previous.directory.cancelEdit())return false;
+      if(screen==='onboarding'){
+        if(previous)leavePage();
+        if(!home.classList.contains('active')&&onHomeRequest?.()!==true)return false;
+        move(3,true);return true;
+      }
+      if(previous){previous.life.abort();previous.view.remove();}
+      else win.history.pushState({memberView:true},'',win.location.href);
+      const view=doc.createElement('section'),container=doc.createElement('div'),life=new win.AbortController();
+      const back=registration.querySelector('[data-app-back]').cloneNode(true);
+      back.onclick=()=>win.history.back();
+      view.id='member-view';view.className='ds';view.append(back,container);
+      previous={view,life,opener:menu.trigger,y:previous?.y??win.scrollY};
+      app.hidden=true;app.after(view);win.scrollTo({top:0,behavior:'instant'});
+      back.focus({preventScroll:true});
+      const signal=life.signal;
+      if(screen==='business'){
+        container.className='product-panel-body mgmt-business';
+        const services=createFieldControls({document:doc});
+        const directory=mountBusinessDirectory({root:container,adapter,regions,services,signal});
+        previous.directory=directory;
+        signal.addEventListener('abort',()=>{directory.dispose();services.dispose();},{once:true});
+      }else if(screen==='notifications'){
+        mountNotifications({...inbox,container,signal,mode:'full',selectedId});
+      }else mountManagement({container,adapter,screen,signal});
+      return true;
+    }
+    context.openBusiness=()=>onNavigate({screen:'business'});
+    context.renderPanel=args=>{
+      if(!member()||args.signal.aborted)return;
+      const {id}=args;
+      if(id==='manage.quotes'||id==='manage.quotes.expired')return mountSavedQuotePanel({...args,onNavigate,
+        state:id==='manage.quotes'?'list':'expired',readIssued:signal=>adapter.roleRequest('/workspace',null,signal)});
+      if(id==='manage.delivery'||id==='manage.payments')return mountManagementPanel({...args,adapter,onNavigate});
+      if(id==='notifications')return mountNotifications({...args,...inbox,showPreferences:true,streamlined:true,
+        onRequestDetail:item=>onNavigate({screen:'notifications',selectedId:item.id}),
+        onOpenAll:()=>onNavigate({screen:'notifications'})});
+      return renderProfile?.call(context,args);
+    };
+    menu.update(context);
+  }
   return function requestVerification(){
     if(previous)return;
     const opener=doc.querySelector('#page-result.active [data-action=verify]')||doc.activeElement;

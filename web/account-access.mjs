@@ -360,7 +360,7 @@ export function createAccountAccess(root,{signIn}={}){
       topic==='privacy'?'개인정보 수집 및 이용 안내':'마케팅 목적 개인정보 수집 및 이용과 광고성 웹 푸시 수신';
   }
   function click(event){
-    if(event.target.matches('.access-field input'))error(event.target);
+    if(now()!=='login'&&event.target.matches('.access-field input'))error(event.target);
     const button=event.target.closest('button');
     if(!button)return;
     const picker=button.closest('#access-lookup');

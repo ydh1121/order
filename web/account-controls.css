@@ -6,6 +6,8 @@
 #access-content .access-field:not(.shows-message) input::placeholder{color:#8b95a1}
 #access-content .access-field:not(.shows-message):focus-within input::placeholder{opacity:.65}
 @media(prefers-reduced-motion:no-preference){#access-content .access-field:not(.shows-message) input::placeholder{transition:opacity .15s}}
+/* A login error paints its border with its background, including on a focused field. */
+:root [data-auth-screen=login] .field.is-error .input-shell{transition-duration:0s}
 /* Selected text must not paint over an inline error, even during IME editing. */
 .auth-sheet :is(.field,.access-field).shows-message input::selection{color:transparent;background:transparent;-webkit-text-fill-color:transparent}
 :root .auth-sheet .ui-email-suggestions{position:absolute;z-index:20;inset-inline:0;top:calc(100% + 4px);max-height:var(--email-room,192px);overflow-y:auto;overscroll-behavior:contain;padding:4px;border:1px solid #d1d6db;border-radius:10px;background:#fff;box-shadow:0 8px 20px #152b4620}
@@ -19,6 +21,10 @@
 :root .auth-sheet .recovery-methods label:has(input:checked){border-color:var(--order-control-active,var(--access-blue,#315de6));background:#fff;color:var(--order-control-active,var(--access-blue,#315de6))}
 :root .auth-sheet .recovery-methods label:has(input:focus-visible){outline:0}@media(forced-colors:active){:root .auth-sheet .recovery-methods label:has(input:focus-visible){outline:2px solid Highlight;outline-offset:2px}}
 
+@media(forced-colors:active){
+  :is(#access-content,.auth-sheet) .consent-block input[type=checkbox][aria-invalid=true]+.order-choice-mark{border:2px dashed CanvasText}
+  :is(#access-content,.auth-sheet) .consent-block input[type=checkbox][aria-invalid=true]+.order-choice-mark::after{display:none}
+}
 :root .auth-sheet .terms-page>.segmented{display:flex;align-items:stretch;gap:3px;margin:16px 0 18px;padding:0 4px;background:#f1f3f6;border-radius:24px}
 :root .auth-sheet .terms-page>.segmented>button{flex:1;line-height:1.4;min-width:0;min-height:44px;padding:6px 8px;border:0;border-radius:20px;background:transparent;color:#586574;font-size:13px;font-weight:600}
 :root .auth-sheet .terms-page>.segmented>button:is(.active,.terms-invalid,[aria-pressed=true]){background:#20272b;color:#fff;box-shadow:none}
@@ -66,3 +72,5 @@
   #access-content .order-recovery [data-step=methods]{grid-template-columns:1fr}
   #access-content .order-recovery [data-choose]{aspect-ratio:auto}
 }
+
+#business-verification .business-fields,.ds .business-page .business-fields{gap:12px}

@@ -692,7 +692,14 @@
       "source": [
         "web/brand.mjs",
         "web/brand-account-menu.mjs",
-        "web/quote-result-screen.mjs"
+        "web/quote-result-screen.mjs",
+        "web/introduction.mjs",
+        "web/business-directory.mjs",
+        "web/issued-pass.mjs",
+        "web/management.mjs",
+        "web/notification-preferences-ui.mjs",
+        "web/notifications.mjs",
+        "web/saved-quote-panel.mjs"
       ],
       "actions": [
         {
@@ -784,7 +791,7 @@
           "target": "current account-panel leaf through supplied renderPanel"
         }
       ],
-      "note": "정상 헤더와 실제 결과 헤더가 같은 제품 소스를 사용합니다. URL·저장 파티션·결과 상태로 인증을 만들지 않습니다. consumeArrival는 서버 인증 결과 뒤의 일회성 화면 전환 표시이며 권한을 부여하지 않습니다."
+      "note": "정상 헤더와 실제 결과 헤더가 같은 제품 소스를 사용합니다. URL·저장 파티션·결과 상태로 인증을 만들지 않습니다. consumeArrival는 서버 인증 결과 뒤의 일회성 화면 전환 표시이며 권한을 부여하지 않습니다. 회원 어댑터가 제공한 목록만 표시합니다. 오더 패스 목록·만료·상세, 빈 목록의 견적 비교, 납품과 결제 요약에서 선택한 내역, 사업장 목록·편집, 알림 상세 읽음은 동일한 제품 소스에서 처리합니다. 실제 거래·인증 및 기기 권한을 대신하지 않습니다."
     }
   ]
 }

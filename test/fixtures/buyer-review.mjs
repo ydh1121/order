@@ -2,6 +2,7 @@
 // All member state is synthetic. The host can retain only expiry and read state.
 import {createOrderApp as boot} from '../../web/app.mjs';
 import {mountIntroduction as mount} from '../../web/introduction.mjs';
+import {validNotificationPreferences} from '../../web/notification-preferences-ui.mjs';
 
 const url=new URL(location.href);
 if(window.parent===window||window.origin!=='null'||url.pathname!=='/ia'
@@ -21,29 +22,97 @@ const initial=await new Promise((resolve,reject)=>{
 });
 const buyer='buyer@example.com';
 let code='',ended=false;
+// Use the owner's existing buyer examples once per signed-in frame. Only
+// the read flag crosses back. Edits and preferences live in this frame.
+let ready=false,requested=false,examples,preferences,resolveReady;
+const memberAdapter={ready:new Promise(resolve=>{resolveReady=resolve;}),request,roleRequest:request};
+const replay=new Map();
+function requestExamples(){
+  if(!ready||!account.authenticated||ended||requested)return;
+  requested=true;
+  owner.postMessage('examples');
+}
+function receiveExamples(value){
+  if(!requested||examples||!account.authenticated||ended)return;
+  if(!['quotes','businesses','purchases','cases','notifications'].every(key=>Array.isArray(value?.[key]))||
+    !validNotificationPreferences(value.preferences))return;
+  examples=value;
+  if(initial.active&&!initial.unread){
+    for(const item of examples.notifications)if(!item.readAt){item.readAt=item.createdAt;item.revision++;}
+  }
+  preferences={preferences:value.preferences,revision:0,updatedAt:null,delivery:{webPush:false}};
+  resolveReady();
+}
+function endSession(){
+  ended=true;code='';account.authenticated=false;account.unread=0;
+  examples=preferences=null;replay.clear();resolveReady();
+}
+function check(signal){
+  if(ended||signal?.aborted)throw new DOMException('Review ended','AbortError');
+  if(!account.authenticated)throw Error('AUTHENTICATION_REQUIRED');
+}
+async function request(path,body,signal){
+  check(signal);await memberAdapter.ready;check(signal);
+  if(body==null){
+    if(path==='/purchases')return {items:structuredClone(examples.purchases)};
+    if(path==='/notifications')return {items:structuredClone(examples.notifications)};
+    if(path==='/notification-preferences')return structuredClone(preferences);
+    if(path==='?settlements=summary')return {pending:examples.cases.filter(row=>row.kind==='delivery'&&row.state==='SETTLEMENT_REVIEW').length};
+    if(path==='?settlements=1&context=1')return {cases:structuredClone(examples.cases),next:null};
+    if(path==='/businesses'||path==='/workspace'){
+      const businesses=structuredClone(examples.businesses.filter(row=>!row.deleted));
+      return path==='/workspace'?{businesses,quotes:structuredClone(examples.quotes)}:{businesses};
+    }
+    throw Error('OFFLINE_REVIEW_ONLY');
+  }
+  if(typeof body.requestKey!=='string'||!body.requestKey)throw Error('INVALID_INPUT');
+  const key=body.requestKey,signature=JSON.stringify([path,body]),prior=replay.get(key);
+  if(prior){
+    if(prior.signature!==signature)throw Error('IDEMPOTENCY_CONFLICT');
+    return structuredClone(prior.result);
+  }
+  const now=new Date().toISOString(),revision=current=>{
+    if(body.expectedRevision!==current)throw Error('REVISION_CONFLICT');
+    return current+1;
+  };
+  let result;
+  if(path==='/businesses'){
+    const {id,profile,deleted}=body;
+    if(typeof id!=='string'||!id||typeof deleted!=='boolean'||typeof profile?.name!=='string'||!profile.name.trim()||
+      profile.postal&&!/^\d{5}$/.test(profile.postal)||profile.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email))throw Error('INVALID_PROFILE');
+    const old=examples.businesses.find(row=>row.id===id);
+    if(deleted&&!old)throw Error('NOT_FOUND');
+    result={id,profile:structuredClone(profile),deleted,revision:revision(old?.revision??0),updatedAt:now};
+    examples.businesses=[result,...examples.businesses.filter(row=>row.id!==id)];
+  }else if(path==='/notifications'&&body.action==='read'){
+    const item=examples.notifications.find(row=>row.id===body.id);
+    if(!item)throw Error('NOT_FOUND');
+    item.revision=revision(item.revision);item.readAt=now;
+    result={id:item.id,revision:item.revision,readAt:item.readAt};
+    account.unread=examples.notifications.filter(row=>!row.readAt).length;
+    if(!account.unread)owner.postMessage('read');
+  }else if(path==='/notification-preferences'&&body.action==='update'){
+    if(!validNotificationPreferences(body.preferences))throw Error('INVALID_NOTIFICATION_PREFERENCES');
+    result=preferences={...preferences,preferences:{...body.preferences},revision:revision(preferences.revision),updatedAt:now};
+  }else throw Error('OFFLINE_REVIEW_ONLY');
+  replay.set(key,{signature,result});
+  return structuredClone(result);
+}
 const account={
+  memberAdapter,
   authenticated:initial.active,unread:initial.active&&initial.unread?1:0,
   canAccess:id=>!['profile.connections','manage.dashboard'].includes(id),
   navigate(id){
     if(id!=='profile.logout'||ended||!account.authenticated)return;
-    ended=true;code='';account.authenticated=false;account.unread=0;
+    endSession();
     document.body.inert=true;
     document.body.replaceChildren();
     owner.postMessage('signed-out');
   },
-  renderPanel({container,id,setUnread}){
+  renderPanel({container,id}){
     if(!account.authenticated||ended)return;
-    const messages={
-      'profile.account':buyer,
-      'profile.personal':'테스트 구매 회원 · 합성 계정',
-      'manage.business':'합성 사업장 · 검수 매장',
-      'manage.delivery':'검수 매장의 납품 일정이 없습니다.',
-      'manage.payments':'이 계정에서는 실제 결제와 정산을 이용할 수 없습니다.',
-      'manage.quotes':'발급된 오더 패스가 없습니다.',
-      notifications:'테스트 구매 회원으로 로그인했습니다.'
-    };
-    if(id==='notifications'){account.unread=0;setUnread(0);owner.postMessage('read');}
-    container.textContent=messages[id]||'이 화면은 아직 연결되지 않았습니다.';
+    if(id==='profile.account')container.textContent=buyer;
+    else if(id==='profile.personal')container.textContent='테스트 구매 회원 · 합성 계정';
   }
 };
 // The private build hides the general LAB toolbar. Use its existing, offline
@@ -72,18 +141,20 @@ function onModeRequest(simple){
   if(!ended)owner.postMessage(simple?'simple':'detailed');
 }
 export function createOrderApp(options){return boot({...options,onModeRequest});}
-export function mountIntroduction(doc){
+export function mountIntroduction(doc,options={}){
   function signIn(email,password){
     if(ended||account.authenticated||!code||email!==buyer||password!==code)return false;
     code='';account.authenticated=true;account.unread=1;
     useBuyerExamples();
     doc.querySelector('header.header .brand').__orderAccountMenu.update(account);
     owner.postMessage('signed-in');
+    requestExamples();
     return true;
   }
-  const open=mount(doc,{signIn,onModeRequest});
+  const open=mount(doc,{...options,signIn,onModeRequest});
   doc.getElementById('guest-message').textContent='테스트 계정만 사용할 수 있어요. 실제 개인정보는 입력하지 마세요.';
   owner.onmessage=({data})=>{
+    if(data?.examples){receiveExamples(data.examples);return;}
     if(data!=='fill'||account.authenticated||ended)return;
     if(!doc.querySelector('dialog[open]'))doc.getElementById('start').click();
     const root=doc.querySelector('#guest-access[open] #access-content[data-auth-screen="login"]');
@@ -96,8 +167,9 @@ export function mountIntroduction(doc){
     root.parentElement.scrollTop=0;
   };
   doc.getElementById('guest-access').addEventListener('close',()=>{code='';});
-  window.addEventListener('pagehide',()=>{code='';owner.close();},{once:true});
+  window.addEventListener('pagehide',()=>{endSession();owner.close();},{once:true});
   window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
-  owner.postMessage('ready');
+  owner.postMessage('ready');ready=true;
+  requestExamples();
   return open;
 }

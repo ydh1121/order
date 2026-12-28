@@ -122,19 +122,27 @@ window.OrderEmailUI=Object.freeze((()=>{
  input.dataset.domainState=OrderEmail.parse(input.value).valid?OrderEmailDomain.status(input.value).state:'UNCHECKED';suggest();emit();if(active&&!composing&&OrderEmail.parse(input.value).valid&&['UNCHECKED','UNKNOWN'].includes(input.dataset.domainState))timer=setTimeout(()=>check(),650);}
  function acceptedValue(value,m=mark){if(!OrderEmail.editAllowed(value)){restore(m);return false;}if(value!==lastGood){input.value=value;changed();}else capture();return true;}
  function insert(text){const m=capture(),next=input.value.slice(0,m.start)+String(text)+input.value.slice(m.end);if(!OrderEmail.editAllowed(next)){restore(m);return false;}input.setRangeText(String(text),m.start,m.end,'end');changed();return true;}
- input.addEventListener('beforeinput',e=>{const m=composing?compositionMark:capture();if(e.inputType?.startsWith('insert')&&e.data!==null){const next=lastGood.slice(0,m.start)+e.data+lastGood.slice(m.end);if(!OrderEmail.editAllowed(next)&&e.cancelable){e.preventDefault();restore(m);}}});
- for(const name of ['paste','drop'])input.addEventListener(name,e=>{e.preventDefault();insert((name==='paste'?e.clipboardData:e.dataTransfer)?.getData('text/plain')??'');});
- input.addEventListener('dragover',e=>e.preventDefault());
- input.addEventListener('input',()=>{if(composing){if(!OrderEmail.editAllowed(input.value))restore(compositionMark);return;}acceptedValue(input.value);});
- input.addEventListener('compositionstart',()=>{compositionMark=capture();composing=true;cancelRequest();});
- input.addEventListener('compositionend',()=>{composing=false;acceptedValue(input.value,compositionMark||mark);compositionMark=null;});
- input.addEventListener('blur',()=>{if(composing){composing=false;acceptedValue(input.value,compositionMark||mark);compositionMark=null;}setTimeout(close,120);if(active&&OrderEmail.parse(input.value).valid)check();});
- for(const name of ['select','focus','keyup','pointerup'])input.addEventListener(name,capture);
- list.addEventListener('pointerdown',e=>e.preventDefault());list.addEventListener('click',e=>{const b=e.target.closest('[data-email-suggestion]');if(!b)return;input.value=b.dataset.emailSuggestion;changed();close();input.focus({preventScroll:true});check();});
- input.addEventListener('keydown',e=>{if(e.isComposing)return;capture();if(!suggestionsOnly&&(e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();const next=historyAt+(e.key.toLowerCase()==='y'||e.shiftKey?1:-1);if(next>=0&&next<history.length){historyAt=next;input.value=history[next];changed({record:false});input.setSelectionRange(input.value.length,input.value.length);capture();}return;}
+ const lifetime=new AbortController();
+ const listen=(node,type,handler)=>node.addEventListener(type,handler,{signal:lifetime.signal});
+ let blurTimer;
+ listen(input,'beforeinput',e=>{const m=composing?compositionMark:capture();if(e.inputType?.startsWith('insert')&&e.data!==null){const next=lastGood.slice(0,m.start)+e.data+lastGood.slice(m.end);if(!OrderEmail.editAllowed(next)&&e.cancelable){e.preventDefault();restore(m);}}});
+ for(const name of ['paste','drop'])listen(input,name,e=>{e.preventDefault();insert((name==='paste'?e.clipboardData:e.dataTransfer)?.getData('text/plain')??'');});
+ listen(input,'dragover',e=>e.preventDefault());
+ listen(input,'input',()=>{if(composing){if(!OrderEmail.editAllowed(input.value))restore(compositionMark);return;}acceptedValue(input.value);});
+ listen(input,'compositionstart',()=>{compositionMark=capture();composing=true;cancelRequest();});
+ listen(input,'compositionend',()=>{composing=false;acceptedValue(input.value,compositionMark||mark);compositionMark=null;});
+ listen(input,'blur',()=>{if(composing){composing=false;acceptedValue(input.value,compositionMark||mark);compositionMark=null;}blurTimer=setTimeout(close,120);if(active&&OrderEmail.parse(input.value).valid)check();});
+ for(const name of ['select','focus','keyup','pointerup'])listen(input,name,capture);
+ listen(list,'pointerdown',e=>e.preventDefault());listen(list,'click',e=>{const b=e.target.closest('[data-email-suggestion]');if(!b)return;input.value=b.dataset.emailSuggestion;changed();close();input.focus({preventScroll:true});check();});
+ listen(input,'keydown',e=>{if(e.isComposing)return;capture();if(!suggestionsOnly&&(e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();const next=historyAt+(e.key.toLowerCase()==='y'||e.shiftKey?1:-1);if(next>=0&&next<history.length){historyAt=next;input.value=history[next];changed({record:false});input.setSelectionRange(input.value.length,input.value.length);capture();}return;}
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(list.hidden)suggest();const options=[...list.children];if(options.length){e.preventDefault();index=(index+(e.key==='ArrowDown'?1:-1)+options.length)%options.length;options.forEach((o,i)=>o.setAttribute('aria-selected',String(i===index)));input.setAttribute('aria-activedescendant',options[index].id);options[index].scrollIntoView({block:'nearest'});}}else if(e.key==='Enter'){if(suggestionsOnly&&(list.hidden||index<0))return;e.preventDefault();e.stopPropagation();if(!list.hidden&&index>=0)list.children[index].click();else check();}else if(e.key==='Escape'&&!list.hidden){e.preventDefault();e.stopPropagation();close();}else if(e.key==='Tab')close();});
- if(!suggestionsOnly)OrderEmailDomain.subscribe(domain=>{if(!active||!input.closest('dialog')?.open||OrderEmail.parse(input.value).domain!==domain||inflight)return;const current=proof();input.dataset.domainState=(current??OrderEmailDomain.status(input.value)).state;emit();});
- const api={check,close,proof,cancelPending(){cancelRequest();close();input.dataset.domainState=OrderEmailDomain.status(input.value).state;paintStatus();},cancel(){active=false;cancelRequest();close();},reset(value){this.cancel();active=true;composing=false;compositionMark=null;recoveryAttempts=0;input.value=String(value??'');lastGood=input.value;history=[lastGood];historyAt=0;capture();input.dataset.domainState=OrderEmailDomain.status(value).state;paintStatus();if(OrderEmail.parse(value).valid&&!OrderEmailDomain.isSuccess(OrderEmailDomain.status(value)))timer=setTimeout(()=>check(),0);},get pending(){return !!inflight;}};owners.set(input,api);return api;
+ const unsubscribe=suggestionsOnly?null:OrderEmailDomain.subscribe(domain=>{if(!active||!input.closest('dialog')?.open||OrderEmail.parse(input.value).domain!==domain||inflight)return;const current=proof();input.dataset.domainState=(current??OrderEmailDomain.status(input.value)).state;emit();});
+ const api={check,close,proof,
+  dispose(){
+   if(lifetime.signal.aborted)return;
+   this.cancel();clearTimeout(blurTimer);lifetime.abort();unsubscribe?.();owners.delete(input);
+  },
+  cancelPending(){cancelRequest();close();input.dataset.domainState=OrderEmailDomain.status(input.value).state;paintStatus();},cancel(){active=false;cancelRequest();close();},reset(value){this.cancel();active=true;composing=false;compositionMark=null;recoveryAttempts=0;input.value=String(value??'');lastGood=input.value;history=[lastGood];historyAt=0;capture();input.dataset.domainState=OrderEmailDomain.status(value).state;paintStatus();if(OrderEmail.parse(value).valid&&!OrderEmailDomain.isSuccess(OrderEmailDomain.status(value)))timer=setTimeout(()=>check(),0);},get pending(){return !!inflight;}};owners.set(input,api);return api;
  }
  return {mount,instance:input=>owners.get(input)};
 })());

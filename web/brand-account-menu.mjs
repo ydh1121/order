@@ -580,10 +580,17 @@ export const brandAccountMenuCss=String.raw`
 @media(forced-colors:active){
   .obm-brand .obm-trigger:focus-visible,.obm-panel button:focus-visible{outline:2px solid Highlight;outline-offset:-2px}
 }
+:is(#order-single,body[data-member-tools]) .obm-panel{--paper:#fff;--surface:#f3f4f6;--ink:#20272b;--muted:#717982;--blue:#315de6;--obm-bg:#fff;--obm-hover:#f3f4f6;--obm-text:#20272b;--obm-muted:#717982;--obm-separator:#e9ebee;--obm-focus:#315de6}
 .obm-panel.ds{--ink:#20272b;--muted:#717982;--surface:#f3f4f6;--danger:#d92d3e;--page-slide-dur:250ms;--page-fade-dur:250ms;font:400 15px/1.55 var(--font,Pretendard,sans-serif);letter-spacing:normal;text-align:left;position:fixed;inset:auto;margin:0;padding:0;width:min(320px,calc(100vw - 24px));min-height:0;container-type:normal;box-sizing:border-box;max-height:calc(100dvh - 24px);border:0;background:transparent;color:var(--ink,#20272a);overflow:visible;z-index:1000;isolation:isolate}
 .obm-panel::-webkit-scrollbar{display:none}.obm-panel[hidden],.obm-panel [hidden]{display:none!important}.obm-panel *{box-sizing:border-box}
-.obm-stack{position:relative;min-height:144px;overflow:hidden;touch-action:pan-y pinch-zoom;--resize-dur:var(--stack-height-dur,380ms)}.obm-page{width:var(--obm-page-limit);padding:2px}
-.obm-page:is([data-obm-page=root],[data-obm-page=profile],[data-obm-page=manage]){width:max-content;max-width:var(--obm-page-limit)}
+.obm-stack{position:relative;min-height:144px;overflow:hidden;touch-action:pan-y pinch-zoom;--resize-dur:var(--stack-height-dur,380ms)}.obm-page{padding:2px}
+/* Measure each menu by its own labels, marks and visible badge. Keep a usable
+   reading width for detail forms, bounded by the painted logo and viewport. */
+.obm-panel .obm-page{width:max-content;max-width:var(--obm-page-limit);min-width:min(15em,var(--obm-page-limit))}
+.obm-panel .obm-page:is([data-obm-page=root],[data-obm-page=profile],[data-obm-page=manage]){min-width:0}
+.obm-panel .obm-page:is([data-obm-page^="profile."],[data-obm-page=notifications],[data-obm-page="manage.payments"],[data-obm-page="manage.delivery"]){width:var(--obm-page-limit)}
+.obm-panel .obm-page:is([data-obm-page^="profile."],[data-obm-page=notifications],[data-obm-page="manage.payments"],[data-obm-page="manage.delivery"]) .obm-panel-content{padding:0 8px 8px}
+:is(#order-single,body[data-member-tools]) .obm-panel .obm-page[data-obm-page=notifications] .obm-panel-head{margin-bottom:4px}
 .obm-stack-layer{position:absolute;inset:0;will-change:transform}.obm-stack[data-obm-dragging=true] .obm-page{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
 .obm-panel .obm-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:12px 8px;border:0;border-radius:10px;background:transparent;box-shadow:none;text-align:left;color:var(--ink,#20272a);font:inherit;font-size:16px;line-height:24px;font-weight:600;cursor:pointer}
 .obm-panel .obm-row:hover{background:var(--surface,#f2f4f6)}
