@@ -28,7 +28,8 @@ function controls({onAuthRequest=null,privateProduct=false,delayedHistory=false}
   },
   close(dialog,{after}={}){dialog.open=false;after?.();}
  };
- const ctx=vm.createContext({$,document,window:{OrderModalShell:shell},onAuthRequest,privateProduct,URL,history,
+ const ctx=vm.createContext({$,document,window:{OrderModalShell:shell},onAuthRequest,
+  privateProduct:privateProduct?{navigate(action,id){callbacks.push([action,id]);}}:null,URL,history,
   performance:{now:()=>0},requestAnimationFrame:fn=>frames.push(fn),
   issuedId:()=>privateProduct?'issued':null,location:{origin:'https://example.test',assign:url=>callbacks.push(url)},show:page=>callbacks.push(page)});
  const action=vm.runInContext(source.slice(notice.start,notice.end)+'\n({'+source.slice(callback.start,callback.end)+'}).onAction',ctx);
@@ -62,15 +63,34 @@ test('immediate close waits for the dialog history entry to retire before return
  assert.deepEqual(callbacks,['form']);
  assert.equal(frames.length,0);
 });
-test('injected verification and private issued actions retain their own routes',()=>{
+test('only the supplied history owner receives issued actions and identifiers',()=>{
  let attempts=0;
  const supplied=controls({onAuthRequest:()=>attempts++});
  supplied.action('verify');assert.equal(attempts,1);assert.equal(supplied.events.length,0);
  supplied.action('consult');assert.equal(attempts,1);assert.equal(supplied.events.length,1);
  const issued=controls({privateProduct:true,onAuthRequest:()=>assert.fail('private path')});
- for(const key of ['verify','consult','delivery'])issued.action(key);
+ for(const key of ['verify','consult','delivery','same'])issued.action(key);
  assert.equal(issued.events.length,0);
- assert.deepEqual(issued.callbacks.map(url=>new URL(url).search),['?view=roles-r3&menu=business','?view=roles-r3&menu=consult&quote=issued','?view=roles-r3&menu=delivery&quote=issued']);
+ assert.deepEqual(issued.callbacks,[['verify',null],['consult','issued'],['delivery','issued'],['same','issued']]);
+});
+test('public markup cannot enable issued history or select a review endpoint',async()=>{
+ const get=name=>body.flatMap(n=>n.declarations||[]).find(d=>d.id.name===name).init;
+ const src=name=>source.slice(get(name).start,get(name).end);
+ const probe=issuedQuotes=>vm.runInNewContext('const privateProduct='+src('privateProduct')+';('+src('issuedId')+')()',
+   {document:{documentElement:{dataset:{r3QuoteMode:'detailed'}}},issuedQuotes,URLSearchParams,location:{search:'?quote=issued'}});
+ for(const owner of [null,{}, {read(){}},{navigate(){}}])assert.equal(probe(owner),null);
+ assert.equal(probe({read(){},navigate(){}}),'issued');
+ const read=body.find(n=>n.id?.name==='readIssuedResult'),signal=new AbortController().signal;
+ const load=async response=>vm.runInNewContext('('+source.slice(read.start,read.end)+')("issued")',{
+  issuedRequest:{signal},privateProduct:{read(id,options){assert.equal(id,'issued');assert.equal(options.signal,signal);return response;}},
+  projectIssuedQuoteResult:data=>data.id
+ });
+ await assert.rejects(load({ok:false,status:403}),error=>error.status===403);
+ await assert.rejects(load({ok:true,json:async()=>({id:'other'})}),/QUOTE_MISMATCH/);
+ assert.equal(await load({ok:true,json:async()=>({id:'issued'})}),'issued');
+ assert.doesNotMatch(source,/\/api\/ia\/|\/ia\?view=|roles-r3|pricing-r3/);
+ const brand=await readFile(new URL('../../web/brand-account-menu.mjs',import.meta.url),'utf8');
+ assert.doesNotMatch(brand,/\b[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\b/i);
 });
 test('menu reads once per visible visit and discards stale responses',async t=>{
  const reads=[];

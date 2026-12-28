@@ -82,7 +82,7 @@
     {
       "source": "web/app.mjs",
       "output": "app.mjs",
-      "sha256": "0f2b896c6b823ea41adb0d162c8f228067ad545fa208bbd46048608c12bec903"
+      "sha256": "7c77c6cc11d69c436a3c73dc7dbe4e50f812610fd46f1ce9fd4229545b57e6cc"
     },
     {
       "source": "web/common-ui.mjs",
@@ -267,7 +267,7 @@
     {
       "source": "web/brand-account-menu.mjs",
       "output": "brand-account-menu.mjs",
-      "sha256": "711270212805471fb56f9d47a6b093ec7404b12b1edad0270e8581759bc2109d"
+      "sha256": "73e6f74dff4f172f5d8664834d1e1004a5e0d4b25b129c10f0030880343299fe"
     },
     {
       "source": "web/intro-pagination.mjs",

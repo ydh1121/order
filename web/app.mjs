@@ -26,7 +26,7 @@ import {blankSimpleQuote,projectSimpleQuote,upgradeSimpleQuote,projectSimpleInpu
 import {bindQuoteModeSwitch} from './quote-mode-switch.mjs';
 import {createSimpleQuoteUI} from './simple-quote-ui.mjs';
 import {buildQuoteDocumentModel} from './quote-document.mjs';
-export function createOrderApp({quoteProvider=null,quoteMode='detailed',onAuthRequest=null,onModeRequest=null}={}){
+export function createOrderApp({quoteProvider=null,issuedQuotes=null,quoteMode='detailed',onAuthRequest=null,onModeRequest=null}={}){
 const simpleMode=quoteMode==='simple';
 let q4ReviewUI=null,simpleUI=null;
 let simpleConsultationGeneration=0,skuConsultationAdvance=false;
@@ -196,7 +196,9 @@ function reconcileQuoteInput(){
  if(signature!==quoteInputSignature){quoteInputSignature=signature;quoteInputRevision++;quoteService.reconcileRevision(quoteInputRevision);}
  return input;
 }
-const privateProduct=['simple','detailed'].includes(document.documentElement.dataset.r3QuoteMode);
+// A host may supply its own issued-quote reader and destinations. The public
+// entry supplies neither. Markup and URL parameters never opt into history.
+const privateProduct=typeof issuedQuotes?.read==='function'&&typeof issuedQuotes.navigate==='function'?issuedQuotes:null;
 const issuedId=()=>{const raw=new URLSearchParams(location.search).get('quote');return privateProduct&&raw&&/^[a-z0-9_-]{1,128}$/i.test(raw)?raw:null;};
 let issuedRequest=null;
 const resultStyle=document.createElement('style');resultStyle.textContent=quoteResultScreenCss;document.head.append(resultStyle);
@@ -250,19 +252,14 @@ const resultScreen=mountQuoteResult($('receipt'),{
  onDetail:async()=>issuedId()?readIssuedResult(issuedId()):projectProductResult(quoteService.snapshot()),
  onAction(action){
    if(['consult','delivery','verify'].includes(action)){
-     if(privateProduct){
-       const target=new URL('/ia',location.origin);
-       target.searchParams.set('view','roles-r3');
-       if(action==='verify')target.searchParams.set('menu','business');
-       else {target.searchParams.set('menu',action==='delivery'?'delivery':'consult');if(issuedId())target.searchParams.set('quote',issuedId());}
-       location.assign(target.href);
-     }else if(action==='verify'&&typeof onAuthRequest==='function')onAuthRequest();
+     if(privateProduct)privateProduct.navigate(action,action==='verify'?null:issuedId());
+     else if(action==='verify'&&typeof onAuthRequest==='function')onAuthRequest();
      else explainResultAction(action);
      return;
    }
    if(issuedId() && action==='same'){
      // Server-scoped quote history retains the issued conditions when the browser has no original input draft.
-     location.assign('/ia?view=pricing-r3&quote='+encodeURIComponent(issuedId())+'#quote');return;
+     privateProduct.navigate(action,issuedId());return;
    }
    if(issuedId()){const url=new URL(location.href);url.searchParams.delete('quote');history.replaceState(history.state,'',url);}
    show('form');
@@ -270,7 +267,7 @@ const resultScreen=mountQuoteResult($('receipt'),{
  }
 });
 async function readIssuedResult(id){
- const response=await fetch('/api/ia/r3-price/quote?id='+encodeURIComponent(id),{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',headers:{Accept:'application/json'},signal:issuedRequest?.signal});
+ const response=await privateProduct.read(id,{signal:issuedRequest?.signal});
  if(!response.ok)throw Object.assign(new Error('QUOTE_READ_FAILED'),{status:response.status});
  const data=await response.json();
  if(data.id!==id)throw Error('QUOTE_MISMATCH');
@@ -520,9 +517,15 @@ function navigateOrderIssue(issue,{animate=true}={}){
  }
  if(issue.blocker){const x=issue.stage==='q4'?'q4-regular-dialog':issue.stage==='q1'?'sku-dialog':'site-editor';document.getElementById(x)?.focus?.();return true}
  if(issue.stage==='q4'){
-  const saved=S.allocations.find(a=>a.lineId===issue.lineId&&(!issue.siteId||a.locationId===issue.siteId));
-  if(!saved){if(issue.lineId){openQ4Assignment(issue.lineId,document.querySelector(`[data-q4-select-sites="${CSS.escape(issue.lineId)}"]`));return true;}return false;}
   if(S.open!=='q4'&&!changeOpen('q4'))return false;
+  const saved=S.allocations.find(a=>a.lineId===issue.lineId&&(!issue.siteId||a.locationId===issue.siteId));
+  if(!saved){
+   if(!issue.lineId)return false;
+   const select=document.querySelector(`[data-q4-select-sites="${CSS.escape(issue.lineId)}"]`);
+   if(!select)return false;
+   q4BodySetExpanded(select.closest('.q4-body-item'),true);
+   openQ4Assignment(issue.lineId,select);return true;
+  }
   const edit=document.querySelector(`[data-q4-edit-line="${CSS.escape(saved.lineId)}"]`);
   if(!edit)return false;
   q4BodySetExpanded(edit.closest(".q4-body-item"),true);openRegularQ4(saved.id,edit);

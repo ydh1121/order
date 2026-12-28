@@ -2,8 +2,7 @@
  * Shared ORDER brand/account navigation. The caller owns authentication, data and
  * writes; this module only presents the supplied account and panels.
  *
- * Sources: Figma 2009012434 / 2009013511 / 2009173058 / 2009016192;
- * QA R2 140c60ec-278f-43f3-8476-98aa7c57cb03 and fad85e4c-6c98-464d-bab2-90f4993fbe84.
+ * Sources: Figma 2009012434 / 2009013511 / 2009173058 / 2009016192.
  * The supplied CODE1 paths are retained. Point-to-row travel follows the archived
  * 12-second kebab video, SHA256 9dbb282f3d4c950ba7e53e40bcc78253a14e81b5fd5370730b5e5158e58736d0.
  * Account panel lifecycle/keyboard handling: KokonutUI Account Menu / Stack Panel
