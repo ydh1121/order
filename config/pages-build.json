@@ -27,7 +27,7 @@
     {
       "source": "web/quote-controls.mjs",
       "output": "quote-controls.mjs",
-      "sha256": "004a08c9bacc94515c9c2b0f5b95079e2995246c0c6245eedcbcdbf7eeed4b75"
+      "sha256": "a8eeae49b4ae9325260b9d01700c8091443ab96e0b3dba172df19b938a972963"
     },
     {
       "source": "web/account-access.css",
@@ -82,7 +82,7 @@
     {
       "source": "web/app.mjs",
       "output": "app.mjs",
-      "sha256": "56db760434f27479efe5f55dd8ba22a59f7493ebb9ce66bfd107d8b0cf3a1b20"
+      "sha256": "486a52baf5ee836c544dfe7045276c01a0b339ef41dec85e68daf0e2356ffa70"
     },
     {
       "source": "web/common-ui.mjs",
@@ -97,12 +97,12 @@
     {
       "source": "web/index.html",
       "output": "index.html",
-      "sha256": "844ca4fc2c5faf416ee05ed603dbe7275c3c590c2b721e34d587cfc4d0564254"
+      "sha256": "4e658cb898d2bad348c8e21f206eec064c678d7415fec5b3987159b8654f0cc9"
     },
     {
       "source": "web/main.mjs",
       "output": "main.mjs",
-      "sha256": "ebff95316ee7f4b7a0a308a3fe22637438927fe50a386373570e83dc45c19d88"
+      "sha256": "181323e9ff6e16e38b695337285de261b7a76cdb6f365b631d86499c9816bee0"
     },
     {
       "source": "web/numeric-input.mjs",
@@ -182,7 +182,7 @@
     {
       "source": "web/simple-quote-contract.mjs",
       "output": "simple-quote-contract.mjs",
-      "sha256": "b5c2e7ce2c94885f8b14526a02dede6c80b3e8ac23228919633c4867ba0c7b67"
+      "sha256": "df919a23209af0f637a748a843c09ab602253ea291fc63ab864441ad1b850136"
     },
     {
       "source": "web/calculator-period.mjs",
@@ -277,12 +277,12 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "9a1107f904cfbf16e1599f76d2a453e250a63a1cf47c3c137b9956ed3a82ce92"
+      "sha256": "3ac73e392908a9eef1b30434338a75bb5d3f1df1a8e9c827bb2ab3c03979834c"
     },
     {
       "source": "web/introduction.css",
       "output": "introduction.css",
-      "sha256": "ec7c580c9d619166b4a0fee614ad7e289a724bc4f9ce385e9b3e35c3c4bbc9b4"
+      "sha256": "ee170773a6afa38c2ef7400cb95bedcfa350d6504abbe0f5363537d9dadbd0f8"
     },
     {
       "source": "web/assets/egg-cup.webp",

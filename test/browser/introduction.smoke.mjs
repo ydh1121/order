@@ -100,7 +100,7 @@ try{
     assert.equal(await access.locator('[data-action^=social-]').count(),3);
     assert.equal(await access.locator('form').getAttribute('method'),'dialog');
     assert.match(await access.locator('#guest-message').innerText(),/전송하거나 저장하지 않아요/);
-    assert.equal(await access.locator('#guest-detailed').innerText(),'로그인 없이 상세 견적 보기');
+    assert.equal(await access.locator('#guest-detailed').count(),0);
     assert.equal(await p.locator('#page-form.active').count(),0);
   };
   const closed=async selector=>{
@@ -143,15 +143,20 @@ try{
   await p.locator('#quote-company').click();await company.waitFor();
   await p.keyboard.press('Escape');await company.waitFor({state:'hidden'});
   await p.locator('#quote-company:focus').waitFor();
+  await p.locator('#quote-mode-switch').click();await access.waitFor();
+  assert.equal(await p.locator('#quote-mode-dialog[open],#guest-detailed').count(),0);
+  await p.keyboard.press('Escape');await p.locator('#quote-mode-switch:focus').waitFor();
+  assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');
   await p.locator('#form-back').click();await p.locator('#page-home.active').waitFor();
-  await prompt(p.locator('#start'),'로그인');await p.locator('#guest-detailed').click();
-  await p.waitForURL(u=>u.hash==='#/form'&&!u.searchParams.has('mode'));
-  await p.locator('#page-form.active').waitFor();
-  await p.goto(url+'/');await p.waitForSelector('html[data-storage-ready=true]');
+  await prompt(p.locator('#start'),'로그인');await p.keyboard.press('Escape');await access.waitFor({state:'hidden'});
+  for(const target of ['/?step=review#/form','/#/result']){
+    await p.goto(url+target);await access.waitFor();
+    assert.equal(new URL(p.url()).hash,'#/home');
+    assert.equal(await p.locator('#guest-detailed,#page-form.active,#page-result.active').count(),0);
+    await p.keyboard.press('Escape');await access.waitFor({state:'hidden'});
+  }
   await dots.nth(3).click();await prompt(detail,'로그인');
-  await p.locator('#guest-detailed').click();await access.waitFor({state:'hidden'});
-  await p.locator('#page-form.active').waitFor();assert.equal(new URL(p.url()).searchParams.has('mode'),false);
-  await p.goBack();await p.locator('#page-home.active').waitFor();
+  await p.goBack();await closed('.intro-modes .detail');
   assert.equal(await access.count(),0);
   if(width===390){
     // A tap while the home fade finishes must still open the chosen mode.

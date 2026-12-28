@@ -1,5 +1,6 @@
 /** MSG0581 candidate input only. This is not an approved quote request, an
  * authentication provider, a booking, or an instruction to contact a customer. */
+import {missingCurrentPrice} from './quote-controls.mjs';
 import {validMonthlyQuantity,currentPurchaseCost,quantityUnit} from './quantity-contract.mjs';
 import {projectRegionSelection,inspectRegionSelection} from './region-reference.mjs';
 
@@ -102,6 +103,7 @@ export function inspectSimpleQuote(state){
   if(!quantityReady)stages.q2.issues.push('MONTHLY_QUANTITY_REQUIRED');
   if(simple.specUnknown&&!simple.unknownMonthly.qty&&state?.lines?.[0]?.qtyExact)stages.q2.issues.push('UNKNOWN_QUANTITY_REVIEW_REQUIRED');
   if(!line||!currentPurchaseCost(line))proofBlockers.push('CURRENT_PRICE_OR_PACKAGE_REQUIRED');
+  if(missingCurrentPrice(simple,line,quantityReady,proofBlockers))stages.q2.issues.push('CURRENT_PRICE_REQUIRED');
   const count=/^[1-9]\d{0,11}$/.test(simple.siteCount)?BigInt(simple.siteCount):0n;
   if(!count||!simple.siteCountConfirmed)stages.q3.issues.push('SITE_COUNT_REQUIRED');
   if(simple.regionsDiffer){if(count!==BigInt(simple.sites.length))stages.q3.issues.push('REGION_COUNT_MISMATCH');if(simple.sites.some(site=>!inspectRegionSelection(site.regionSelection).valid))stages.q3.issues.push('REGION_REQUIRED');}

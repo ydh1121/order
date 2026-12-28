@@ -24,6 +24,7 @@ async function check(id,fn,options={}){
  const row={id,status:'RUNNING',startedAt:new Date().toISOString()};report.checks.push(row);console.log('C54_START '+id);let context,p;
  try{
   context=await browser.newContext({viewport:{width:options.width||1440,height:900},reducedMotion:options.motion||'reduce'});
+  await context.addInitScript(()=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};});
   const control={addressMode:'synthetic',addressRequests:0};
   context.on('page',tab=>tab.on('pageerror',error=>report.errors.push({id,error:String(error)})));
   await context.route('**/*',async route=>{const req=route.request(),url=new URL(req.url());
@@ -82,7 +83,18 @@ async function testQ2(){
 async function testG2(){
  await check('C54-03_04_MAX_QUANTITY_AND_PRICE_EXACT_COST_320',async({p,row})=>{await stage(p,'q2');await p.locator('[data-line-qty]').fill('999999999999');await p.locator('[data-line-price]').fill('999999999999');await ready(p);const expected='33,333,333,333,966,666,666,666원';assert.equal(await moneyText(p.locator('[data-line-subtotal]')),expected);assert.equal(await moneyText(p.locator('#q2-total')),expected);const saved=await envelope(p);assert.equal(saved.data.lines[0].qty,'999999999999');assert.equal(saved.data.lines[0].price,'999999999999');const metrics=await capture(p,'q2-max-quantity-and-price-320',['[data-line-qty]','[data-line-price]','[data-line-subtotal]','#q2-total']);assert.equal(metrics.horizontalOverflow,false);for(const item of metrics.rows)assert.ok(item.scrollWidth<=item.clientWidth+1,'complete maximum numeric/cost value visible');row.expected={raw:'999999999999',price:'999999999999',packages:'33333333334',cost:'33333333333966666666666'};},{width:320,data:approvedFixture({rawQuantity:'1',displayUnit:'each',price:'1'})});
  const data=approvedFixture({rawQuantity:'6050',displayUnit:'each'});data.lines.push({id:'qa-line-2',housing:'4',size:'대란',pack:'20',qty:'21',qtyUnit:'each',price:'8000'},{id:'qa-line-3',housing:'4',size:'중란',pack:'10',qty:'11',qtyUnit:'each',price:'5000'});
- for(const width of [375,1440])await check('C54-05_G2_THREE_SKU_'+width,async({p,row})=>{await stage(p,'q2');for(const [id,unit]of [['qa-line','tray'],['qa-line-2','pack'],['qa-line-3','pack']])await chooseQuantityUnit(p.locator(`[data-line-qty-unit="${id}"]`),unit);assert.deepEqual(await moneyTexts(p.locator('[data-line-subtotal]')),['2,020,000원','16,000원','10,000원']);assert.match(await moneyText(p.locator('#q2-total')),/2,046,000원/);const metrics=await capture(p,'g2-three-sku-'+width,['.line-panel','.q2-demand-note','.line-subtotal','#q2-total'],{fullPage:true});assert.equal(metrics.horizontalOverflow,false);row.inputs=[{raw:'6050',pack:30,price:'10000'},{raw:'21',pack:20,price:'8000'},{raw:'11',pack:10,price:'5000'}];row.expectedCost='2046000';},{width,data});
+ for(const width of [375,1440])await check('C54-05_G2_THREE_SKU_'+width,async({p,row})=>{await stage(p,'q2');
+  for(const [id,unit]of [['qa-line','tray'],['qa-line-2','pack'],['qa-line-3','pack']]){
+   // Settle the scroll above the fixed member actions before opening a menu that closes on scroll.
+   await p.locator(`[data-unit-trigger="${id}"]`).evaluate(button=>{
+    button.scrollIntoView({block:'center',behavior:'instant'});
+    return new Promise(resolve=>requestAnimationFrame(resolve));
+   });
+   const select=p.locator(`[data-line-qty-unit="${id}"]`);
+   await chooseQuantityUnit(select,unit);
+   assert.equal(await select.inputValue(),unit,id);
+  }
+  assert.deepEqual(await moneyTexts(p.locator('[data-line-subtotal]')),['2,020,000원','16,000원','10,000원']);assert.match(await moneyText(p.locator('#q2-total')),/2,046,000원/);const metrics=await capture(p,'g2-three-sku-'+width,['.line-panel','.q2-demand-note','.line-subtotal','#q2-total'],{fullPage:true});assert.equal(metrics.horizontalOverflow,false);row.inputs=[{raw:'6050',pack:30,price:'10000'},{raw:'21',pack:20,price:'8000'},{raw:'11',pack:10,price:'5000'}];row.expectedCost='2046000';},{width,data});
 }
 async function testQ4(){
  for(const width of [320,375,390,768,1440])await check('R23_QUOTE_DIALOG_KEYBOARD_'+width,async({p,row})=>{

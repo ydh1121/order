@@ -55,8 +55,22 @@ test('0583 known unknown roundtrip preserves separate raw price budget and units
  assert.deepEqual([projectSimpleInput(state).monthly.price,projectSimpleInput(state).monthly.budget],['','200000']);state.simpleQuote.specUnknown=false;
  assert.deepEqual(state.lines[0],original);assert.deepEqual([projectSimpleInput(state).monthly.quantity,projectSimpleInput(state).monthly.unit,projectSimpleInput(state).monthly.price],['10','tray','8000']);assert.equal(state.simpleQuote.unknownMonthly.budget,'200000');
 });
+test('known monthly quantity requires a positive purchase price before advancing',()=>{
+ const state=current(),item=state.lines[0];item.qty='17';
+ for(const price of ['', '0']){
+  item.price=price;
+  const verdict=inspectSimpleQuote(state);
+  assert.deepEqual(verdict.stages.q2.issues,['CURRENT_PRICE_REQUIRED']);
+  assert.equal(verdict.readyToAdvance,false);
+  assert.ok(verdict.proofBlockers.includes('CURRENT_PRICE_OR_PACKAGE_REQUIRED'));
+ }
+ item.price='8000';
+ assert.equal(inspectSimpleQuote(state).readyToAdvance,true);
+ assert.equal(inspectSimpleQuote(state).proofBlocked,true);
+ assert.deepEqual(buildQuoteDocumentModel({state}).groups[0].currentPurchaseTotal,{numerator:'136000',denominator:'1'});
+});
 test('0583 unknown optional budget absence does not block quantity intent or become zero',()=>{
- const state=current();state.simpleQuote.specUnknown=true;state.simpleQuote.unknownMonthly={qty:'1200',unit:'each',budget:''};assert.equal(inspectSimpleQuote(state).stages.q2.ready,true);assert.equal(projectSimpleInput(state).monthly.budget,'');
+ const state=current();state.simpleQuote.specUnknown=true;state.simpleQuote.unknownMonthly={qty:'1200',unit:'each',budget:''};assert.equal(inspectSimpleQuote(state).stages.q2.ready,true);assert.equal(inspectSimpleQuote(state).readyToAdvance,true);assert.equal(projectSimpleInput(state).monthly.budget,'');
  for(const qty of ['','0']){state.simpleQuote.unknownMonthly.qty=qty;assert.equal(inspectSimpleQuote(state).stages.q2.ready,false);}state.simpleQuote.unknownMonthly.qty='17';state.simpleQuote.unknownMonthly.unit='';assert.equal(inspectSimpleQuote(state).stages.q2.ready,false);
 });
 test('0583 old unknown qty migrates as raw only, never copies price into budget',()=>{

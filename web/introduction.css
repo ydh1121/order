@@ -55,8 +55,8 @@ html:not([data-storage-ready="true"]) #app:has(>#page-home.active){opacity:0;poi
 #app:has(>#page-form.active)+.quote-company{display:flex;justify-content:center;padding:12px 0 max(16px,env(safe-area-inset-bottom));font:400 15px/1.55 Arial,"Noto Sans KR",sans-serif;letter-spacing:normal}
 .intro-info,#quote-company{font-size:13px;line-height:20px;font-weight:500;color:#617387;padding:0 12px}
 @media(prefers-reduced-motion:no-preference){
-  :is(.intro-modes button,.intro-member-actions button,#start,#guest-detailed,#guest-close){transition-property:scale,background-color,color,border-color;transition-duration:150ms}
-  :is(.intro-modes button,.intro-member-actions button,#start,#guest-detailed,#guest-close):active{scale:.98;transform:none}
+  :is(.intro-modes button,.intro-member-actions button,#start,#guest-close){transition-property:scale,background-color,color,border-color;transition-duration:150ms}
+  :is(.intro-modes button,.intro-member-actions button,#start,#guest-close):active{scale:.98;transform:none}
 }
 @media(hover:hover) and (pointer:fine){
   :is(.intro-info,#quote-company):hover{color:#315de6}
@@ -97,7 +97,7 @@ dialog.order-sheet[data-modal-variant]::backdrop{
 /* Read-only notices reuse the account reader without sign-up or consent actions.
    Retain the company dialog underneath for native Back and focus restoration. */
 #guest-access.order-sheet[open][data-policy-reader]{--terms-height:calc(148px + min(330px,42dvh));height:var(--terms-height)}
-#guest-access[data-policy-reader] :is(#guest-message,#guest-detailed,#guest-close){display:none}
+#guest-access[data-policy-reader] :is(#guest-message,#guest-close){display:none}
 #guest-access[open][data-policy-reader] ~ #order-company,
 #guest-access[open][data-policy-reader] ~ #order-company::backdrop{visibility:hidden}
 #guest-access .company-handle button:after{margin-top:2px}
@@ -106,7 +106,7 @@ dialog.order-sheet[data-modal-variant]::backdrop{
 }
 #access-content{min-height:100%}
 #guest-message{text-align:center;margin:12px 0 8px;color:#526173;font-size:14px;line-height:1.5;word-break:keep-all}
-#guest-detailed,#guest-close{display:block;width:100%;padding:8px 0;border:0;min-height:44px;text-align:center;background:none;font-family:inherit;font-size:14px;font-weight:600;color:#315de6}
+#guest-close{display:block;width:100%;padding:8px 0;border:0;min-height:44px;text-align:center;background:none;font-family:inherit;font-size:14px;font-weight:600;color:#315de6}
 #guest-close{color:#526173}
 #order-company.order-sheet[open]{
   display:flex;flex-direction:column;width:100%;height:22rem;max-height:min(82dvh,var(--sheet-visible-height));
@@ -136,8 +136,8 @@ dialog.order-sheet[data-modal-variant]::backdrop{
 body:has(> #business-verification:not([hidden])) > .header{display:flex}
 body:has(> #business-verification:not([hidden])) > .quote-company{display:none}
 @media(prefers-reduced-motion:reduce){
- .intro-track,.intro-track:not(.dragging) section[inert],.intro-modes button,#start,.intro-signup,.intro-info,#guest-detailed,#guest-close{transition:none}
- :is(.intro-modes button,#start,.intro-signup,.intro-info,#guest-detailed,#guest-close):active{transform:none}
+ .intro-track,.intro-track:not(.dragging) section[inert],.intro-modes button,#start,.intro-signup,.intro-info,#guest-close{transition:none}
+ :is(.intro-modes button,#start,.intro-signup,.intro-info,#guest-close):active{transform:none}
 }
 @media(max-height:815px){
   #page-home:is(.active,.leaving){

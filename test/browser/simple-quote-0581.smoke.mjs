@@ -29,7 +29,7 @@ async function start(p,mode='simple'){
  assert.equal(entry.searchParams.get('mode'),simple?'simple':null);
  await p.locator('[data-mf-intro="4"]').click();
  await p.locator(simple?'.intro-modes .simple':'.intro-modes .detail').click();
- if(!simple)await p.locator('#guest-access[open] #guest-detailed').click();
+ if(!simple)assert.equal(await p.locator('#guest-access[open],#guest-detailed').count(),0);
  await p.locator('#page-form.active').waitFor();
  assert.equal(new URL(p.url()).search,entry.search);
  assert.equal(new URL(p.url()).hash,'#/form');
@@ -68,10 +68,11 @@ async function holdSave(p){await p.evaluate(()=>{window.__qaLockHeld=false;windo
 async function releaseSave(p){await p.evaluate(async()=>{window.__qaReleaseLock();await window.__qaHeldLock;});await ready(p);}
 async function noFalseProof(p){const view=await inspect(p),purchase=view.document.groups.find(group=>group.id==='purchase'),comparison=view.document.groups.find(group=>group.id==='comparison');assert.equal(view.verdict.proofBlocked,true);assert.equal(comparison.currentCost,null);assert.equal(comparison.quoteCost,null);assert.equal(comparison.proof.amountAllowed,false);assert.equal(view.input.authentication,'UNKNOWN');assert.equal(view.input.businessVerification,'UNKNOWN');return {view,purchase,comparison};}
 async function capture(p,id){const file=id+'.png';await p.screenshot({path:join(evidence,file),fullPage:true});report.captures.push(file);}
-async function check(id,fn,{mode='simple',width=390}={}){
+async function check(id,fn,{mode='simple',width=390,authenticated=mode==='detailed'}={}){
  const row={id,status:'RUNNING'},context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});report.checks.push(row);let p;
  try{
   context.on('page',tab=>tab.on('pageerror',error=>report.pageErrors.push({id,error:String(error)})));
+  if(authenticated)await context.addInitScript(()=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};});
   await context.addInitScript(({clock,keys})=>{
    const NativeDate=Date,instant=NativeDate.parse(clock);window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[instant]));}static now(){return instant;}};
    window.__simple0581Writes=[];const original=Storage.prototype.setItem;
@@ -156,7 +157,7 @@ try{
   },{mode,width});
  }
  await check('SIMPLE_COMPLETED_CHECKPOINT_AND_TRANSIENT_EDIT',async({p})=>{
-  await known(p,{price:''});await region(p);await order(p);await ready(p);
+  await known(p);await region(p);await order(p);await ready(p);
   const n=await writes(p),before=await envelope(p);
   assert.equal(await p.locator('#save-checkpoint').isEnabled(),true);
   await p.locator('#input-review-open').click();
@@ -336,7 +337,8 @@ try{
   const seed={lines:[{id:'detail-existing',housing:'4',size:'대란',pack:'20',qty:'31',qtyUnit:'each',price:'7000'}],current:'detail-existing',locations:[],allocations:[],open:'q1',allocationRevision:0};
   const result=await p.evaluate(async({seed,legacyKey})=>{const {createBrowserStorage}=await import('/storage.mjs'),store=createBrowserStorage(),loaded=await store.load();const result=await store.commit(seed,{expectedRevision:loaded.revision,expectedToken:loaded.versionToken,transactionId:'candidate0583-detailed-isolation'});if(result.ok)sessionStorage.setItem(legacyKey,JSON.stringify(seed));return result;},{seed,legacyKey:LEGACY_KEY});assert.equal(result.ok,true);
   const detail=await raw(p,DETAIL_KEY),legacy=await p.evaluate(key=>sessionStorage.getItem(key),LEGACY_KEY);await p.reload();await ready(p);assert.equal(await raw(p),null);await known(p);assert.equal(await raw(p,DETAIL_KEY),detail);assert.equal(await p.evaluate(key=>sessionStorage.getItem(key),LEGACY_KEY),legacy);
-  const tab=await context.newPage();await tab.goto(base+'/#/form');await ready(tab);assert.equal(await raw(tab,DETAIL_KEY),detail);assert.equal((await envelope(tab,DETAIL_KEY)).data.lines[0].id,'detail-existing');await tab.close();
+  const tab=await context.newPage();await tab.addInitScript(()=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};});
+  await tab.goto(base+'/#/form');await ready(tab);await tab.locator('#page-form.active').waitFor();assert.equal(await raw(tab,DETAIL_KEY),detail);assert.equal((await envelope(tab,DETAIL_KEY)).data.lines[0].id,'detail-existing');await tab.close();
  });
  await check('S83_10_SCHEMA9_READ_ZERO_WRITES_EXPLICIT_SCHEMA10_UPGRADE',async({p,context})=>{
   await seedLegacy(p,legacyEnvelope());const before=await raw(p);assert.equal((await envelope(p)).schemaVersion,9);assert.equal(await writes(p),0);let view=await inspect(p);assert.equal(view.state.siteCount,'1');assert.equal(view.state.siteCountConfirmed,false);assert.equal(view.state.legacySiteCount,'0');assert.equal(view.state.unknownMonthly.budget,'');assert.equal(view.state.sharedRegion,'서울특별시 관악구 신림동');assert.equal(view.state.sharedRegionSelection,null);
@@ -414,7 +416,7 @@ try{
   await opener.click();assert.equal(await dialog.locator('[data-mode-option]').isChecked(),false);
   await dialog.locator('[data-mode-confirm]').click();await p.waitForURL(url=>url.searchParams.get('mode')==='simple');await ready(p);
   assert.deepEqual((await envelope(p)).data.lines,[source]);assert.deepEqual((await envelope(p,DETAIL_KEY)).data.lines,[source]);
- });
+ },{authenticated:true});
  await check('R85_E02_E03_REGION_OVERLAY_AND_TARGETS',async({p,row})=>{
   await known(p);await stage(p,'q3');await selectRegion(p,'4100000000','4111700000');
   const host=shared(p),leaf=host.locator('[data-region-query="leaf"]');
@@ -475,7 +477,32 @@ try{
   await unknownQ2(p);await p.locator('[data-simple-budget]').fill('200000');await waitSimple(p,'unknownMonthly.budget','200000');await region(p);await order(p);const before=await raw(p),n=await writes(p);const {view,purchase}=await noFalseProof(p);assert.equal(view.input.monthly.scope,'UNCONFIRMED');assert.equal(purchase.currentPurchaseTotal,null);assert.equal(purchase.monthlyBudget,'200000');await p.locator('#to-result').click();await p.locator('#page-result.active').waitFor();for(const id of ['quote-current-value','quote-supply-value','quote-outcome-value'])assert.doesNotMatch(await p.locator('#'+id).innerText(),/\d/);assert.equal(await raw(p),before);assert.equal(await writes(p),n);assert.doesNotMatch(await p.locator('#receipt').innerText(),/주문 확정|재고 확보|납품 보장|가입 완료/);await capture(p,'candidate-unknown-unresolved-result-390');
  });
  await check('S83_22_KNOWN_MISSING_PRICE_UNCONFIRMED_SCOPE_NO_FALSE_QUOTE',async({p})=>{
-  await known(p,{price:''});await region(p);await order(p);const before=await raw(p);await noFalseProof(p);await p.locator('#to-result').click();await p.locator('#page-result.active').waitFor();for(const id of ['quote-supply-value','quote-outcome-value'])assert.doesNotMatch(await p.locator('#'+id).innerText(),/\d/);assert.equal(await raw(p),before);
+  await known(p,{price:''});await region(p);await order(p,'FLEX','WEEK');
+  const price=p.locator('[data-line-price]'),save=p.locator('#save-checkpoint'),result=p.locator('#to-result');
+  for(const value of ['','0']){
+   if(value)await price.fill(value);
+   await ready(p);
+   const before=await raw(p),n=await writes(p),{view,purchase}=await noFalseProof(p);
+   assert.equal(view.input.monthly.price,value);assert.equal(purchase.currentPurchaseTotal,null);
+   assert.deepEqual(view.verdict.stages.q2.issues,['CURRENT_PRICE_REQUIRED']);
+   assert.equal(await save.isDisabled(),true);assert.equal(await p.locator('#input-review-save').isDisabled(),true);
+   await save.evaluate(button=>button.onclick());
+   assert.equal(await result.innerText(),'미완료 항목 1개 확인');
+   await result.click();await price.waitFor({state:'visible'});
+   assert.equal(await p.locator('#page-result').isVisible(),false);
+   assert.equal(await p.locator('#section-q2').getAttribute('data-open'),'true');
+   assert.ok(await price.evaluate(el=>document.activeElement===el&&el.getAttribute('aria-invalid')==='true'));
+   assert.notEqual(await p.locator('[data-line-qty]').getAttribute('aria-invalid'),'true');
+   assert.match(await p.locator('#err-q2').innerText(),/현재 구매가격을 확인해 주세요/);
+   assert.equal(await raw(p),before);assert.equal(await writes(p),n);
+  }
+  await price.fill('8000');await price.blur();await ready(p);
+  assert.notEqual(await price.getAttribute('aria-invalid'),'true');assert.equal(await p.locator('#err-q2').isVisible(),false);
+  assert.equal(await save.isEnabled(),true);assert.equal(await result.innerText(),'납품가 비교 결과 보기');
+  assert.match(await moneyText(p.locator('#q2-total')),/136,000/);
+  const corrected=await raw(p);await noFalseProof(p);await result.click();await p.locator('#page-result.active').waitFor();
+  for(const id of ['quote-supply-value','quote-outcome-value'])assert.doesNotMatch(await p.locator('#'+id).innerText(),/\d/);
+  assert.equal(await raw(p),corrected);
  });
 
  await check('S83_23_PENDING_Q4_NEXT_DATE_COMPOSITION_WITHOUT_TEXT_STAYS_LOCAL',async({p})=>{
