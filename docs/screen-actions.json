@@ -19,17 +19,17 @@
         {
           "id": "intro-signup",
           "label": "회원가입",
-          "description": "계정 연결 상태를 알리는 패널을 연다. 개인정보를 입력받지 않는다."
+          "description": "이메일과 비밀번호, 동의 항목이 있는 가입 화면을 연다. 실제 인증·정책 게시 전에는 입력과 동의를 전송하거나 저장하지 않는다."
         },
         {
           "id": "intro-modes",
           "label": "간편 견적 또는 상세 견적 선택",
-          "description": "간편 견적은 해당 모드의 초안을 복구한다. 상세 견적은 로그인 안내를 연다."
+          "description": "간편과 회원 상세는 각자의 초안을 연다. 비회원 상세는 로그인과 비회원 계속하기를 제공한다."
         },
         {
           "id": "start",
           "label": "로그인",
-          "description": "로그인 연결 상태를 안내한다. 닫으면 실행한 버튼으로 돌아간다."
+          "description": "이메일과 비밀번호 입력을 검사하고 첫 오류로 이동한다. 닫으면 계정 입력값을 지우고 시작 위치로 돌아간다."
         },
         {
           "id": "guest-detailed",
@@ -39,12 +39,18 @@
         {
           "id": "guest-close",
           "label": "닫기",
-          "description": "입력값을 유지하며 로그인 또는 회원가입 안내를 닫는다."
+          "description": "로그인과 가입 패널을 닫고 견적 초안은 유지한다."
+        },
+        {
+          "id": "intro-member-simple / intro-member-detailed",
+          "type": "navigate",
+          "target": "existing simple or detailed form",
+          "requires": "Account controller reports an authenticated member. The URL and local draft do not grant access."
         },
         {
           "id": "intro-info",
           "label": "사업자 정보",
-          "description": "하단 패널에서 정보를 확인하고 그랩바, 닫기 버튼, 바깥 영역 또는 Esc로 닫습니다."
+          "description": "소개와 견적에서 동일한 사업자 정보 패널을 연다. 위로 끌면 복귀, 짧게 내리면 중간 위치, 크게 내리거나 바깥 영역·닫기·Esc를 누르면 닫힌다."
         },
         {
           "id": "calculate",
@@ -65,6 +71,41 @@
           "id": "order-mode-menu",
           "label": "Order 견적 모드 선택",
           "description": "공개 설정에서 간편·상세 견적을 선택한 뒤 기존 모드 전환 확인과 초안 저장을 진행합니다."
+        },
+        {
+          "id": "password-visibility / remember",
+          "label": "비밀번호 표시와 로그인 상태 유지",
+          "description": "현재 입력 표시 또는 선택만 바뀐다. 세션을 만들지 않는다."
+        },
+        {
+          "id": "submit-login / submit-signup / send-reset",
+          "label": "로그인·이메일 인증·비밀번호 찾기",
+          "description": "형식과 필수 입력을 확인하고 연결되지 않은 상태를 알린다. 발송이나 인증 성공을 표시하지 않는다."
+        },
+        {
+          "id": "login / signup / reset-password",
+          "label": "계정 화면 전환",
+          "description": "같은 패널에서 로그인, 가입, 비밀번호 찾기로 이동한다."
+        },
+        {
+          "id": "social-kakao / social-naver / social-google",
+          "label": "간편 로그인",
+          "description": "연결 전에는 서비스별 준비 상태를 알린다."
+        },
+        {
+          "id": "required-consent / privacy-ack / ad-use / marketing-consent",
+          "label": "약관·개인정보·선택 동의",
+          "description": "안내를 열거나 닫을 수 있다. 열람만으로 동의되지 않으며 연결 전에는 동의를 전송하거나 저장하지 않는다."
+        },
+        {
+          "id": "quote-company / data-info",
+          "label": "정책과 고객지원",
+          "description": "미등록 정보 또는 미게시 상태를 알린다."
+        },
+        {
+          "id": "q3-address-slot / address-query / address-retry / address-next-page / address-confirm / address-cancel",
+          "label": "소재지 검색",
+          "description": "조합 완료 후 조회한다. 결과를 선택하고 확인할 때만 편집 중인 사업장에 반영한다. 취소는 기존 값과 초점을 복원한다."
         }
       ]
     },
@@ -88,6 +129,21 @@
           "id": "negotiate",
           "type": "navigate",
           "to": "/negotiate"
+        },
+        {
+          "id": "verify",
+          "label": "사업자 확인",
+          "description": "비회원은 가입 화면, 계정 권한이 있는 회원은 사업자 정보 등록으로 이어진다. 닫을 때 견적 잠금과 원래 입력을 유지한다."
+        },
+        {
+          "id": "verify-business",
+          "label": "인증하기",
+          "description": "등록 입력을 검사하고 실제 조회 전에는 미연동 상태를 알린다. 등록 정보 저장·전송·가격 공개는 하지 않는다."
+        },
+        {
+          "id": "order-opening-date / opening-date-cancel / opening-date-apply",
+          "label": "개업일 선택",
+          "description": "완료할 때만 등록 화면에 반영한다. 뒤로 가거나 취소하면 이전 날짜로 복귀한다."
         }
       ]
     },
@@ -326,6 +382,18 @@
           "requires": "FLEX plan/quantity or existing variable range; never fixed delivery count"
         },
         {
+          "id": "q2-prerequisite-action",
+          "type": "return-to-specification",
+          "target": "section-q1",
+          "requires": "No saved line. Use the Q1 edit guard without changing the draft."
+        },
+        {
+          "id": "quote-company",
+          "type": "open-dialog",
+          "target": "order-company",
+          "requires": "Return focus to the form footer without changing the current form, mode or revision."
+        },
+        {
           "id": "input-review-open",
           "type": "review-current-form",
           "placement": "Quote tools after the main save/result row and reset. Guest mode retains direct access to review, home and mode switch.",
@@ -335,7 +403,7 @@
             "input-review-back": "Return to current form",
             "input-review-save": "Simple quotes require all four steps for manual save. Focus the first incomplete step before retrying. Detailed quotes retain the existing checkpoint behavior.",
             "input-review-result": "Existing to-result validation and proof gate",
-            "q2-back": "Return to Q1 using the current input guard. Simple uses the existing Q1 heading, detailed retains the back button.",
+            "q2-back": "Return to Q1 using the current input guard. Both forms use the Q1 heading. The empty Q2 prerequisite calls the same guard.",
             "q1/q2/q3/q4 수정": "Return to the matching live form accordion without a write"
           }
         }
@@ -528,6 +596,7 @@
         {
           "id": "recompare / same / new / back",
           "type": "select-recomparison",
+          "locked": "Only back to the current form, business verification and consultation. Public access does not authorize a quote, sign-up or booking.",
           "requires": "Explicit same/new decision, with prior issued quote preserved."
         }
       ],
@@ -560,7 +629,7 @@
         {
           "id": "q2-next",
           "type": "current-raw-quantity-validation",
-          "navigation": "The Q3 heading validates Q2 when advancing from a simple quantity entry. Other headings retain the active edit guards.",
+          "navigation": "The Q3 heading validates Q2 when advancing from a quantity entry. Other headings retain the active edit guards.",
           "owner": "app renderQ2 and numeric-input",
           "scope": "UNCONFIRMED",
           "unknown": "Separate unknownMonthly quantity/unit/budget; no assumed package conversion or cost"
@@ -666,6 +735,12 @@
           "type": "panel-state",
           "target": "account-panel/profile.connections",
           "requires": "supplied renderPanel and canAccess account adapter"
+        },
+        {
+          "id": "data-obm-item=profile.logout",
+          "type": "panel-state",
+          "target": "account-adapter/profile.logout",
+          "requires": "authenticated, supplied navigate and permission from canAccess"
         },
         {
           "id": "data-obm-item=manage.delivery",

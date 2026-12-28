@@ -1,0 +1,196 @@
+/* The existing member actions stay reachable while the quote scrolls.
+ * The account owner decides if a shortcut is available beside them. */
+[data-member-tools] #page-form.active > .form-primary-actions {
+  --action-inset: max(env(safe-area-inset-right,0px),clamp(18px,6.4%,40px));
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: clamp(68px,21vw,96px) minmax(0,1fr);
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px calc(var(--action-inset) + var(--action-slot,58px)) calc(max(25px,env(safe-area-inset-bottom,0px)) - 3px) max(var(--action-inset),env(safe-area-inset-left,0px));
+  background: white;
+  border-top: 1px solid #edf0f4;
+  box-shadow: 0 -5px 16px #12213208;
+}
+@media (min-width:481px) {
+  [data-member-tools] #page-form.active > .form-primary-actions { --action-inset: 24px }
+}
+[data-member-tools] #page-form.active > .form-primary-actions > button {
+  min-width: 0;
+  min-height: 52px;
+  padding-inline: 4px;
+  font-size: clamp(13px,4vw,16px);
+}
+html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom,0px)) }
+
+#site-editor .ui-phone-shell { justify-content: flex-start; padding-inline: 12px; cursor: text }
+#site-editor .ui-phone-shell > .ui-phone-part {
+  flex: 0 1 4ch;
+  width: 4ch;
+  text-align: left;
+  padding-inline: 0;
+}
+#site-editor .ui-phone-shell:is([data-phone-kind=mobile],[data-phone-kind=area],[data-phone-kind=voip]) > .ui-phone-part:first-child { flex-basis: 3ch }
+/* Reserve space for all four digits of representative numbers. */
+#site-editor .ui-phone-shell:is([data-phone-kind=national],[data-phone-kind=unknown]) > .ui-phone-part {
+  flex-basis: calc(4ch + 2px);
+  min-width: calc(4ch + 2px);
+}
+#site-editor :is(input,.ui-phone-shell) {
+  font-weight: 400;
+  font-synthesis: none;
+  translate: none;
+  transition-property: color, background-color, border-color;
+}
+
+#q2-lines [data-q2-once]{display:inline-flex;margin-inline-start:8px;padding:2px 6px;border-radius:6px;color:#2344ae;background:#e9efff;font-size:var(--type-meta);white-space:nowrap}
+#q3-address-slot [data-address-reselect]{color:var(--ui-danger);font-size:var(--type-small);font-weight:500;line-height:1.5;word-break:keep-all}
+@media(forced-colors:none){
+  #site-editor #q3-address-slot[aria-invalid=true]:focus{outline-color:var(--ui-danger)}
+}
+
+#address-editor-dialog { text-align: left }
+/* Older engines keep the bounded list in the dialog scroll area. */
+#address-dropdown{
+  position:relative;box-sizing:border-box;max-height:16rem;
+  margin:0;padding:4px;border:1px solid var(--ui-border,#cbd5dc);border-radius:12px;background:#fff;
+  color:var(--text-primary);box-shadow:0 8px 22px rgb(15 36 65 / 15%);overflow:auto;overscroll-behavior:contain;
+}
+#address-dropdown[popover]{position:fixed;inset:auto}
+#address-dropdown[data-side=above]{transform:translateY(-100%)}
+#address-dropdown #address-results{gap:0}
+#address-dropdown .ui-choice-row{padding:8px 12px;gap:8px;border:0;border-radius:8px}
+#address-dropdown #address-results .ui-choice-row[aria-selected=false]{background:#fff}
+#address-dropdown .ui-choice-row__copy{gap:4px}
+#address-dropdown .ui-choice-row__title{font-weight:600}
+@media(hover:hover){
+  #address-dropdown #address-results .ui-choice-row[aria-selected=false]:hover{background:#f1f5fb}
+}
+#address-dropdown #address-status{margin:0;padding:8px 12px;font-size:var(--type-meta);color:var(--text-secondary)}
+#address-dropdown .ui-copy-action{width:100%;justify-content:center}
+@media(forced-colors:active){
+  #address-dropdown .ui-choice-row[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}
+}
+#address-editor-dialog[data-modal-content-size=dynamic]>.q4-regular-panel{height:auto}
+
+#page-form .q4-summary-tag{display:inline-flex;align-items:center;padding:3px 7px;border-radius:6px;background:#e8edf3;color:var(--text-secondary,#576579);font-size:var(--type-meta,.75rem);font-weight:var(--type-weight-information,400);white-space:nowrap}
+#page-form #q3-next[hidden]{display:none}
+/* An empty quote ends at these actions. The panel already supplies a
+ * 16px inset on the left, right and bottom. */
+#page-form #section-q3:has(#q3-next[hidden]) .add-row{padding-block:0}
+#page-form #section-q3:has(#q3-next[hidden]) .stage-footer{margin:0;padding:0}
+#page-form .q4-body-subtitle:has(.q4-summary-tag){display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+/* The unlink control shares the address row. Summary lines get the full
+ * content width without covering the control or clipping long quantities. */
+#page-form #section-q4 .q4-body-site .allocation-summary{row-gap:var(--q4-body-copy-gap)}
+#page-form .q4-summary-lines{grid-column:1/-1;display:grid;min-width:0;gap:4px}
+#page-form .q4-summary-line,
+#page-form .q4-summary-line [data-q4-summary-fields]{display:flex;align-items:stretch;min-width:0;gap:4px}
+#page-form .q4-summary-line :is(.saved-quantity-tag,.q4-summary-tag){
+ display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:3px 7px;border-radius:6px;
+ font-size:var(--type-meta,.75rem);line-height:var(--info-line-height);font-weight:var(--type-weight-information,400);
+ white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;
+}
+/* Keep each quantity with its unit. Reserve 58px plus the gap for a long order method. */
+#page-form .q4-summary-line [data-q4-summary-fields]:has([data-kind=method])+.allocation-quantity{min-width:auto;max-width:calc(100% - 62px)}
+#page-form .q4-summary-line .allocation-quantity .saved-quantity-tag{overflow-wrap:break-word}
+#page-form :is(.q4-summary-tag,.q4-summary-line .saved-quantity-tag):not([data-unset]){color:#34445b;background:#dfe6ef}
+#page-form .q4-summary-line [aria-invalid=true] .q4-summary-tag:is([data-unset],[data-kind=method]){background:#fff0f2;color:#b42332}
+/* Let each missing badge wrap as a unit. The validation groups retain
+ * their field keys and error state without forcing two badges into one box. */
+#page-form .q4-summary-line:has([data-unset]){flex-wrap:wrap}
+#page-form .q4-summary-line [data-q4-summary-fields]:has([data-unset]){display:contents}
+#page-form .q4-summary-line .q4-summary-tag[data-unset]{flex:none;max-width:100%}
+@media(max-width:389px){
+ #page-form .q4-summary-line :is(.saved-quantity-tag,.q4-summary-tag){padding-inline:5px}
+}
+#page-form .q4-item-controls{display:flex;align-items:stretch;gap:8px;padding-bottom:12px}
+#page-form .q4-item-controls button{box-sizing:border-box;flex:1 1 0;min-width:0;min-height:44px;margin:0;padding:8px;border:0;border-radius:10px;background:var(--calc-choice-surface,#f1f3f6);color:var(--text-primary,#20272a);font:inherit;font-size:var(--type-small);font-weight:600;display:inline-flex;align-items:center;justify-content:center;text-align:center;word-break:keep-all;cursor:pointer}
+#page-form .q4-item-controls .q4-body-assignment-action{gap:4px;background:#e0e9ff;color:#234cc2}
+#page-form .q4-item-controls .q4-item-edit{background:var(--calc-selected,#315dde);color:white}
+@media(hover:hover) and (pointer:fine){
+  #page-form .q4-item-controls .q4-item-edit:hover{background:var(--action-hover-blue,#234cc2)}
+  #page-form .q4-item-controls .q4-body-assignment-action:hover{background:#cfddff}
+}
+@media(prefers-reduced-motion:no-preference){
+  #page-form .q4-item-controls button{transition:scale 150ms,background-color 150ms}
+}
+#page-form .q4-site-unlink{flex:none}
+#q4-regular-dialog #q4-regular-title :is(.ui-badge-label,.q4-spec-badge){display:inline-flex;align-items:center}
+#q4-regular-dialog #q4-regular-title .ui-badge-label{flex-wrap:wrap;gap:4px}
+#q4-regular-dialog #q4-regular-title .q4-spec-badge{padding:3px 7px;border-radius:6px;background:#e8edf3;color:var(--text-primary,#20272a);font-size:var(--type-small);white-space:nowrap}
+
+#q4-regular-dialog .qa-order-quantity-pair{align-items:start}
+/* Reserve five digits + a thousands separator before focusing. Field width
+ * can still expand with the regular, grouped 12-digit editor. */
+#q4-regular-dialog .ui-egg-number>input[data-qty]{--ui-egg-min-ch:6.5}
+/* The regular min/max pair sets its own 2ch clamp. Reserve room before
+ * the first digit so a narrow row wraps before editing, not mid-entry. */
+#q4-regular-dialog .qa-var-range .ui-egg-number>input[data-qty]{min-width:calc(var(--ui-egg-min-ch)*1ch)}
+/* Min/max keep their native labels, inputs and aria-describedby targets.
+   The inactive error is empty. Both notes use the same full-width grid row. */
+#q4-regular-dialog .qa-var-range{display:grid;width:100%;grid-template-columns:max-content var(--ui-range-divider-width) minmax(0,1fr);align-items:center;row-gap:0}
+#q4-regular-dialog .qa-var-range>.qa-field{display:contents}
+#q4-regular-dialog .qa-var-range .ui-egg-number{grid-row:1;grid-column:1}
+#q4-regular-dialog .qa-var-range .qa-range-tilde{grid-row:1;grid-column:2}
+#q4-regular-dialog .qa-var-range .qa-field:last-child>.ui-egg-number{grid-column:3}
+#q4-regular-dialog .qa-var-range .qa-inline-error{grid-column:1/-1;grid-row:2}
+#q4-regular-dialog .qa-var-range .qa-inline-error:empty{display:none}
+#q4-regular-dialog .qa-var-range[data-long=true]{grid-template-columns:minmax(0,1fr)}
+#q4-regular-dialog .qa-var-range[data-long=true] .qa-field:last-child>.ui-egg-number{grid-column:1;grid-row:2}
+#q4-regular-dialog .qa-var-range[data-long=true] .qa-inline-error{grid-row:3}
+#q4-regular-dialog .qa-inline-error[data-quantity-error]{overflow-wrap:anywhere;word-break:keep-all;line-height:1.5}
+@supports(grid-template-rows:subgrid){
+  #q4-regular-dialog .qa-order-quantity-pair>.qa-field{display:grid;grid-row:span 3;grid-template-rows:subgrid;min-width:0}
+  #q4-regular-dialog .qa-order-quantity-pair :is(.ui-egg-number,.qa-computed-output){grid-row:2;align-self:baseline}
+  #q4-regular-dialog .qa-order-quantity-pair .qa-computed-output{min-height:0;align-items:baseline;align-content:start;row-gap:0}
+}
+
+/* These editors live outside the page container. */
+:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog){
+  font-family:var(--font);font-size:var(--type-control);line-height:1.5;
+}
+#q4-regular-dialog .qa-closure-field[data-error=true]>.qa-site-label{color:var(--ui-danger)}
+#q4-regular-dialog .qa-holiday-days button[data-day][aria-invalid=true]{border:0;background:#fff0f2;color:#b42332}
+:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) .ui-transaction-action{border:0}
+:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) .ui-transaction-action:not(:disabled,.ui-transaction-action--primary,.ui-transaction-action--danger){
+  background:var(--ui-choice-bg,#f1f3f6);color:var(--ink);
+}
+@media(hover:hover){
+  :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) .ui-transaction-action:not(:disabled,.ui-transaction-action--primary,.ui-transaction-action--danger):hover{background:var(--ui-choice-hover-bg,#e7ecf3)}
+}
+@media(prefers-reduced-motion:no-preference){
+  :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) :is(.ui-choice,.ui-transaction-action):not(:disabled,[aria-disabled=true],[data-magnetic-action]){
+    transition-property:scale,background-color,color,border-color;transition-duration:150ms;
+  }
+  :is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog) :is(.ui-choice,.ui-transaction-action):not(:disabled,[aria-disabled=true],[data-magnetic-action]):is(:active,[data-touch-pressed]){
+    scale:var(--action-press-scale,.98);transform:none;
+  }
+}
+
+/* These are product quote controls in both the page and the embedded workspace.
+ * Leave built-in keyboard focus, input errors and confirmed choices independent. */
+@media(forced-colors:none){
+  :is(#page-form, dialog.q1-sku-dialog, dialog.q4-regular-dialog, dialog.ui-editor-dialog, .ui-quantity-menu, .simple-region-overlay) :is(button,summary,[role=option]):focus-visible:not(:where([aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:revert;outline-offset:revert}
+}
+@media(forced-colors:active){
+  :is(#page-form, dialog.q1-sku-dialog, dialog.q4-regular-dialog, dialog.ui-editor-dialog, .ui-quantity-menu, .simple-region-overlay) :is(button,summary,[role=option]):focus-visible{outline:2px solid Highlight;outline-offset:2px}
+}
+#page-form #q2-prerequisite .q2-preview-overlay > button:not(:disabled){
+  width:auto;min-width:96px;min-height:44px;padding:8px 20px;
+  border:0;border-radius:10px;background:#315de6;color:white;
+  font:inherit;font-size:1rem;line-height:1.5;font-weight:600;cursor:pointer;
+}
+@media(hover:hover){
+  #page-form #q2-prerequisite .q2-preview-overlay > button:not(:disabled):hover{background:#284fbd}
+}
+#page-form #q2-prerequisite .q2-preview-overlay > button:not(:disabled):active{background:#284fbd}
+@media(prefers-reduced-motion:no-preference){
+  #page-form #q2-prerequisite .q2-preview-overlay > button:not(:disabled){transition:scale 150ms,background-color 150ms}
+  #page-form #q2-prerequisite .q2-preview-overlay > button:not(:disabled):active{scale:.98}
+}

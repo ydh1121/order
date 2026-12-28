@@ -72,7 +72,7 @@ export function bindSimpleRegion(host,{idPrefix,label='사업장 1',value=null,l
    popup.style.width=Math.min(rect.width,viewport.width-16)+'px';
    const height=Math.min(190,popup.scrollHeight+popup.offsetHeight-popup.clientHeight);
    const placement=getMenuPlacement(rect,{width:rect.width,height},viewport);
-   Object.assign(popup.style,{left:placement.left+'px',top:placement.top+'px',maxHeight:placement.height+'px',transformOrigin:placement.up?'bottom left':'top left'});
+   Object.assign(popup.style,{left:(placement.left-doc.documentElement.getBoundingClientRect().left)+'px',top:placement.top+'px',maxHeight:placement.height+'px',transformOrigin:placement.up?'bottom left':'top left'});
   };
   const scroll=event=>{if(!popup.contains(event.target))position();};
   doc.addEventListener('scroll',scroll,true);view.addEventListener('resize',position);

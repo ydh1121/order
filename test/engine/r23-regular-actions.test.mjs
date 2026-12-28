@@ -5,6 +5,37 @@ import vm from 'node:vm';
 import {parse} from 'acorn';
 import {mountOrderMenu} from '../../web/order-menu.mjs';
 
+import {paintOneTimeOrders, showAddressReselection} from '../../web/quote-controls.mjs';
+import {addressStatus} from '../../web/address-contract.mjs';
+
+test('Only explicitly one-time allocations of the same product earn one Q2 badge',()=>{
+ const labels=[];
+ const row={dataset:{lineId:'1'},ownerDocument:{createElement:()=>({dataset:{},remove(){labels.splice(labels.indexOf(this),1);}})},
+  querySelector:s=>s==='legend'?{append:node=>labels.push(node)}:labels[0]};
+ const once={lineId:1,mode:'ONCE',modeExplicit:true};
+ const regular={...once,mode:'FIXED',qty:'1'};
+ const paint=allocations=>paintOneTimeOrders([row],allocations);
+ paint([]);assert.equal(labels.length,0);
+ paint([regular]);assert.equal(labels.length,0);
+ paint([{...once,modeExplicit:false}]);assert.equal(labels.length,0);
+ paint([once,{...regular,lineId:2}]);paint([once,once]);
+ assert.equal(labels.length,1);assert.equal(labels[0].textContent,'1회 주문');
+ paint([once,regular]);assert.equal(labels.length,0);
+});
+
+test('A restored text-only road prompts reselection and clears stale validation on replacement',()=>{
+ const attrs=new Map(),lines=[];
+ const trigger={ownerDocument:{createElement:()=>({dataset:{}})},querySelector:()=>({append:n=>lines.push(n)}),
+  setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k)};
+ const paint=issue=>{lines.length=0;showAddressReselection(trigger,issue);};
+ paint(addressStatus({}).issue);assert.equal(lines.length,0);
+ const {issue}=addressStatus({road:'이전 입력'});
+ paint(issue);assert.equal(lines[0].textContent,issue.message);assert.equal(attrs.get('aria-description'),issue.message);
+ for(const key of ['aria-describedby','aria-invalid','data-order-invalid'])attrs.set(key,'true');
+ trigger.nextElementSibling={hasAttribute:n=>n==='data-order-error-note',remove(){trigger.nextElementSibling=null;}};
+ paint(null);assert.equal(lines.length,0);assert.equal(attrs.size,0);assert.equal(trigger.nextElementSibling,null);
+});
+
 // Exercise the actual result callback without starting the editor, transport or storage.
 const source=await readFile(new URL('../../web/app.mjs',import.meta.url),'utf8');
 const ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});
@@ -28,7 +59,8 @@ function controls({onAuthRequest=null,privateProduct=false,delayedHistory=false}
   },
   close(dialog,{after}={}){dialog.open=false;after?.();}
  };
- const ctx=vm.createContext({$,document,window:{OrderModalShell:shell},onAuthRequest,privateProduct,URL,history,
+ const ctx=vm.createContext({$,document,window:{OrderModalShell:shell},onAuthRequest,
+  privateProduct:privateProduct?{navigate(action,id){callbacks.push([action,id]);}}:null,URL,history,
   performance:{now:()=>0},requestAnimationFrame:fn=>frames.push(fn),
   issuedId:()=>privateProduct?'issued':null,location:{origin:'https://example.test',assign:url=>callbacks.push(url)},show:page=>callbacks.push(page)});
  const action=vm.runInContext(source.slice(notice.start,notice.end)+'\n({'+source.slice(callback.start,callback.end)+'}).onAction',ctx);
@@ -62,15 +94,34 @@ test('immediate close waits for the dialog history entry to retire before return
  assert.deepEqual(callbacks,['form']);
  assert.equal(frames.length,0);
 });
-test('injected verification and private issued actions retain their own routes',()=>{
+test('only the supplied history owner receives issued actions and identifiers',()=>{
  let attempts=0;
  const supplied=controls({onAuthRequest:()=>attempts++});
  supplied.action('verify');assert.equal(attempts,1);assert.equal(supplied.events.length,0);
  supplied.action('consult');assert.equal(attempts,1);assert.equal(supplied.events.length,1);
  const issued=controls({privateProduct:true,onAuthRequest:()=>assert.fail('private path')});
- for(const key of ['verify','consult','delivery'])issued.action(key);
+ for(const key of ['verify','consult','delivery','same'])issued.action(key);
  assert.equal(issued.events.length,0);
- assert.deepEqual(issued.callbacks.map(url=>new URL(url).search),['?view=roles-r3&menu=business','?view=roles-r3&menu=consult&quote=issued','?view=roles-r3&menu=delivery&quote=issued']);
+ assert.deepEqual(issued.callbacks,[['verify',null],['consult','issued'],['delivery','issued'],['same','issued']]);
+});
+test('public markup cannot enable issued history or select a review endpoint',async()=>{
+ const get=name=>body.flatMap(n=>n.declarations||[]).find(d=>d.id.name===name).init;
+ const src=name=>source.slice(get(name).start,get(name).end);
+ const probe=issuedQuotes=>vm.runInNewContext('const privateProduct='+src('privateProduct')+';('+src('issuedId')+')()',
+   {document:{documentElement:{dataset:{r3QuoteMode:'detailed'}}},issuedQuotes,URLSearchParams,location:{search:'?quote=issued'}});
+ for(const owner of [null,{}, {read(){}},{navigate(){}}])assert.equal(probe(owner),null);
+ assert.equal(probe({read(){},navigate(){}}),'issued');
+ const read=body.find(n=>n.id?.name==='readIssuedResult'),signal=new AbortController().signal;
+ const load=async response=>vm.runInNewContext('('+source.slice(read.start,read.end)+')("issued")',{
+  issuedRequest:{signal},privateProduct:{read(id,options){assert.equal(id,'issued');assert.equal(options.signal,signal);return response;}},
+  projectIssuedQuoteResult:data=>data.id
+ });
+ await assert.rejects(load({ok:false,status:403}),error=>error.status===403);
+ await assert.rejects(load({ok:true,json:async()=>({id:'other'})}),/QUOTE_MISMATCH/);
+ assert.equal(await load({ok:true,json:async()=>({id:'issued'})}),'issued');
+ assert.doesNotMatch(source,/\/api\/ia\/|\/ia\?view=|roles-r3|pricing-r3/);
+ const brand=await readFile(new URL('../../web/brand-account-menu.mjs',import.meta.url),'utf8');
+ assert.doesNotMatch(brand,/\b[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\b/i);
 });
 test('menu reads once per visible visit and discards stale responses',async t=>{
  const reads=[];
@@ -78,7 +129,7 @@ test('menu reads once per visible visit and discards stale responses',async t=>{
  const element=()=>Object.assign(new EventTarget(),{setAttribute(){},append(){},focus(){}});
  let authenticated=false;
  const brand={after:el=>{menu=el;},__orderAccountMenu:{inspect:()=>({authenticated})}};
- const win=new EventTarget(),doc=Object.assign(new EventTarget(),{hidden:false,createElement:element,querySelector:()=>({querySelector:()=>brand})});
+ const win=new EventTarget(),doc=Object.assign(new EventTarget(),{hidden:false,createElement:element,querySelector:key=>key==='header.header'?{querySelector:()=>brand}:null});
  win.MutationObserver=class{
   constructor(callback){notify=callback;}
   observe(target,options){assert.equal(target,brand);assert.equal(options.attributeOldValue,true);}

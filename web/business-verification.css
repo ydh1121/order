@@ -1,0 +1,200 @@
+/* The shared header is 78px. This page starts with its own back row. */
+#business-verification {
+  --business-blue: var(--intro-blue, #315de6);
+  --business-ink: #191f28;
+  --business-field: #f2f4f6;
+  --business-error: #d92d3e;
+  width: min(480px,100%);
+  margin-inline: auto;
+  padding: 0 24px max(28px,env(safe-area-inset-bottom));
+  color: var(--business-ink);
+  font: 400 15px/1.55 var(--font);
+  letter-spacing: normal;
+}
+#business-verification [data-app-back] {
+  display: flex;
+  align-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #617387;
+}
+#business-verification .business-page { padding-top: 28px }
+#business-verification h1 {
+  margin: 0 0 28px;
+  font-size: 28px;
+  line-height: 1.35;
+  letter-spacing: -.055em;
+  font-weight: 750;
+}
+#business-verification .business-fields { display: grid; gap: 12px }
+#business-verification .field { display: block; position: relative; margin: 0; min-width: 0 }
+#business-verification .input-shell {
+  display: flex;
+  position: relative;
+  height: 64px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  overflow: hidden;
+  color: #7c8795;
+  background: var(--business-field);
+}
+#business-verification .input-shell:focus-within {
+  background: white;
+  border-color: var(--business-blue);
+  box-shadow: 0 0 0 3px #315de60f;
+}
+#business-verification :is(input,.business-number-mask) {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 25px 38px 8px 14px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  font: 500 16px/24px var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--business-ink);
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+}
+#business-verification input::placeholder { color: transparent }
+#business-verification input:focus::placeholder { color: #8b95a1 }
+#business-verification .business-number-mask {
+  display: none;
+  position: absolute;
+  inset: 0;
+  color: #8b95a1;
+  pointer-events: none;
+}
+#business-verification .business-number-mask span { visibility: hidden }
+#business-verification input:focus[aria-invalid=false] ~ .business-number-mask { display: block }
+#business-verification :is(.float-caption,.inline-field-state) {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  right: 38px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font: 400 15px/20px var(--font);
+}
+#business-verification .float-caption b { display: none; color: var(--business-blue) }
+#business-verification input:is(:focus,:not(:placeholder-shown)) ~ .float-caption {
+  top: 8px;
+  transform: none;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  color: #617387;
+}
+#business-verification input:is(:focus,:not(:placeholder-shown)) ~ .float-caption b { display: inline }
+#business-verification .field-error-icon { display: none; position: absolute; right: 12px; top: 22px; pointer-events: none }
+#business-verification .is-error .input-shell {
+  border-color: var(--business-error);
+  background: #fff8f8;
+  box-shadow: none;
+  color: var(--business-error);
+}
+#business-verification .is-error input { color: transparent }
+#business-verification .is-error input::placeholder { color: transparent }
+#business-verification .is-error .float-caption { visibility: hidden }
+#business-verification .is-error .field-error-icon { display: block }
+#business-verification .inline-field-state { font-size: 16px; font-weight: 600; line-height: 1.2; word-break: keep-all }
+#business-verification .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 18px;
+  gap: 8px;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+  color: #333d4b;
+  background: var(--business-field);
+  font: 650 15px/1.35 var(--font);
+  letter-spacing: normal;
+}
+#business-verification .btn.primary { background: var(--business-blue); color: #fff }
+#business-verification .opening-date .btn { min-height: 64px; gap: 4px; font-weight: 400; line-height: 24px }
+#business-verification .opening-date output { margin-left: auto; font-variant-numeric: tabular-nums }
+#business-verification [data-action=verify-business] { margin-top: 16px }
+#business-verification .business-notice { margin-top: 16px; color: #4e5968; word-break: keep-all }
+
+/* Keep the mobile editing size large enough for native keyboard focus. */
+@media (min-width:481px) and (pointer:fine) {
+  #business-verification :is(input,.business-number-mask) { font-size: 15px }
+}
+#business-verification .opening-date-sheet {
+  width: min(100%,540px);
+  max-height: min(90svh,540px,var(--sheet-visible-height));
+  padding: 0 24px env(safe-area-inset-bottom,0px);
+  overflow-y: auto;
+}
+#business-verification .opening-date-sheet h2 {
+  margin: 6px 0 0;
+  text-align: center;
+  font: 650 20px/28px var(--font);
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+#business-verification .wheel-picker { position: relative; display: flex; gap: 8px; margin: 18px 0; height: 180px }
+#business-verification .wheel-highlight {
+  position: absolute;
+  inset: calc(50% - 22px) 10% auto;
+  height: 44px;
+  background: var(--business-field);
+  border-radius: 12px;
+}
+#business-verification .wheel-column {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  perspective: 900px;
+  mask-image: linear-gradient(transparent,#000 36% 64%,transparent);
+}
+#business-verification .wheel-column:focus-visible { outline: auto; outline-offset: -2px }
+#business-verification .wheel-column button {
+  position: absolute;
+  left: 0;
+  top: calc(50% - 22px);
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #8b95a1;
+  font-size: 20px;
+  backface-visibility: hidden;
+  white-space: nowrap;
+}
+#business-verification .wheel-column [aria-selected=true] { color: var(--business-ink); font-weight: 700 }
+#business-verification .opening-date-actions { display: flex; gap: 8px }
+#business-verification .opening-date-actions .btn { flex: 1; min-width: 0 }
+@media (hover:hover) and (pointer:fine) {
+  #business-verification .btn.secondary:hover { background: #e7ecf3 }
+  #business-verification .btn.primary:hover { background: var(--action-hover-blue,#284fbd) }
+  #business-verification [data-app-back]:hover { color: var(--business-blue) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #business-verification .input-shell { transition: border-color .28s ease-out }
+  #business-verification .float-caption {
+    transition: top .25s var(--acc-ease),transform .25s var(--acc-ease),font-size .25s var(--acc-ease),color .15s;
+  }
+  #business-verification .btn { transition: scale .15s,background-color .15s,color .15s }
+  #business-verification .btn:active { scale: .98 }
+}
+@media (forced-colors:active) {
+  #business-verification .input-shell { border-color: CanvasText }
+  #business-verification .input-shell:focus-within { outline: 2px solid Highlight }
+  #business-verification .wheel-column [aria-selected=true] { outline: 2px solid Highlight; outline-offset: -2px }
+}

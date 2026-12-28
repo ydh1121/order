@@ -26,7 +26,7 @@ export function quoteReviewSections(model){
   const termsRows=[];
   if(order){
     termsRows.push(kinds[order.kind]||'주문 방식 미입력');
-    if(order.kind==='FLEX')termsRows.push(!order.flexBasis?'주 단위 또는 월 단위를 선택해 주세요.':order.flexBasis==='MONTH'?'월 기준':'주 기준');
+    if(order.kind==='FLEX')termsRows.push(!order.flexBasis?'주 단위 또는 월 단위를 선택해 주세요.':order.flexBasis==='MONTH'?'월 단위':'1주 단위');
     if(order.preferredDate)termsRows.push('납품 희망일 '+order.preferredDate);
   }else{
     for(const term of terms.rows){

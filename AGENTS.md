@@ -45,6 +45,10 @@ Fixed source entry: https://drive.google.com/file/d/19162YmgCYeyIP4Wgt_fYwORtQPq
 - Region options use the pinned official code reference with source/version/hash provenance. Catalog membership does not verify an address, delivery coverage or a business. Query/IME/partial root selection are not stored selections.
 - Q4 is inline. Calendar open/navigation/cancel write zero; a changed explicit day selection writes once. Typed partial date stays local; completed Enter/blur uses the shared date owner. Duplicate/stale/failure safeguards remain active.
 
+## Customer UI and release
+
+Keep customer UI, interaction and motion in the product. Review that same pinned candidate in the QA shell with separate fixtures, authentication and feedback. Verify both builds at 390px and PC. After launch, stage first and release only the explicitly approved identical build. Keep the last stable deployment available for rollback. QA feedback alone never authorizes an automatic production release.
+
 ## Customer layout
 
 Reuse the approved Pretendard hierarchy and existing spacing tokens. For new or revised surfaces use 8px increments between sections and 4px inside controls. Preserve the approved header logo, type metrics, optical alignment, safe areas, touch targets and motion. Check small screens and desktop before adjusting controls or columns.

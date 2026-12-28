@@ -22,6 +22,7 @@ export function bindQuoteModeSwitch({simple,dialog,trigger,shell,source,guard,sa
  const cancel=dialog.querySelector('[data-mode-cancel]'),confirm=dialog.querySelector('[data-mode-confirm]');
  const error=dialog.querySelector('[data-mode-error]'),other=simple?'상세 견적':'간편 견적';
  mountOrderMenu({simple,switchMode:()=>trigger.click()});
+ const returnTarget=()=>dialog.ownerDocument?.querySelector('.order-menu:not([hidden]) .order-menu-trigger')||trigger;
  trigger.textContent=other+'으로 전환';
  dialog.querySelector('[data-mode-title]').textContent=other+'으로 전환할까요?';
  dialog.querySelector('[data-mode-option-label]').textContent=simple?'선택한 계란 규격과 구매정보도 가져가기':'다시 표시하지 않기';
@@ -60,7 +61,7 @@ export function bindQuoteModeSwitch({simple,dialog,trigger,shell,source,guard,sa
    if(active())navigate(!simple);
   }catch(e){
    if(active()){
-    if(!dialog.open)shell.open(dialog,{role:'confirm',variant:'compact',history:true,returnFocus:trigger,initialFocus:()=>cancel});
+    if(!dialog.open)shell.open(dialog,{role:'confirm',variant:'compact',history:true,returnFocus:returnTarget(),initialFocus:()=>cancel});
     error.hidden=false;error.textContent=e.message;
    }
   }finally{
@@ -76,7 +77,7 @@ export function bindQuoteModeSwitch({simple,dialog,trigger,shell,source,guard,sa
    const store=detailedStore();
    destinationAtOpen={store,snapshot:store.inspectCurrent()};
   }
-  shell.open(dialog,{role:'confirm',variant:'compact',history:true,returnFocus:trigger,initialFocus:()=>cancel});
+  shell.open(dialog,{role:'confirm',variant:'compact',history:true,returnFocus:returnTarget(),initialFocus:()=>cancel});
  });
  confirm.addEventListener('click',()=>{void change();});
 }

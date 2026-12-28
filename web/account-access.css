@@ -1,0 +1,161 @@
+/* Account content only. The dialog owns the handle, backdrop, height and scrollport. */
+#access-content {
+  --access-ink:#191f28;--access-blue:#315de6;--access-muted:#6b7684;--access-error:#d92d3e;
+  display:flow-root;min-height:100%;color:var(--access-ink);font:400 15px/1.55 var(--font);letter-spacing:normal;
+  word-break:keep-all;overflow-wrap:anywhere;text-align:left;
+}
+#access-content :is(button,input){letter-spacing:normal;font-family:inherit}
+#access-content .sheet-title{margin:10px 0 24px;text-align:center}
+#access-content h1{margin:0;font-size:26px;line-height:1.35;font-weight:750;letter-spacing:-.055em;outline:none}
+#access-content form{margin:0}
+.order-sheet .access-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 18px;
+  border:0;border-radius:14px;font-size:15px;font-weight:650;line-height:1.35;
+  transition:scale .15s,background-color .15s,color .15s,border-color .15s
+}
+.order-sheet .access-button.wide{width:100%}
+.order-sheet .access-button.primary{background:var(--access-blue,#315de6);color:white}
+#access-content .auth-layout .primary{border-radius:999px}
+.order-sheet .access-button.text{background:transparent;color:var(--access-muted,#6b7684);min-height:44px;padding:8px;font-size:12px}
+.order-sheet .access-button.secondary{background:#f2f4f6;color:var(--access-ink,#191f28)}
+#access-content :is(button,.access-check):active{scale:.97}
+@media(hover:hover){
+  .order-sheet .access-button.primary:hover{background:var(--action-hover-blue,#284fbd)}
+  .order-sheet :is(.access-button.text,.access-button.secondary):hover{background:#f2f4f6}
+  #access-content :is(.consent-details,.integrated-provider,.password-eye):hover{filter:brightness(.93)}
+}
+
+/* Floating fields and inline messages share a fixed slot. */
+.order-sheet .access-field{display:block;position:relative;min-width:0;margin:0 0 14px;font-size:13px;font-weight:600;line-height:1.55}
+.order-sheet .access-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.order-sheet .access-field .input-shell{
+  --access-end:38px;position:relative;display:flex;align-items:center;height:64px;min-width:0;width:100%;
+  background:#f2f4f6;border:1px solid transparent;border-radius:14px;transition:border-color .15s ease-out
+}
+.order-sheet .access-field:not(.shows-message) .input-shell:has(.password-eye){--access-end:78px}
+.order-sheet .access-field.shows-message .password-eye{visibility:hidden}
+.order-sheet .access-field .input-shell:focus-within{background:white;border-color:var(--access-blue,#315de6)}
+.order-sheet .access-field input{
+  display:block;min-width:0;width:100%;height:100%;border:0;border-radius:inherit;outline:none;background:transparent;
+  font-size:16px;font-weight:500;line-height:24px;padding:25px var(--access-end) 8px 14px;color:var(--access-ink,#191f28);caret-color:var(--access-blue,#315de6)
+}
+.order-sheet .access-field.shows-message .ui-email-field{position:absolute;inset:0}
+.order-sheet .access-field .input-shell:focus-within:not(:has([aria-invalid=true])){box-shadow:0 0 0 3px #315de60f}
+@media(min-width:601px) and (pointer:fine){.order-sheet .access-field input{font-size:15px}}
+.order-sheet .access-field input::placeholder{color:transparent;opacity:0}
+.order-sheet .access-field :is(.float-caption,.inline-field-state){
+  pointer-events:none;position:absolute;top:50%;left:14px;right:var(--access-end);transform:translateY(-50%);
+  font-size:16px;line-height:24px;font-weight:400;color:#637081
+}
+.order-sheet .access-field .float-caption{transition:top .25s cubic-bezier(.22,1,.36,1),transform .25s cubic-bezier(.22,1,.36,1),font-size .25s cubic-bezier(.22,1,.36,1),color .15s}
+.order-sheet .access-field .float-name,.order-sheet .access-field .inline-field-state{display:none}
+.order-sheet .access-field .input-shell:has(input:is(:focus,:not(:placeholder-shown)))>.float-caption{top:8px;transform:none;font-size:11px;line-height:16px;font-weight:500}
+.order-sheet .access-field .input-shell:has(input:is(:focus,:not(:placeholder-shown)))>.float-caption .float-hint{display:none}
+.order-sheet .access-field .input-shell:has(input:is(:focus,:not(:placeholder-shown)))>.float-caption .float-name{display:inline}
+.order-sheet .access-field .float-name b{color:var(--access-error,#d92d3e)}
+.order-sheet .access-field .field-error-icon{pointer-events:none;position:absolute;top:50%;right:calc(var(--access-end) - 26px);transform:translateY(-50%);height:18px;color:var(--access-error,#d92d3e);opacity:0}
+.order-sheet .access-field.is-error .input-shell{background:#fff8f8;border-color:var(--access-error,#d92d3e)}
+.order-sheet .access-field.is-error .field-error-icon{opacity:1}
+.order-sheet .access-field.shows-message .float-caption{visibility:hidden}
+.order-sheet .access-field.shows-message .input-shell{min-height:64px;height:auto}
+.order-sheet .access-field.shows-message .inline-field-state{display:block;position:relative;inset:auto;margin:7px var(--access-end) 7px 14px;transform:none;font-weight:500;line-height:24px;color:var(--access-error,#d92d3e)}
+.order-sheet .access-field.shows-message input{position:absolute;inset:0;color:transparent;caret-color:transparent;-webkit-text-fill-color:transparent}
+.order-sheet .access-field .password-eye{
+  display:grid;place-items:center;position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:50px;
+  border:0;background:transparent;color:var(--access-muted,#6b7684)
+}
+.order-sheet .password-eye svg g{transform-origin:center;transition:opacity .16s,transform .18s cubic-bezier(.22,1,.36,1)}
+.order-sheet .password-eye[aria-pressed=false] .eye-closed,.order-sheet .password-eye[aria-pressed=true] .eye-open{opacity:0;transform:scaleY(.4)}
+
+/* Checkbox and recovery radio controls retain a native keyboard target. */
+.order-sheet .access-check{display:flex;align-items:center;position:relative;min-width:0;min-height:44px;gap:8px;padding:2px 0;font-size:13px;font-weight:400;line-height:20px;cursor:pointer}
+.order-sheet .access-check input{position:absolute;width:20px;height:20px;opacity:0;margin:0;cursor:pointer}
+:is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) .order-choice-mark{
+  position:relative;pointer-events:none;display:grid;place-items:center;flex:0 0 20px;width:20px;height:20px;color:white;background:white;
+  border:1.5px solid #617387;border-radius:5px;transition:background-color .15s ease-out,border-color .15s ease-out
+}
+:is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) .order-choice-mark svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+:is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) .order-choice-mark path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .15s cubic-bezier(.22,1,.36,1)}
+:is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) input:checked+.order-choice-mark{background:var(--access-blue,#315de6);border-color:var(--access-blue,#315de6)}
+:is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) input:checked+.order-choice-mark path{stroke-dashoffset:0;transition-duration:.35s}
+@media(resolution:1dppx){
+  :is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) input[type=checkbox]+.order-choice-mark::after{
+    content:"";position:absolute;left:50%;top:50%;box-sizing:border-box;width:40px;height:40px;
+    transform:translate(-50%,-50%) scale(.5);border:3px solid;border-color:inherit;border-radius:10px
+  }
+}
+.order-sheet .access-check input[type=radio]:checked+.order-choice-mark::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.order-sheet .access-check input:focus-visible+.order-choice-mark{outline:auto;outline-offset:2px}
+#access-content .access-check:has([aria-invalid=true]){color:var(--danger,#d33443)}
+#access-content .access-check [aria-invalid=true]+.order-choice-mark{border-color:currentColor;color:inherit}
+#access-content .access-check [name=required-consent][aria-invalid=true] ~ span{color:var(--access-error)}
+#access-content .auth-options{display:flex;align-items:center;gap:4px;margin:2px 0 24px}
+#access-content .auth-options .access-check{flex:1;gap:6px;min-height:48px;padding:8px 0;font-size:12px;line-height:1.55}
+#access-content .auth-separator{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--access-muted);font-size:12px;line-height:18px}
+#access-content .auth-separator::before,#access-content .auth-separator::after{content:"";flex:1;height:1px;background:#edf0f3}
+#access-content .auth-layout .auth-separator{margin-block:24px}
+#access-content .integrated-providers{display:flex;align-items:center;justify-content:center;gap:12px}
+#access-content .integrated-provider{display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;overflow:hidden;background:transparent;padding:0}
+#access-content .integrated-provider img{display:block;width:48px;height:48px}
+#access-content [data-action=social-google] img{clip-path:circle(calc(50% - .4px))}
+#access-content .auth-footer{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:22px;font-size:12px;color:var(--access-muted)}
+#access-content .auth-footer .btn{padding:8px 5px;color:var(--access-blue)}
+
+/* Registration and original password meter. */
+#access-content[data-auth-screen=signup] .access-field{margin-bottom:10px}
+#access-content .password-meter{margin:-3px 0 10px;--strength:#e69d18}
+#access-content .liquid-segments{height:17px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:5px 0}
+#access-content .liquid-segments i{position:relative;display:block;border-radius:20px}
+#access-content .password-meter .liquid-segments i,#access-content .password-meter .liquid-segments i.filled{background:#e5e8eb;transition:none}
+#access-content .password-meter .liquid-segments i b{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;background:var(--strength);opacity:1;transform:scaleX(0);transform-origin:left center}
+#access-content .password-meter .liquid-segments i.filled b{transform:scaleX(1)}
+#access-content .password-meter .liquid-segments i em{display:block;position:absolute;top:0;bottom:0;left:-8px;width:10px;background:var(--strength);opacity:0;transform:scale(0);transform-origin:center;clip-path:polygon(0 0,28% 17%,50% 25%,72% 17%,100% 0,100% 100%,72% 83%,50% 75%,28% 83%,0 100%)}
+#access-content .password-meter[data-level="1"]{--strength:#f45470}
+#access-content .password-meter[data-level="2"]{--strength:#f49b32}
+#access-content .password-meter[data-level="3"]{--strength:#315de6}
+#access-content .password-meter[data-level="4"]{--strength:#10aa85}
+#access-content .password-meter .liquid-segments i em{left:-10.5px;width:14px;transform-origin:left center;clip-path:none;border-radius:45%}
+#access-content .password-meter .liquid-segments i b{transition:background-color 133ms linear}
+@media(prefers-reduced-motion:reduce){#access-content .password-meter .liquid-segments i :is(b,em){transition:none}}
+#access-content .meter-label{font-size:12px;line-height:1.55;margin:5px 0 0}
+#access-content .meter-label [data-requirement=met]{color:var(--access-blue)}
+#access-content .meter-label [data-requirement=missing]{display:inline-block;color:var(--access-error)}
+#access-content .consent-block{margin:8px 0 10px}
+#access-content .consent-line{display:grid;grid-template-columns:minmax(0,1fr) 44px}
+#access-content .consent-details{display:flex;align-items:center;justify-content:flex-end;min-height:44px;padding:0 7px 0 0;background:none;border:none;color:#617387}
+#access-content .consent-details span{display:flex}
+#access-content .consent-details :is(.t-learn-arm,.t-learn-chevron){transition:transform .35s cubic-bezier(.22,1,.36,1)}
+#access-content .consent-details .t-learn-arm{transform-box:view-box;transform-origin:10px 8px;vector-effect:non-scaling-stroke}
+@media(hover:hover){
+  #access-content .consent-details:hover .t-learn-chevron{transform:translateX(2px);color:var(--access-blue)}
+  #access-content .consent-details:hover .t-learn-arm-top{transform:rotate(8deg)}
+  #access-content .consent-details:hover .t-learn-arm-bot{transform:rotate(-8deg)}
+}
+
+/* Recovery method picker. */
+#access-content[data-auth-screen=password] .sheet-title{margin:12px 0 28px;text-align:left}
+#access-content .recovery-methods .order-choice-mark{border-radius:50%}
+#access-content .auth-account-lookup{margin-top:14px;text-align:center}
+#access-content .lookup-link{font-size:14px;font-weight:400;line-height:1.55;padding:6px 12px;color:#425d9d}
+#access-content .access-notice{margin:12px 0;padding:12px 16px;background:#f2f4f6;color:#333d4b;border-radius:12px;font-size:14px;line-height:1.5}
+#access-content .terms-page{display:flex;flex-direction:column;min-height:calc(var(--terms-height) - 58px)}
+#access-content .terms-reading{flex:1}
+#access-content .terms-page .bottom-actions :disabled{opacity:.45;cursor:default}
+#access-content .terms-body h2{font-size:18px;line-height:1.4;margin:0 0 12px}
+#access-content .terms-body p{font-size:15px;line-height:1.55;color:#4e5968;margin:0}
+@media(max-height:635px){
+  #access-content:not([data-auth-screen=password]) .sheet-title{margin-top:6px}
+  #access-content .access-body .auth-separator{margin-block:12px}
+  #access-content .auth-footer{margin-top:12px}
+  #access-content .access-field:not(.shows-message) .input-shell{height:56px}
+}
+@media(prefers-reduced-motion:reduce){
+  #q4-regular-dialog .order-choice-mark path{transition:none}
+  #access-content *,#access-content :is(button,.access-check):active{transition:none!important;scale:none}
+}
+@media(forced-colors:active){
+  #access-content .access-check [aria-invalid=true]+.order-choice-mark{border:2px dashed CanvasText}
+  #access-content .access-check [aria-invalid=true]+.order-choice-mark::after{display:none}
+  :is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) input:checked+.order-choice-mark{background:Highlight;color:HighlightText;forced-color-adjust:none}
+  .order-sheet .access-check input:focus-visible+.order-choice-mark{outline-color:Highlight}
+}

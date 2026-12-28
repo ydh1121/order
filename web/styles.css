@@ -574,7 +574,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q4-mode-choices label{min-width:0;cursor:pointer}.q4-mode-choices input{position:absolute;opacity:0;width:1px;height:1px}
 .q4-mode-choices span{display:grid;place-items:center;min-height:2.75rem;border:1px solid #dae2ed;border-radius:.6rem;font-size:var(--type-meta);padding:.45rem .2rem;text-align:center}
 .q4-mode-choices input:checked+span{color:var(--blue);border-color:var(--blue);background:var(--pale)}
-.q4-mode-choices input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+@media(forced-colors:active){.q4-mode-choices input:focus-visible+span{outline:2px solid Highlight;outline-offset:2px}}
 .q4-schedule .text-input{width:100%;margin:0 0 .8rem}
 .q4-field-line{display:flex;align-items:center;gap:.6rem}.q4-field-line input{min-width:0;flex:1}.q4-assist{font-size:var(--type-meta);color:var(--ui-help-color);line-height:1.55;margin:.45rem 0;font-weight:var(--type-weight-body);}
 .q4-assist button{border:0;background:none;color:var(--ui-help-color);font-size:inherit;font-weight:var(--type-weight-body);padding:.35rem}
@@ -592,7 +592,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q4-check-row--multiline .q4-check-icon{align-self:flex-start;margin-top:calc((var(--ui-check-leading)*1em - var(--ui-check-size))/2)}
 .q4-check-row--multiline input{top:calc((var(--ui-check-target) - var(--ui-check-size))/2);transform:none}
 .q4-check-row input:checked+.q4-check-icon{background:var(--blue);color:#fff;border-color:var(--blue)}
-.q4-check-row input:focus-visible+.q4-check-icon{outline:2px solid var(--blue);outline-offset:2px}
+@media(forced-colors:active){.q4-check-row input:focus-visible+.q4-check-icon{outline:2px solid Highlight;outline-offset:2px}}
 .q4-check-row:has(input:disabled){cursor:not-allowed}
 .q4-check-row input:disabled+.q4-check-icon{border-color:var(--ui-disabled-border);background:var(--ui-disabled-bg);color:transparent}
 .q4-check-row input:disabled:checked+.q4-check-icon{color:var(--ui-disabled-color)}
@@ -642,7 +642,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q4-regular-dialog .q4-combo-menu[data-state=closing]{opacity:0;transform:translateY(-.2rem) scale(.99);transition-duration:150ms}
 .q4-regular-dialog .q4-combo-menu[hidden]{display:none}
 .q4-regular-dialog .q4-combo-option{display:block;border:0;background:transparent;width:100%;text-align:left;padding:.55rem;border-radius:.4rem;color:var(--ink);font-size:var(--type-small)}
-.q4-regular-dialog .q4-combo-option:hover,.q4-regular-dialog .q4-combo-option:focus-visible{background:var(--pale)}
+.q4-regular-dialog .q4-combo-option:hover{background:var(--pale)}
 .q4-regular-dialog .q4-check-icon{transition:background .22s ease,border-color .22s ease}
 .q4-regular-dialog .q4-check-icon.q4-just-checked{animation:q4-check-pop .24s ease-out 1}
 @keyframes q4-check-pop{0%{transform:scale(.7)}65%{transform:scale(1.12)}100%{transform:scale(1)}}
@@ -764,7 +764,7 @@ dialog[data-modal-variant].is-closing{pointer-events:none}
 @media(hover:hover){.ui-choice:not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not([aria-invalid="true"]):hover{background:var(--ui-choice-hover-bg);border-color:var(--ui-choice-hover-border);color:var(--blue)}}
 .ui-choice:not(:disabled):not([aria-disabled="true"]):not([aria-invalid="true"]):not([aria-pressed="true"]):active{background:var(--ui-choice-hover-bg);border-color:var(--blue)}
 .ui-choice[aria-pressed="true"],.ui-choice[aria-pressed="true"]:is(:hover,:active){background:var(--ui-choice-selected-bg);border-color:var(--ui-choice-selected-color);color:var(--ui-choice-selected-color);font-weight:var(--ui-choice-selected-weight)}
-.ui-choice:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+
 .ui-choice[aria-invalid="true"]{border-color:var(--ui-danger);color:var(--ui-danger)}
 .ui-choice:disabled,.ui-choice[aria-disabled="true"]{opacity:1;cursor:not-allowed;pointer-events:none;background:var(--ui-disabled-bg);border-color:var(--ui-disabled-border);color:var(--ui-disabled-color)}
 @media(prefers-reduced-motion:reduce){.ui-choice{transition:none}}
@@ -1285,7 +1285,7 @@ dialog .code1-validation-shake{animation:code1-validation-shake .30s ease both}
 :is(.q4-regular-dialog,.simple-region-field) .qa-combo-menu[hidden]{display:none}
 @keyframes qaDropdown{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 :is(.q4-regular-dialog,.simple-region-field) .qa-combo-menu button{display:block;border:0;border-radius:7px;background:#fff;padding:10px;width:100%;text-align:left;color:var(--ink);font:inherit;font-size:var(--type-small)}
-:is(.q4-regular-dialog,.simple-region-field) .qa-combo-menu button:hover,:is(.q4-regular-dialog,.simple-region-field) .qa-combo-menu button:focus-visible{background:var(--pale)}
+:is(.q4-regular-dialog,.simple-region-field) .qa-combo-menu button:hover{background:var(--pale)}
 .q4-regular-dialog .qa-week-grid{display:grid;gap:10px}
 .q4-regular-dialog .qa-week-choice{display:flex;flex-wrap:wrap;gap:7px}
 .q4-regular-dialog .qa-week-choice button{height:35px;min-width:35px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;font:inherit;font-size:var(--type-small)}
@@ -1720,7 +1720,7 @@ button,input,select,textarea{font-family:inherit}
 .line-panel .ui-quantity-trigger{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);width:44px;min-width:44px;height:44px;min-height:44px;padding:0;margin:0;border:0;border-radius:0;outline:none;background:transparent;box-shadow:none;cursor:pointer;color:inherit;font:inherit}
 .ui-quantity-choice:is(:focus-within,[data-open="true"])>:is(.ui-quantity-label,.ui-quantity-chevron){color:var(--blue)}
 .ui-quantity-choice>:is(.ui-quantity-label,.ui-quantity-chevron){pointer-events:none}
-.ui-quantity-trigger:focus-visible{outline:2px solid var(--ui-input-focus);outline-offset:2px}
+
 .ui-fixed-origin{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none}
 .ui-quantity-menu{position:fixed;z-index:1600;box-sizing:border-box;width:96px;max-width:calc(100vw - 16px);border:1px solid var(--ui-border);border-radius:10px;box-shadow:0 12px 34px #152b4633;padding:4px;margin:0;background:#fff;color:var(--text-primary);font:inherit;animation:qaDropdown .19s ease-out both;transform-origin:top right}
 .ui-quantity-menu[hidden]{display:none!important}
@@ -1806,7 +1806,7 @@ button,input,select,textarea{font-family:inherit}
 .simple-region-overlay[hidden]{display:none}
 .simple-region-overlay>.qa-combo-menu,.simple-region-field .simple-region-overlay>.qa-combo-menu{position:static;inset:auto;width:100%;max-height:none;margin:0;border:0;padding:0;box-shadow:none;overflow:visible;animation:none}
 .simple-region-overlay .qa-combo-menu button{display:block;width:100%;min-height:var(--ui-icon-target);border:0;border-radius:var(--ui-control-radius);padding:.5rem .625rem;background:white;text-align:left;color:var(--ink);font:inherit;font-size:var(--type-small)}
-.simple-region-overlay .qa-combo-menu button:is(:hover,:focus-visible,[data-active="true"]){background:var(--pale)}
+.simple-region-overlay .qa-combo-menu button:is(:hover,[data-active="true"]){background:var(--pale)}
 .simple-region-field .qa-combo-menu button[data-active="true"]{background:var(--pale)}
 .simple-region-overlay [data-region-empty]{margin:0;padding:var(--ui-field-control-gap);font-size:var(--type-small)}
 [data-quote-mode="simple"] #q3-sites{margin-bottom:var(--ui-section-gap,var(--ui-field-nested-gap))}
@@ -1827,12 +1827,24 @@ button,input,select,textarea{font-family:inherit}
 /* The published Order menu stays next to the wordmark at every supported width. */
 .header:has(.order-menu:not([hidden])){display:flex;align-items:center;justify-content:flex-start}
 .order-menu{position:relative;z-index:25}.order-menu[hidden],#order-mode-menu[hidden]{display:none}
-.order-menu-trigger{width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:#344054;font:inherit}
-#order-mode-menu{position:absolute;top:100%;left:0;min-width:10.5rem;max-width:calc(100vw - 6rem);padding:8px;display:grid;gap:4px;background:#fff;color:#202830;border-radius:16px;box-shadow:0 8px 32px #17243526;text-align:left;animation:order-menu-in .16s ease-out}
-#order-mode-menu strong{padding:4px 8px}#order-mode-menu button{font:inherit;text-align:left;border:0;border-radius:10px;min-height:44px;background:transparent;color:inherit;padding:8px 12px}
-#order-mode-menu [aria-checked=true]{background:#edf2ff;color:#2545a0}#order-mode-menu button:focus-visible,.order-menu-trigger:focus-visible{outline:2px solid #385ded}
-@keyframes order-menu-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){#order-mode-menu{animation:none}}
+.order-menu-trigger{display:flex;align-items:center;justify-content:flex-end;width:89px;height:44px;border:0;padding:0;gap:4px;border-radius:8px;background:transparent;color:#191f28;touch-action:manipulation}
+.order-menu-trigger svg,#order-mode-menu svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.order-menu-trigger svg{position:relative;top:1px;width:14px;height:14px;stroke-width:2}
+#order-mode-menu{position:absolute;top:100%;left:0;width:max-content;min-width:10.5rem;max-width:calc(100vw - 6rem);padding:.6rem;display:grid;gap:3px;background:#fff;color:#202830;border-radius:16px;box-shadow:0 8px 32px #17243526;text-align:left;overflow:hidden;font:var(--type-body)/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:normal}
+#order-mode-menu button{display:flex;align-items:center;gap:10px;width:100%;white-space:nowrap;font:inherit;text-align:left;border:0;border-radius:10px;min-height:44px;background:transparent;color:inherit;padding:.55rem .7rem}
+#order-mode-menu button:hover{background:var(--pale)}
+#order-mode-menu svg{width:18px;height:18px;stroke-width:1.7}
+@media(prefers-reduced-motion:no-preference){
+  #order-mode-menu{animation:order-sort-spring 330ms ease-out both;transform-origin:top left}
+  #order-mode-menu button{animation:order-sort-row 225ms ease-out both}
+  #order-mode-menu button:nth-child(2){animation-delay:26ms}
+  #order-mode-menu:not([hidden]) [data-intro-icon=file-search] [data-icon-lens]{animation:order-menu-lens 800ms 160ms ease-in-out}
+  #order-mode-menu:not([hidden]) [data-intro-icon=bolt] [data-icon-lens]{animation:order-menu-charge 640ms 160ms ease-in-out}
+}
+@keyframes order-menu-lens{0%,100%{transform:translate(0)}25%{transform:translate(-1.4px,.3px)}50%{transform:translate(-.4px,-1.3px)}75%{transform:translate(.7px,-.4px)}}
+@keyframes order-menu-charge{0%,100%{transform:translate(0)}35%{transform:translate(1.2px,-2px)}55%{transform:translate(-1px,1.6px)}75%{transform:translate(.3px,-.5px)}}
+@keyframes order-sort-spring{0%{opacity:0;transform:scaleY(.91)}60%{opacity:1;transform:scaleY(1.025)}83%{transform:scaleY(.997)}100%{opacity:1;transform:scaleY(1)}}
+@keyframes order-sort-row{from{opacity:0;translate:0 -4px}to{opacity:1;translate:0 0}}
 
 #input-review-dialog{max-width:min(32rem,calc(100vw - 24px));max-height:85dvh;overflow:auto}
 #input-review-title{margin:0 0 12px}
@@ -1846,8 +1858,6 @@ button,input,select,textarea{font-family:inherit}
 #input-review-rows ul{list-style:none;margin:0;padding:0;font-size:.92rem;line-height:1.65;overflow-wrap:anywhere}
 #input-review-dialog .ui-transaction-group{display:flex;flex-wrap:wrap;gap:8px}
 #input-review-dialog .ui-transaction-action{flex:1 1 auto;min-height:44px;white-space:normal}
-#q2-purpose{margin:0 0 12px;color:var(--muted,#555);font-size:.92rem;line-height:1.55}
-#q2-back{min-height:44px}
 
 body:has(#page-result.active) > .header{display:none}
 .main:has(#page-result.active){width:100%;max-width:none;padding:0 0 1rem}
@@ -1855,6 +1865,9 @@ body:has(#page-result.active) > .header{display:none}
 #page-result #receipt{padding:0;margin:0;background:none;box-shadow:none;border:0}
 #page-result #result-edit,#page-result .result-details,#page-result #email-notice{display:block;width:calc(100% - 48px);max-width:540px;margin:12px auto}
 #page-result #result-edit{min-height:44px}
+@media(min-width:481px){
+  #page-result #receipt[data-state=unverified] ~ :is(#result-edit,.result-details){max-width:384px}
+}
 #page-result #email-notice[hidden],#page-result .result-details[hidden]{display:none}
 .header>.brand[role=button]{cursor:pointer}.header>.brand[role=button]:focus-visible{outline:2px solid #315de6;outline-offset:4px}
 body>#guest-access,body>#input-review-dialog{font-family:var(--font)}
@@ -1863,10 +1876,9 @@ body>.header:has(>.order-product-brand){position:relative;height:78px;gap:12px}
 body>#app.main:has(#page-result.active){width:min(480px,100%)}
 @media(max-width:480px){
  body:has(#page-home.active)>.header:has(>.order-product-brand){width:calc(100% - 52px)}
- body>#app.main:has(#page-home.active){width:calc(100% - 2 * clamp(18px,6.4%,40px))}
+ body>#app.main:has(#page-home.active){width:auto;margin-inline:clamp(18px,6.4%,40px)}
 }
-.header:has(>.order-product-brand)>.order-menu{position:absolute;left:140px;top:17px;margin:0}
-.header:has(>.order-product-brand[data-authenticated=true])>.order-menu{left:60px;top:13px}
+.header:has(>.order-product-brand)>.order-menu{position:absolute;left:0;top:13px;margin:0}
 .header:has(.order-menu:not([hidden]))~#app #quote-mode-switch{display:none}
 
 /* The mobile Figma frame has no desktop scrollbar gutters. Keep native page
@@ -1982,3 +1994,11 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 */
+/* Tab uses the same controls as touch and mouse. Native inputs, validation,
+   the committed selection and the system's high-contrast focus stay distinct. */
+@media(forced-colors:none){
+  :is(#page-home,#page-result,.quote-company,.header,.order-sheet) :is(button,summary,[role=option]):focus-visible:not(:where([aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:0}
+}
+@media(forced-colors:active){
+  :is(#page-home,#page-result,.quote-company,.header,.order-sheet) :is(button,summary,[role=option]):focus-visible:not(:where([aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:2px solid Highlight;outline-offset:2px}
+}

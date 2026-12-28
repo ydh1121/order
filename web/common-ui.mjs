@@ -259,7 +259,13 @@ window.OrderModalShell=Object.freeze((()=>{
   rec.animation?.cancel();rec.animation=null;
   rec.backdropAnimation?.cancel();rec.backdropAnimation=null;
  }
- function fade(dialog,rec,from,to,duration){
+ function present(dialog,rec,from,to,duration,transform='none'){
+  const custom=bound.get(dialog)?.motion;
+  if(rec.variant==='sheet'&&custom){
+   const {animation,backdropAnimation}=custom(to===1,transform);
+   rec.animation=animation;rec.backdropAnimation=backdropAnimation;
+   return Promise.all([animation.finished,...(backdropAnimation?[backdropAnimation.finished]:[])]);
+  }
   const options={duration,easing:to===0?'ease-in':ease(),fill:'forwards'};
   const animation=dialog.animate([{opacity:from},{opacity:to}],options);rec.animation=animation;
   // Animate the existing native pseudo-element on the same timeline. Older
@@ -361,7 +367,7 @@ window.OrderModalShell=Object.freeze((()=>{
  }
  function revealFocusedControl(dialog){
   if(top()!==dialog)return;
-  const scroll=dialog.querySelector(':scope > .q4-regular-panel .q4-regular-scroll'),active=document.activeElement;
+  const scroll=dialog.dataset.modalVariant==='sheet'?dialog.querySelector('.account-scroll'):dialog.querySelector(':scope > .q4-regular-panel .q4-regular-scroll'),active=document.activeElement;
   if(!scroll?.contains(active)||!scroll.getBoundingClientRect||!active?.getBoundingClientRect)return;
   const box=scroll.getBoundingClientRect(),field=active.getBoundingClientRect(),view=window.visualViewport;
   const visibleTop=Math.max(box.top,view?.offsetTop||0),visibleBottom=Math.min(box.bottom,(view?.offsetTop||0)+(view?.height||innerHeight));
@@ -399,7 +405,7 @@ window.OrderModalShell=Object.freeze((()=>{
   viewport(dialog);paintLock(dialog);try{if(!dialog.open)dialog.showModal();}catch(error){release(dialog);throw error;}if(variant==='editor')resize(dialog,null,{animate:false});
   registerHistory(dialog,rec,old,history);
   dialog.classList.add('is-open');
-  if(!less()){const epoch=rec.epoch;fade(dialog,rec,0,1,time('--ui-modal-fade-open',200)).then(()=>{if(entries.get(dialog)===rec&&rec.epoch===epoch&&!rec.closing)cancelMotion(rec);},()=>{});}
+  if(!less()){const epoch=rec.epoch;present(dialog,rec,0,1,time('--ui-modal-fade-open',200)).then(()=>{if(entries.get(dialog)===rec&&rec.epoch===epoch&&!rec.closing)cancelMotion(rec);},()=>{});}
   if(initialFocus){const t=typeof initialFocus==='function'?initialFocus():initialFocus;t?.focus({preventScroll:true});revealFocusedControl(dialog);}
   return rec.epoch;
  }
@@ -408,15 +414,15 @@ window.OrderModalShell=Object.freeze((()=>{
   const rec=entries.get(dialog);if(!dialog.open){release(dialog,after);return;}
   if(!rec){dialog.close();after?.();return;}
   if(rec.closing)return;rec.closing=true;retireHistory(rec);version++;const epoch=++rec.epoch;
-  const opacity=getComputedStyle(dialog).opacity;cancelMotion(rec);rec.sizeAnimation?.cancel();rec.sizeAnimation=null;delete dialog.dataset.modalResizing;
+  const style=getComputedStyle(dialog),opacity=style.opacity,transform=style.transform;cancelMotion(rec);rec.sizeAnimation?.cancel();rec.sizeAnimation=null;delete dialog.dataset.modalResizing;
   dialog.classList.remove('is-open');dialog.classList.add('is-closing');
   const finish=()=>{if(entries.get(dialog)!==rec||rec.epoch!==epoch)return;if(dialog.open)dialog.close();release(dialog,after);};
   // Keep every native top-layer/backdrop and the page lock alive until both
   // presentation animations finish. Nested release still leaves its parent.
   if(immediate||less()){finish();return;}
-  const from=Number(opacity);fade(dialog,rec,Number.isFinite(from)?Math.max(0,Math.min(1,from)):1,0,time('--ui-modal-fade-close',150)).then(finish,()=>{});
+  const from=Number(opacity);present(dialog,rec,Number.isFinite(from)?Math.max(0,Math.min(1,from)):1,0,time('--ui-modal-fade-close',150),transform).then(finish,()=>{});
  }
- let resizeFrame=0;const resizeViewport=()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{entries.forEach((r,d)=>{if(d.open&&!r.closing){viewport(d);if(r.variant==='editor')resize(d,null,{animate:false});else revealFocusedControl(d);}});});};
+ let resizeFrame=0;const resizeViewport=()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{entries.forEach((r,d)=>{if(d.open&&!r.closing){viewport(d);if(r.variant==='editor')resize(d,null,{animate:false});else revealFocusedControl(d);d.dispatchEvent?.(new window.Event("order-modal-viewport"));}});});};
  window.addEventListener('resize',resizeViewport);window.visualViewport?.addEventListener('resize',resizeViewport);window.visualViewport?.addEventListener('scroll',resizeViewport);
  return {open,close,bind,requestClose,resize,sync:paintLock,inspect:()=>({activeIds:[...entries.keys()].filter(d=>d.open).map(d=>d.id),pendingDiscard:discardSession?{dialog:discardSession.owner.id,reason:discardSession.reason,session:discardSession.rec.session}:null,events:events.map(e=>({...e}))}),get activeIds(){return [...entries.keys()].filter(d=>d.open).map(d=>d.id);}};
 })());

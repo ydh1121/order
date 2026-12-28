@@ -105,7 +105,7 @@ try{
     const initial=await raw(p),n=await writes(p);
     await p.locator('#save-checkpoint').evaluate(button=>button.onclick());
     assert.equal(await raw(p),initial);assert.equal(await writes(p),n);
-    assert.equal(await p.locator('#to-result').innerText(),'미완료 4개 확인');
+    assert.equal(await p.locator('#to-result').innerText(),'미완료 항목 4개 확인');
    }
    assert.equal(await p.locator('#section-q1').getAttribute('data-open'),'true');
    assert.equal(new URL(p.url()).searchParams.has('step'),false);
@@ -143,7 +143,7 @@ try{
    }
    await p.reload();await ready(p);
    await p.locator('#input-review-open').click();await dialog.waitFor();assert.match(await dialog.innerText(),/월 17판/);
-   assert.match(await dialog.locator('#input-review-result').innerText(),/^미완료 \d+개 확인$/);
+   assert.match(await dialog.locator('#input-review-result').innerText(),/^미완료 항목 \d+개 확인$/);
    await dialog.locator('#input-review-result').click();await dialog.waitFor({state:'hidden'});
    assert.equal(await p.locator('#page-result').isVisible(),false);
    assert.match(await p.locator('#to-result').innerText(),/미완료|확인/);
@@ -175,7 +175,7 @@ try{
   await p.locator('#simple-regions-differ').click();
   assert.equal(await p.locator('#simple-regions-differ').isChecked(),false);
   assert.equal(await p.locator('#save-checkpoint').isDisabled(),true);
-  assert.equal(await p.locator('#to-result').innerText(),'미완료 1개 확인');
+  assert.equal(await p.locator('#to-result').innerText(),'미완료 항목 1개 확인');
   await p.locator('#save-checkpoint').evaluate(button=>button.onclick());
   assert.equal(await writes(p),n+1);assert.deepEqual(await envelope(p),saved);
   await p.reload();await ready(p);
@@ -185,6 +185,11 @@ try{
   await known(p);await region(p);await stage(p,'q4');
   const method=p.locator('#simple-order-kinds [role=listbox]'),basis=p.locator('#simple-flex-basis [role=listbox]');
   const before=await raw(p),n=await writes(p);
+  await method.focus();await p.keyboard.press('Shift+Tab');await p.keyboard.press('Tab');
+  assert.ok(await method.evaluate(n=>n===document.activeElement&&n.matches(':focus-visible')&&
+    getComputedStyle(n.closest('.period-track'),'::before').outlineStyle==='none'));
+  assert.equal(await p.locator('dialog[open]').count(),0);
+  assert.equal(await raw(p),before);assert.equal(await writes(p),n);
   await method.blur();await method.hover();await p.mouse.wheel(0,100);
   await p.waitForTimeout(300); // Let native snap and the 115ms scroll fallback finish.
   assert.equal(await raw(p),before);assert.equal(await writes(p),n);
@@ -195,6 +200,45 @@ try{
   await basis.focus();await basis.hover();await p.mouse.wheel(0,100);await waitSimple(p,'flexBasis','WEEK');
   assert.equal(await writes(p),n+2);
  },{width:1440});
+ await check('SIMPLE_Q4_HEADING_TOGGLES_WITHOUT_SUBMITTING',async({p})=>{
+  await known(p);await region(p);await stage(p,'q4');
+  const heading=p.locator('#q4-next'),final=p.locator('#to-result');
+  const method=p.locator('#simple-order-kinds [role=listbox]'),basis=p.locator('#simple-flex-basis [role=listbox]');
+  async function toggle(key,open){
+   if(key)await p.keyboard.press(key);else await heading.click();
+   await p.waitForFunction(open=>document.querySelector('#section-q4').dataset.open===String(open),open);
+   await p.evaluate(async()=>{
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    await frame();
+    await Promise.allSettled(document.getAnimations().filter(a=>a.effect?.target?.matches?.('.t-acc-panel')).map(a=>a.finished));
+    await frame();await frame();await frame();
+   });
+   assert.ok(await heading.evaluate(el=>document.activeElement===el));
+  }
+  const empty=await raw(p),n=await writes(p);
+  await toggle(null,false);await toggle('Enter',true);await toggle('Space',false);
+  assert.equal(await raw(p),empty);assert.equal(await writes(p),n);
+  assert.equal(await method.locator('[aria-selected=true]').count(),0);
+  assert.notEqual(await method.getAttribute('aria-invalid'),'true');
+  await final.click();
+  assert.ok(await method.evaluate(el=>document.activeElement===el&&el.getAttribute('aria-invalid')==='true'));
+  assert.match(await p.locator('#err-q4').textContent(),/주문 방식을 선택/);
+  assert.equal(await raw(p),empty);
+  await p.locator('[data-simple-kind="FLEX"]').click();await waitSimple(p,'orderKind','FLEX');
+  await toggle(null,false);
+  assert.equal(await basis.locator('[aria-selected=true]').count(),0);
+  await final.click();
+  assert.ok(await basis.evaluate(el=>document.activeElement===el&&el.getAttribute('aria-invalid')==='true'));
+  assert.match(await p.locator('#err-q4').textContent(),/주 단위 또는 월 단위/);
+  assert.equal(await writes(p),n+1);
+  await p.locator('[data-simple-basis="WEEK"]').click();await waitSimple(p,'flexBasis','WEEK');
+  const selected=await raw(p);
+  await toggle(null,false);await toggle('Space',true);
+  assert.equal(await basis.locator('[aria-selected=true]').getAttribute('data-simple-basis'),'WEEK');
+  assert.notEqual(await basis.getAttribute('aria-invalid'),'true');
+  assert.equal(await raw(p),selected);assert.equal(await writes(p),n+2);
+  assert.equal(await p.locator('#page-result.active,dialog[open]').count(),0);
+ });
  await check('SIMPLE_FLEX_INCOMPLETE_AND_CHECKPOINT_RETRY',async({p})=>{
   await known(p);await region(p);await order(p,'FLEX');
   const checkpoint=p.locator('#save-checkpoint'),dialog=p.locator('#input-review-dialog');
@@ -300,7 +344,10 @@ try{
   await start(p);await p.locator('#q1-next').click();await p.locator('[data-simple-unknown-qty]').fill('23');await waitSimple(p,'unknownMonthly.qty','23');const saved=await envelope(p);assert.equal(saved.schemaVersion,10);assert.equal(saved.data.lines[0].price,'10000');assert.equal(saved.data.simpleQuote.unknownMonthly.budget,'');assert.equal(saved.data.simpleQuote.siteCountConfirmed,false);assert.equal(saved.data.simpleQuote.sharedRegionSelection,null);assert.equal(saved.data.simpleQuote.sharedRegion,'서울특별시 관악구 신림동');assert.equal(await writes(p),1);await p.reload();await ready(p);assert.equal((await envelope(p)).schemaVersion,10);assert.deepEqual(await envelope(p),saved);assert.equal(await writes(p),0);
  });
  await check('S83_11_DEFAULT_COUNT_TRANSIENT_BLANK_ZERO_NO_WRITE',async({p})=>{
-  await known(p);await stage(p,'q3');const field=p.locator('#simple-site-count'),before=await raw(p),n=await writes(p);assert.equal(await field.inputValue(),'1');await field.fill('');assert.equal(await field.inputValue(),'');assert.equal(await raw(p),before);assert.equal(await writes(p),n);await field.fill('0');assert.equal(await raw(p),before);assert.equal(await writes(p),n);assert.notEqual((await inspect(p)).q3InputValid,true);
+  await known(p);await stage(p,'q3');const field=p.locator('#simple-site-count'),before=await raw(p),n=await writes(p);assert.equal(await field.inputValue(),'1');
+  await field.focus();await p.keyboard.press('Tab');await ready(p);
+  assert.equal(await raw(p),before);assert.equal(await writes(p),n);
+  await field.fill('');assert.equal(await field.inputValue(),'');assert.equal(await raw(p),before);assert.equal(await writes(p),n);await field.fill('0');assert.equal(await raw(p),before);assert.equal(await writes(p),n);assert.notEqual((await inspect(p)).q3InputValid,true);
   await field.fill('2');await field.press('Enter');await waitSimple(p,'siteCount','2');assert.equal((await simple(p)).siteCountConfirmed,true);assert.equal((await simple(p)).sites.length,2);
  });
  await check('S83_12_STABLE_SITE_IDENTITIES_DISTRICTS_AND_EXPLICIT_SHRINK',async({p})=>{
@@ -409,6 +456,16 @@ try{
   await known(p);await order(p);const selected=await chooseDate(p),before=await raw(p),n=await writes(p),field=await dateField(p);await field.locator('[data-order-date-part="month"]').fill('');await field.locator('[data-order-date-part="month"]').press('Enter');assert.equal(await raw(p),before);assert.equal(await writes(p),n);await p.locator('#q4-next').click();assert.equal(await p.locator('#section-q4').getAttribute('data-open'),'true');assert.equal((await dateParts(p)).month,'');assert.equal(await raw(p),before);
   await p.locator('#simple-date-clear').click();await waitSimple(p,'preferredDate','');assert.equal(await writes(p),n+1);await p.locator('#simple-date-clear').click();await ready(p);assert.equal(await writes(p),n+1);
   const [year,month,day]=selected.split('-');for(const [part,value]of Object.entries({year,month,day}))await field.locator(`[data-order-date-part="${part}"]`).fill(String(Number(value)));await field.locator('[data-order-date-part="day"]').press('Enter');await waitSimple(p,'preferredDate',selected);assert.equal(await writes(p),n+2);await field.locator('[data-order-date-part="day"]').press('Enter');await ready(p);assert.equal(await writes(p),n+2);
+ });
+ await check('DATE_CLEAR_PRESERVES_FIRST_CLICK_AT_SCROLL_END',async({p})=>{
+  await p.setViewportSize({width:390,height:844});
+  await known(p);await order(p);await chooseDate(p);
+  await p.locator('#simple-date-clear').click();await waitSimple(p,'preferredDate','');
+  const before=await simple(p);
+  await p.evaluate(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
+  await p.locator('#q4-next').click();
+  await p.waitForFunction(()=>document.querySelector('.accordion-trigger[data-open=q4]').getAttribute('aria-expanded')==='false');
+  assert.deepEqual(await simple(p),before,'leaving the empty date field keeps the quote intact');
  });
  await check('S83_20_STALE_INLINE_DATE_COMMIT_PRESERVES_WINNING_TRANSACTION',async({p})=>{
   await known(p);await order(p);const selected=await chooseDate(p);await p.locator('#simple-date-clear').click();await waitSimple(p,'preferredDate','');const field=await dateField(p),[year,month,day]=selected.split('-');for(const [part,value]of Object.entries({year,month,day}))await field.locator(`[data-order-date-part="${part}"]`).fill(String(Number(value)));

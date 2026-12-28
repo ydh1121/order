@@ -1,0 +1,146 @@
+// The gesture uses a single translation for all snap points, drags and elastic travel.
+// It never owns business timers or server requests.
+export function mountSheetGesture(sheet, handles, {signal, reduced, close, open = true, surface, manageScroll = true}) {
+  if (!sheet) return;
+  let active = null, offset = 0, snapped = 0, pending = null, ignoreClick = false;
+  const doc=sheet.ownerDocument, scroll=doc.scrollingElement || doc.documentElement;
+  let restore=null;
+  function activate(){if(!manageScroll||restore!==null)return;restore=scroll.style.overflow;scroll.style.overflow='hidden';}
+  function deactivate(){if(restore===null)return;scroll.style.overflow=restore;restore=null;}
+  const travel = () => Math.max(120, sheet.getBoundingClientRect().height);
+  const peek = () => Math.min(108, travel() * .2);
+  const place = value => {
+    offset = value;
+    sheet.style.transform = value ? 'translate3d(0,'+value+'px,0)' : '';
+  };
+  function snap(to) {
+    pending?.cancel(); pending = null;
+    const from = offset;
+    snapped = to;
+    sheet.dataset.sheetSnap = to ? 'peek' : 'open';
+    place(to);
+    if (!reduced?.() && sheet.animate && from !== to) {
+      pending = sheet.animate([{transform:'translateY('+from+'px)'},{transform:'translateY('+to+'px)'}],
+        {duration:210,easing:'cubic-bezier(.2,.85,.3,1)'});
+      pending.finished.catch(()=>{});
+    }
+  }
+  function start(event) {
+    if (event.currentTarget===surface && event.target!==surface) return;
+    if(surface===sheet&&event.currentTarget===surface){
+      const r=sheet.getBoundingClientRect();
+      if(event.clientX>=r.left&&event.clientX<=r.right&&event.clientY>=r.top&&event.clientY<=r.bottom)return;
+    }
+    if (event.button !== 0 || active || event.isPrimary === false) return;
+    pending?.cancel(); pending=null; ignoreClick=false;
+    active={id:event.pointerId,y:event.clientY,start:offset};
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  }
+  function move(event) {
+    if (active?.id !== event.pointerId) return;
+    const dy=event.clientY-active.y, raw=active.start+dy;
+    ignoreClick ||= Math.abs(dy)>5;
+    place(Math.max(0,Math.min(raw,travel())));
+  }
+  function end(event) {
+    if (active?.id !== event.pointerId) return;
+    const dy=event.clientY-active.y;
+    active=null;
+    if (event.type === 'pointercancel' || event.type === 'lostpointercapture') {snap(snapped);return;}
+    if (dy>0 && (offset>=travel()*.4 || (snapped>0 && dy>peek()*.6))) {
+      close({offset});return;
+    }
+    snap(offset>peek()*.55 ? peek() : 0);
+  }
+  for (const handle of [...handles,surface].filter(Boolean)) {
+    for (const [event,run] of [['pointerdown',start],['pointermove',move],['pointerup',end],['pointercancel',end],['lostpointercapture',end]])
+      handle.addEventListener(event,run,{signal});
+    handle.addEventListener('click',event=>{
+      if(handle===surface&&event.target!==surface)return;
+      if(ignoreClick&&event.detail!==0){ignoreClick=false;event.preventDefault();event.stopImmediatePropagation();}
+    },{capture:true,signal});
+  }
+  signal?.addEventListener('abort',()=>{active=null;pending?.cancel();place(0);deactivate();},{once:true});
+  snap(0);if(open)activate();
+  return {
+    activate,deactivate,
+    stop(){active=null;pending?.cancel();pending=null;},
+    reset(){active=null;ignoreClick=false;pending?.cancel();pending=null;offset=snapped=0;sheet.dataset.sheetSnap='open';place(0);}
+  };
+}
+
+// After the keyboard pans, leave the grip and at least one suggestion visible.
+// The native dialog and the embedded sheet own different scroll containers.
+export function revealSheetField(sheet,scroll=sheet){
+  const doc=sheet.ownerDocument,win=doc.defaultView,vp=win.visualViewport;
+  if(!vp?.height||vp.scale>1.01||!win.matchMedia('(any-pointer:coarse)').matches)return;
+  const input=doc.activeElement;
+  if(!scroll?.contains(input)||!input.matches('input,textarea'))return;
+  const field=input.closest('.input-shell')||input,box=field.getBoundingClientRect();
+  const list=field.querySelector('.ui-email-suggestions:not([hidden])');
+  const panel=scroll.getBoundingClientRect(),grip=sheet.querySelector('.sheet-handle');
+  const top=Math.max(grip?.getBoundingClientRect().bottom??panel.top,vp.offsetTop)+8;
+  const bottom=Math.min(panel.bottom,vp.offsetTop+vp.height)-8;
+  if(bottom<=top)return;
+  const delta=box.top<top?box.top-top:Math.max(0,Math.min(box.top-top,box.bottom+(list?108:0)-bottom));
+  if(Math.abs(delta)>0.5)scroll.scrollTop+=delta;
+  if(list)sheet.style.setProperty('--email-room',Math.max(54,Math.min(192,bottom-field.getBoundingClientRect().bottom-4))+'px');
+}
+
+// One gesture owner for the customer sheets. The native dialog shell owns
+// focus, page locking, keyboard geometry, back navigation and nested dialogs.
+export function bindBottomSheet(dialog,{kind='auth',onClose}={}) {
+  const win=dialog.ownerDocument.defaultView,shell=win.OrderModalShell;
+  const grip=dialog.querySelector('.company-handle button');
+  const auth=kind==='auth',company=kind==='company';
+  if(auth){
+    const scroll=dialog.querySelector('.account-scroll');
+    let frame=0;
+    function fit(){
+      if(frame)return;
+      frame=win.requestAnimationFrame(()=>{
+        frame=0;
+        if(dialog.open)revealSheetField(dialog,scroll);
+      });
+    }
+    for(const type of ['focusin','input','order-modal-viewport'])dialog.addEventListener(type,fit);
+    dialog.addEventListener('close',()=>{
+      if(frame)win.cancelAnimationFrame(frame);
+      frame=0;dialog.style.removeProperty('--email-room');
+    });
+  }
+  const gesture=mountSheetGesture(dialog,[grip],{
+    open:false,manageScroll:false,surface:company?dialog:null,
+    reduced:()=>win.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    close:()=>shell.requestClose(dialog,'close')
+  });
+  grip.addEventListener('click',()=>shell.requestClose(dialog,'close'));
+  dialog.addEventListener('focusin',e=>{
+    if(dialog.dataset.sheetSnap==='peek'&&e.target!==grip)gesture.reset();
+  });
+  dialog.addEventListener('close',()=>{
+    if(!dialog.open){gesture.reset();onClose?.();}
+  });
+  function motion(opening,from){
+    if(!opening)gesture.stop();
+    const hidden=auth?'translateY(105%)':'translateY(100%)';
+    const duration=opening?(auth?360:300):(auth?300:240);
+    const animation=dialog.animate([
+      {transform:opening?hidden:from},{transform:opening?'translateY(0)':hidden}
+    ],{duration,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'});
+    let backdropAnimation=null;
+    if(auth)try{
+      backdropAnimation=dialog.animate([{opacity:opening?0:1},{opacity:opening?1:0}],
+        {duration:opening?300:250,easing:'ease-out',fill:'both',pseudoElement:'::backdrop'});
+    }catch{}
+    return {animation,backdropAnimation};
+  }
+  const close=options=>shell.close(dialog,options);
+  shell.bind(dialog,()=>close(),{motion});
+  function open(opener,initialFocus=grip){
+    if(dialog.open)return;
+    gesture.reset();dialog.scrollTop=0;
+    shell.open(dialog,{history:true,variant:'sheet',returnFocus:opener,initialFocus});
+  }
+  return {open,close,reset:gesture.reset};
+}
