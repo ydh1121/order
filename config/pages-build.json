@@ -312,7 +312,7 @@
     {
       "source": "web/business-directory.mjs",
       "output": "business-directory.mjs",
-      "sha256": "e415ac432e15310a1ea20929cbd2831a8775038bd6ed33cb809424b746636244"
+      "sha256": "12b79c1a55889b3f77aad462f318b1a1c9359ec12ff46970f05f10ff2b5b7af2"
     },
     {
       "source": "web/issued-pass.mjs",

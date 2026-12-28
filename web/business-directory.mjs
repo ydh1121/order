@@ -414,14 +414,15 @@ export const touchFieldCss=String.raw`  /* The editable text must already be lar
 export const memberFormCss = `
 #member-view{--surface:#f2f4f6;--ink:#191f28;--muted:#6b7684;--blue:#315de6;--workspace-ink-secondary:#333d4b;--workspace-quiet:#8b95a1;--duration-quick:150ms}
 .business-confirm:not([open]){display:none}
-dialog.business-confirm[open]{padding:1.3rem var(--ui-modal-inline) 1.2rem;row-gap:var(--ui-confirm-actions-gap);font-family:inherit}
+dialog.business-confirm[open]{padding:1.3rem var(--ui-modal-inline) 1.2rem;row-gap:var(--ui-confirm-actions-gap);font-family:var(--font,inherit)}
 dialog.business-confirm::backdrop{backdrop-filter:blur(4px)}
 dialog.business-confirm h2{grid-column:1/-1;margin:0;text-align:left;word-break:keep-all}
 dialog.business-confirm .ui-transaction-action{border:0}
 dialog.business-confirm .ui-transaction-action:not(.ui-transaction-action--primary){background:#f1f3f6;color:var(--ink)}
 .ds h1,.ds h2,.ds h3,.ds p{margin:0}
 .ds h1{font-size:28px;letter-spacing:-.055em;line-height:1.35;font-weight:750}
-.ds h2{font-size:20px;letter-spacing:-.035em;line-height:1.4}
+.ds h2{font-size:20px;line-height:1.4}
+.ds h2,dialog.business-confirm h2{letter-spacing:-.035em}
 .ds :is(input,button,select,textarea){font-family:inherit}
 ${workspaceFormCss}
 @media (any-pointer:coarse){@scope (#member-view){${touchFieldCss}}}
