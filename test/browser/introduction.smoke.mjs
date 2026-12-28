@@ -122,6 +122,13 @@ try{
   };
   await prompt(p.locator('#intro-signup'),'회원가입');await p.keyboard.press('Escape');await closed('#intro-signup');
   await prompt(p.locator('#start'),'로그인');
+  const password=access.locator('input[name=password]');
+  const endPadding=()=>password.evaluate(el=>getComputedStyle(el).paddingRight);
+  assert.equal(await endPadding(),'78px');
+  await access.locator('[data-action=submit-login]').click();
+  await access.locator('[name=email]:focus').waitFor();
+  assert.equal(await password.getAttribute('aria-invalid'),'true');
+  assert.equal(await endPadding(),'78px');
   await access.locator('[data-action=reset-password]').click();
   const lookup=access.locator('[data-action=lookup]'),choices=access.locator('#access-lookup[open]');
   await lookup.click();await choices.waitFor();

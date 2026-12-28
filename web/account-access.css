@@ -32,7 +32,6 @@
   --access-end:38px;position:relative;display:flex;align-items:center;height:64px;min-width:0;width:100%;
   background:#f2f4f6;border:1px solid transparent;border-radius:14px;transition:border-color .15s ease-out
 }
-.order-sheet .access-field:not(.shows-message) .input-shell:has(.password-eye){--access-end:78px}
 .order-sheet .access-field.shows-message .password-eye{visibility:hidden}
 .order-sheet .access-field .input-shell:focus-within{background:white;border-color:var(--access-blue,#315de6)}
 .order-sheet .access-field input{
