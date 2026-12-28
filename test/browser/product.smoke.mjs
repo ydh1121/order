@@ -143,6 +143,23 @@ try{
   assert.equal(await sheet.locator('.sheet-title h1').innerText(),'Order 시작하기');
   await sheet.locator('[data-action=submit-signup]').click();
   assert.match(await sheet.locator('.inline-field-state').last().innerText(),/10자 이상/);
+  const consent=sheet.locator('[name=required-consent]');
+  const notice=sheet.locator('[name=privacy-ack]');
+  const invalidMark=async input=>{
+   assert.equal(await input.getAttribute('aria-invalid'),'true');
+   await page.waitForFunction(el=>{
+    const mark=el.nextElementSibling,style=getComputedStyle(mark);
+    return mark.offsetWidth===20&&style.borderTopColor==='rgb(211, 52, 67)'&&style.borderTopColor===getComputedStyle(el.closest('label')).color;
+   },await input.elementHandle(),{timeout:2500});
+   await input.check();
+   assert.notEqual(await input.getAttribute('aria-invalid'),'true');
+  };
+  await invalidMark(consent);
+  await sheet.locator('[data-action=submit-signup]').click();
+  await invalidMark(notice);
+  await consent.uncheck();
+  assert.equal(await notice.isVisible(),false);
+  assert.equal(await notice.isChecked(),false);
   const terms=sheet.locator('[data-action=open-terms]');
   await terms.click();
   assert.ok(await sheet.locator('.terms-page button.primary').isDisabled());

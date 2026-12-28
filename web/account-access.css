@@ -20,7 +20,7 @@
 .order-sheet .access-button.secondary{background:#f2f4f6;color:var(--access-ink,#191f28)}
 #access-content :is(button,.access-check):active{scale:.97}
 @media(hover:hover){
-  .order-sheet .access-button.primary:hover{background:#254dcc}
+  .order-sheet .access-button.primary:hover{background:var(--action-hover-blue,#284fbd)}
   .order-sheet :is(.access-button.text,.access-button.secondary):hover{background:#f2f4f6}
   #access-content :is(.consent-details,.integrated-provider,.password-eye):hover{filter:brightness(.93)}
 }
@@ -86,8 +86,8 @@
 }
 .order-sheet .access-check input[type=radio]:checked+.order-choice-mark::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .order-sheet .access-check input:focus-visible+.order-choice-mark{outline:auto;outline-offset:2px}
-.order-sheet .access-check:has([aria-invalid=true]){color:var(--access-error,#d92d3e)}
-.order-sheet .access-check [aria-invalid=true]+.order-choice-mark{border-color:currentColor;color:var(--access-error,#d92d3e);background:#fff0f2}
+#access-content .access-check:has([aria-invalid=true]){color:var(--danger,#d33443)}
+#access-content .access-check [aria-invalid=true]+.order-choice-mark{border-color:currentColor;color:inherit}
 #access-content .auth-options{display:flex;align-items:center;gap:4px;margin:2px 0 24px}
 #access-content .auth-options .access-check{flex:1;gap:6px;min-height:48px;padding:8px 0;font-size:12px;line-height:1.55}
 #access-content .auth-separator{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--access-muted);font-size:12px;line-height:18px}
@@ -153,6 +153,8 @@
   #access-content *,#access-content :is(button,.access-check):active{transition:none!important;scale:none}
 }
 @media(forced-colors:active){
+  #access-content .access-check [aria-invalid=true]+.order-choice-mark{border:2px dashed CanvasText}
+  #access-content .access-check [aria-invalid=true]+.order-choice-mark::after{display:none}
   :is(.order-sheet .access-check, #q4-regular-dialog .q4-check-row) input:checked+.order-choice-mark{background:Highlight;color:HighlightText;forced-color-adjust:none}
   .order-sheet .access-check input:focus-visible+.order-choice-mark{outline-color:Highlight}
 }

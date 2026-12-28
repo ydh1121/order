@@ -32,7 +32,7 @@
     {
       "source": "web/account-access.css",
       "output": "account-access.css",
-      "sha256": "50e1ffcfb4770889a795645f3c52ed87b6618a1fe3a20cab288c8537d0e4a5af"
+      "sha256": "6335d6de8312fa516cd9794b6a2c0c36f22afa7424e393611cec2b5e7e5f481d"
     },
     {
       "source": "web/account-access.mjs",
@@ -267,7 +267,7 @@
     {
       "source": "web/brand-account-menu.mjs",
       "output": "brand-account-menu.mjs",
-      "sha256": "73e6f74dff4f172f5d8664834d1e1004a5e0d4b25b129c10f0030880343299fe"
+      "sha256": "cbd1324bf51e3baaed9361f81e08aff9fdea8c5b70ae657c8a3bc4c3a7639d32"
     },
     {
       "source": "web/intro-pagination.mjs",

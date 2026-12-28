@@ -157,6 +157,21 @@ try{
   await page.screenshot({path:join(evidence,'result-member-390.png')});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  });
+ await check('the menu and its bell subscriber share every unread change exactly once',async()=>{
+  await fresh({authenticated:true});
+  const result=await page.evaluate(()=>{
+   const menu=__brandTest.normal.menus[0],counts=[];
+   menu.update({onStateChange:state=>counts.push(state.unread)});
+   const labels=[101,100,99,99,98,0].map(n=>{
+    menu.setUnread(n);
+    return menu.panel.querySelector('[data-obm-item=notifications]').getAttribute('aria-label');
+   });
+   return {counts,labels};
+  });
+  assert.deepEqual(result.counts,[101,100,99,98,0]);
+  assert.deepEqual(result.labels,[101,100,99,99,98,0].map(n=>n?'알림 · 읽지 않은 알림 '+n+'개':'알림'));
+ });
+
  await check('buyer navigation uses the painted logo corner and the supplied permissions',async()=>{
   await fresh({authenticated:true});
   await page.evaluate(()=>{window.chosen=[];__brandTest.normal.update({unread:1,navigate:id=>chosen.push(id),canAccess:id=>!['profile.connections','manage.dashboard'].includes(id)});});

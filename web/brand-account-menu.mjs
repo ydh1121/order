@@ -478,7 +478,9 @@ export function mountBrandAccountMenu(brand, initial = {}) {
   function setUnread(value){
     if(!Number.isSafeInteger(value)||value<0)return false;const changed=value!==unread;unread=value;
     for(const badge of badges){badge.firstElementChild.textContent=value>99?'99+':String(value);if(changed&&value>0){badge.dataset.open='false';void badge.offsetWidth;}badge.dataset.open=String(value>0);}
-    root.node.querySelector('[data-obm-item=notifications]')?.setAttribute('aria-label',value?'알림 · 읽지 않은 알림 '+value+'개':'알림');return true;
+    root.node.querySelector('[data-obm-item=notifications]')?.setAttribute('aria-label',value?'알림 · 읽지 않은 알림 '+value+'개':'알림');
+    if(changed)notify();
+    return true;
   }
   function update(next={}){
     Object.assign(options,next);
