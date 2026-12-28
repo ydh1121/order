@@ -95,6 +95,7 @@ try{
   report.runtime={browser:browser.version(),node:process.version,platform:process.platform,viewport:{width:390,height:844},reducedMotion:'reduce'};
   context=await browser.newContext({viewport:report.runtime.viewport,reducedMotion:'reduce'});
   await context.addInitScript(fixed=>{
+    window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};
     const RealDate=Date,instant=RealDate.parse(fixed);
     window.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[instant]));}static now(){return instant;}};
     const set=Storage.prototype.setItem,remove=Storage.prototype.removeItem;window.__quote0579NativeWrites=[];

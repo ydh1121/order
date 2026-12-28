@@ -28,6 +28,7 @@ import {createSimpleQuoteUI} from './simple-quote-ui.mjs';
 import {buildQuoteDocumentModel} from './quote-document.mjs';
 export function createOrderApp({quoteProvider=null,issuedQuotes=null,quoteMode='detailed',onAuthRequest=null,onModeRequest=null}={}){
 const simpleMode=quoteMode==='simple';
+const member=()=>document.querySelector('header.header .brand')?.__orderAccountMenu?.inspect().authenticated===true;
 let q4ReviewUI=null,simpleUI=null;
 let simpleConsultationGeneration=0,skuConsultationAdvance=false;
 const simpleUnknown=()=>simpleMode&&S.simpleQuote.specUnknown;
@@ -79,7 +80,7 @@ function siteAssignmentSummary(){
 }
 
 // One durable owner; screen navigation never writes product data.
-const storage=createBrowserStorage(simpleMode?{key:'order_simple_prework_0581',lockName:'order-simple-prework-0581',migrateLegacy:false}:{}),storageHydration=storage.load();
+const storage=createBrowserStorage(simpleMode?{key:'order_simple_prework_0581',lockName:'order-simple-prework-0581',migrateLegacy:false}:{}),storageHydration=simpleMode||member()?storage.load():null;
 let storageRevision=null,storageToken=null,storageReady=false,storagePending=0,storageFailure=null;
 let storageEpoch=0,uncertainWrite=null;
 let storageTail=Promise.resolve(),lastCommitted=structuredClone(S),inlineDraft=false,storageMessage='';
@@ -155,7 +156,13 @@ $('save-checkpoint').onclick=async()=>{
 };
 bindQuoteModeSwitch({
  simple:simpleMode,dialog:$('quote-mode-dialog'),trigger:$('quote-mode-switch'),shell:window.OrderModalShell,
- source:bodyCheckpoint,guard:()=>guardPendingEdits('mode-switch'),detailedStore:()=>createBrowserStorage(),
+ source:bodyCheckpoint,guard:()=>{
+  if(!guardPendingEdits('mode-switch'))return false;
+  if(!simpleMode||member())return true;
+  const opener=$('quote-mode-switch');
+  onAuthRequest?.({opener,afterLogin:()=>opener.click()});
+  return false;
+ },detailedStore:()=>createBrowserStorage(),
  saveCurrent:async canCommit=>{
   const candidate=bodyCheckpoint(),signature=checkpointSignature(candidate);
   if(checkpointSignature(lastCommitted)===signature){
@@ -302,8 +309,7 @@ function legacyErrorState(id,message,missingChoices=message?.includes('난각번
  let invalid=[];
  if(id==='err-q1'&&missingChoices)invalid=[!editing.housing?$('picks-housing'):null,!editing.size?$('picks-size'):null,!editing.pack?$('picks-pack'):null].filter(Boolean);
  if(id==='err-q2'&&simpleMode){
-  // An optional unit price or budget is never a missing quantity.
-  if(!inspectSimpleQuote(S).stages.q2.ready)invalid=[...$('q2-lines').querySelectorAll('[data-line-qty]')];
+  invalid=simpleVerdict().fieldErrors.filter(i=>i.stage==='q2').map(i=>$(i.fieldKey+'-'+i.lineId));
  }else if(id==='err-q2')invalid=S.lines.flatMap(l=>[!validMonthlyQuantity(l)?document.getElementById('qty-'+l.id):null,!valid(l.price)?document.getElementById('price-'+l.id):null]).filter(Boolean);
  if(id==='err-q3'&&siteEditing){invalid=OrderSiteContract.issues(siteEditing).filter(i=>!OrderSiteContract.isAwaiting(i)).map(i=>$(q3FieldId(i.key))).filter(Boolean);}
  for(const target of invalid){
@@ -330,9 +336,9 @@ const orderVerdict=(scope='full',target=null,confirmation=null)=>simpleMode?simp
 function simpleVerdict(){
  const v=inspectSimpleQuote(S);
  const messages={q1:'계란 규격을 선택해 주세요.',q2:'월 구매량을 확인해 주세요.',q3:'사업장 수와 지역을 확인해 주세요.',q4:'주문 방식을 선택해 주세요.'};
- const details={REGION_REQUIRED:'납품받을 지역을 선택해 주세요.',SITE_COUNT_REQUIRED:'사업장 수를 확인해 주세요.',FLEX_BASIS_REQUIRED:'주 단위 또는 월 단위를 선택해 주세요.'};
+ const details={CURRENT_PRICE_REQUIRED:'현재 구매가격을 확인해 주세요.',REGION_REQUIRED:'납품받을 지역을 선택해 주세요.',SITE_COUNT_REQUIRED:'사업장 수를 확인해 주세요.',FLEX_BASIS_REQUIRED:'주 단위 또는 월 단위를 선택해 주세요.'};
  return {valid:v.readyToAdvance,confirmations:[],fieldErrors:Object.entries(v.stages).flatMap(([stage,value])=>value.issues.map(code=>({
-  stage,fieldKey:stage==='q2'?'qty':stage,issueId:`simple:${stage}:${code}`,lineId:stage==='q2'?S.lines[0]?.id:undefined,message:details[code]||messages[stage]
+  stage,fieldKey:code==='CURRENT_PRICE_REQUIRED'?'price':stage==='q2'?'qty':stage,issueId:`simple:${stage}:${code}`,lineId:stage==='q2'?S.lines[0]?.id:undefined,message:details[code]||messages[stage]
  })))};
 }
 const buyerTotal=()=>simpleUnknown()?null:totalPurchaseCost(S.lines);
@@ -341,6 +347,7 @@ let pageSeq=0,emailGateAttempt=null;
 // MSG0478: a single sequential, opacity-only page transition owner.
 let routeAnimation=null;
 function show(page,record=true,{emailProofs=null}={}){
+ if(page!=='home'&&!simpleMode&&!member())return false;
  if(page!==current&&!guardPendingEdits('page'))return false;
  if(page==='result'&&!issuedId()&&!complete(emailProofs)){page='form';err('form-error','구매조건을 먼저 모두 입력해 주세요.');}
  const prior=current,previous=$('page-'+prior),dest=$('page-'+page);
@@ -507,7 +514,7 @@ function navigateOrderIssue(issue,{animate=true}={}){
  if(simpleMode){
   if(S.open!==issue.stage&&!changeOpen(issue.stage))return false;
   const target=issue.stage==='q1'?document.querySelector('#sku-editor:not([hidden]) [data-pick],#added-lines [data-edit]')
-   :issue.stage==='q2'?$('qty-'+S.lines[0]?.id)
+   :issue.stage==='q2'?$(issue.fieldKey+'-'+issue.lineId)
    :issue.issueId==='simple:q3:REGION_REQUIRED'?simpleUI.revealRegions()||$('simple-site-count')
    :issue.stage==='q3'?$('simple-site-count')
    :issue.issueId==='simple:q4:FLEX_BASIS_REQUIRED'?document.querySelector('#simple-flex-basis [role=listbox]')
@@ -1013,8 +1020,9 @@ async function upsertSku(confirmed=false){
  if(!wasInitial)requestAnimationFrame(()=>$('added-lines').querySelector(`[data-line-id="${CSS.escape(String(copy.id))}"] button`)?.focus({preventScroll:true}));
 }
 function finishAddress(){if(!guardPendingEdits('q3-next'))return;if(!S.locations.length)return err('err-q3','사업장을 먼저 추가해 주세요.');return withStoredEmailProofs('q3-next',proofs=>{const bad=S.locations.find(site=>OrderSiteContract.issues(site,{emailProof:proofs.get(site.id)}).length);if(bad){const issues=OrderSiteContract.issues(bad,{emailProof:proofs.get(bad.id)});if(issues.every(OrderSiteContract.isAwaiting)){refreshCompletionBadges();return false;}err('err-q3',issues[0].message);editSite(bad.id);q3PaintErrors(issues);return false;}err('err-q3','');if(changeOpen('q4'))navigateRegularStage('q4');return true;});}
-$('guest-detailed').onclick=()=>{
- if(simpleMode){
+function openDetailed(){
+ if(!member())return;
+ if(simpleMode||!storageHydration){
   if(onModeRequest)return onModeRequest(false);
   const target=new URL(location.href);
   target.searchParams.delete('mode');
@@ -1025,7 +1033,7 @@ $('guest-detailed').onclick=()=>{
  }
  if(!S.lines.length)S.open='q1';
  show('form');
-};
+}
 $('form-back').onclick=()=>show('home');$('result-edit').onclick=()=>{if(issuedId()){const url=new URL(location.href);url.searchParams.delete('quote');history.replaceState(history.state,'',url);}show('form');};
 // Both forms use the adjacent section headings. Keep each validation owner.
 $('q2-prerequisite-action').onclick=backToSpec;
@@ -1088,7 +1096,8 @@ $('q2-lines').addEventListener('input',event=>{
  }
  const demand=document.querySelector(`[data-line-demand="${CSS.escape(String(id))}"]`);if(demand)demand.textContent=lineDemandNote(line);stampQ2Line(line);paintQ2Costs();
  if(!$('err-q2').hidden){
-  if(simpleMode?inspectSimpleQuote(S).stages.q2.ready:buyerTotal()!==null)err('err-q2','');
+  if(simpleMode)err('err-q2',simpleVerdict().fieldErrors.find(issue=>issue.stage==='q2')?.message||'');
+  else if(buyerTotal()!==null)err('err-q2','');
   else legacyErrorState('err-q2',$('err-q2').textContent);
  }
  refreshCompletionBadges();if(orderErrorExposure)renderOrderPageFeedback();syncQ2Tracks();inlineDraft=true;void save(S,{publish:false});
@@ -1475,7 +1484,20 @@ $('to-result').onclick=()=>{if(!guardPendingEdits('result')){if(simpleMode){orde
 
 
 
-function fromHash(event){if(event?.defaultPrevented||document.querySelector('dialog[open]'))return;if(!guardPendingEdits('browser-back')){history.replaceState({},'',`#/${current}`);return;}let name=location.hash.replace('#/','');if(name==='result'&&!issuedId()&&!complete())show('form',false);else show(['home','form','result'].includes(name)?name:'home',false)}window.addEventListener('popstate',fromHash);
+function fromHash(event){
+ if(event?.defaultPrevented||document.querySelector('dialog[open]'))return;
+ if(!simpleMode&&!member()){
+  const url=new URL(location.href);
+  const requested=['#/form','#/result'].includes(url.hash)||['review','q2'].includes(url.searchParams.get('step'));
+  if(requested){
+   url.searchParams.delete('step');url.searchParams.delete('quote');url.hash='/home';
+   history.replaceState({},'',url.href);
+  }
+  show('home',false);
+  if(requested)onAuthRequest?.({afterLogin:openDetailed});
+  return;
+ }
+ if(!guardPendingEdits('browser-back')){history.replaceState({},'',`#/${current}`);return;}let name=location.hash.replace('#/','');if(name==='result'&&!issuedId()&&!complete())show('form',false);else show(['home','form','result'].includes(name)?name:'home',false)}window.addEventListener('popstate',fromHash);
 // MSG0460: explicit regular-state boundary. No provider, price or DB writes.
 let q4ReviewContext=null,q4ReviewPending=null,q4ReviewCommitCount=0;
 const q4ReviewClone=x=>JSON.parse(JSON.stringify(x));
@@ -1588,6 +1610,15 @@ function openRequestedInput(){
  if(step==='review')inputReview.open();
  else if(canReviewInput())moveToInputStage('q2');
 }
-window.OrderValidationState=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(orderValidationProjection())),line:id=>JSON.parse(JSON.stringify(lineById(id)||null))});window.__orderReviewBoot=async()=>{const restored=await storageHydration;storageRevision=restored.revision;storageToken=restored.versionToken;document.documentElement.dataset.storageStatus=restored.status;if(restored.ok&&restored.data){S=ensureMigration(restored.data);lastCommitted=structuredClone(S);editorMode=S.lines.length?null:'initial';if(editorMode==='initial'&&S.bodyCheckpoint)editing={...empty(),...S.bodyCheckpoint.q1Selection};}else if(!restored.ok)storageFailure=restored;storageReady=true;$('app').inert=false;render();fromHash();if(storageFailure)storageFeedback(storageFailure);OrderEmailLifecycle.boot();document.documentElement.dataset.storageReady='true';storagePaint();openRequestedInput();};
-return Object.freeze({regularBridge:window.OrderRegularQ4Bridge,quoteService,simpleReview:window.OrderSimpleQuoteReview,quoteDocument,connectQ4(controller){if(q4ReviewUI)throw Error('Q4_ALREADY_CONNECTED');q4ReviewUI=controller;},boot:window.__orderReviewBoot,showHome:()=>show('home')});
+window.OrderValidationState=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(orderValidationProjection())),line:id=>JSON.parse(JSON.stringify(lineById(id)||null))});window.__orderReviewBoot=async()=>{
+ if(!storageHydration){
+  // A guest may open the introduction, never hydrate a detailed draft.
+  $('app').inert=false;
+  document.documentElement.dataset.storageReady='true';
+  document.documentElement.dataset.storagePending='false';
+  fromHash();
+  return;
+ }
+ const restored=await storageHydration;storageRevision=restored.revision;storageToken=restored.versionToken;document.documentElement.dataset.storageStatus=restored.status;if(restored.ok&&restored.data){S=ensureMigration(restored.data);lastCommitted=structuredClone(S);editorMode=S.lines.length?null:'initial';if(editorMode==='initial'&&S.bodyCheckpoint)editing={...empty(),...S.bodyCheckpoint.q1Selection};}else if(!restored.ok)storageFailure=restored;storageReady=true;$('app').inert=false;render();fromHash();if(storageFailure)storageFeedback(storageFailure);OrderEmailLifecycle.boot();document.documentElement.dataset.storageReady='true';storagePaint();openRequestedInput();};
+return Object.freeze({regularBridge:window.OrderRegularQ4Bridge,quoteService,simpleReview:window.OrderSimpleQuoteReview,quoteDocument,connectQ4(controller){if(q4ReviewUI)throw Error('Q4_ALREADY_CONNECTED');q4ReviewUI=controller;},boot:window.__orderReviewBoot,openDetailed,showHome:()=>show('home')});
 }

@@ -1,5 +1,6 @@
 // CI-only composition entry. The runner substitutes this for /main.mjs in its
 // loopback server; it is not part of the production build or approved QA shell.
+import {mountOrderBrand} from '/brand.mjs';
 import {createOrderApp} from '/app.mjs';
 import {createQ4Review} from '/q4-review.mjs';
 import {createBrowserStorage} from '/storage.mjs';
@@ -26,6 +27,7 @@ const provider={query(call){
   if(mode==='immediate')return envelope(call);
   return new Promise((resolve,reject)=>pending.set(call.requestId,{call,resolve,reject}));
 }};
+mountOrderBrand();
 const app=createOrderApp({quoteProvider:mode==='absent'?null:provider});
 app.connectQ4(createQ4Review({bridge:app.regularBridge}));
 await app.boot();

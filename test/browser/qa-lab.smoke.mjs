@@ -29,8 +29,7 @@ async function form(mode='detailed'){
    await page.locator('[data-mf-intro="4"]').click();
    await page.locator('.intro-modes .simple').click();
   }else{
-   await page.locator('#start').click();
-   await page.locator('#guest-access[open] #guest-detailed').click();
+   await page.locator('#intro-member-detailed').click();
   }
  }
  await page.locator('#page-form.active').waitFor({state:'visible'});
@@ -52,6 +51,7 @@ try{
  const {chromium}=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(process.env.PLAYWRIGHT_MODULE).href:'playwright');browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox']});report.browser=browser.version();
  context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
  await context.addInitScript(()=>{
+  if(new URL(location.href).searchParams.get('mode')!=='simple')window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};
   const originalGet=Storage.prototype.getItem,originalSet=Storage.prototype.setItem,originalRemove=Storage.prototype.removeItem;window.__qaLabNativeAccess=[];
   Storage.prototype.getItem=function(key){window.__qaLabNativeAccess.push({op:'get',key});return originalGet.call(this,key);};
   Storage.prototype.setItem=function(key,value){window.__qaLabNativeAccess.push({op:'set',key});return originalSet.call(this,key,value);};

@@ -33,6 +33,7 @@ async function save(p){await p.locator('#q4-regular-save').click();await p.waitF
 async function check(id,fn,{data=fixture(),clock=CLOCK,width=1440}={}){
  const row={id,status:'RUNNING'},context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});report.checks.push(row);let p;
  try{
+  await context.addInitScript(()=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};});
   context.on('page',tab=>tab.on('pageerror',error=>report.errors.push({id,error:String(error)})));
   await context.route('**/*',async route=>{const url=new URL(route.request().url());
    if(url.origin===base&&url.pathname!=='/api/address/search')return route.continue();

@@ -24,6 +24,7 @@ async function check(id,fn,options={}){
  const row={id,status:'RUNNING',startedAt:new Date().toISOString()};report.checks.push(row);console.log('C54_START '+id);let context,p;
  try{
   context=await browser.newContext({viewport:{width:options.width||1440,height:900},reducedMotion:options.motion||'reduce'});
+  await context.addInitScript(()=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};});
   const control={addressMode:'synthetic',addressRequests:0};
   context.on('page',tab=>tab.on('pageerror',error=>report.errors.push({id,error:String(error)})));
   await context.route('**/*',async route=>{const req=route.request(),url=new URL(req.url());

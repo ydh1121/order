@@ -43,6 +43,7 @@ async function child(page){await page.locator('#q3-address-slot').click();await 
 async function close(page,id){await closedAfterExplicitDiscard(page,id);}
 async function setup(base,width){
  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+ await context.addInitScript(()=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};});
  const control={pagination:false,failedPage:false,holdResolve:false,held:[],requests:[],calls:[]};
  const handler=createAddressSearchHandler({fetcher:async(url,options)=>{
   const u=new URL(url),query=u.searchParams.get('query'),page=Number(u.searchParams.get('page'));

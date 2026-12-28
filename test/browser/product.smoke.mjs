@@ -173,7 +173,12 @@ try{
   assert.deepEqual(attempts,[]);page.off('request',observe);
   assert.equal(await page.evaluate(()=>/local-input-sentinel|synthetic-member/.test(JSON.stringify([location.href,history.state,localStorage,sessionStorage]))),false);
   assert.equal(await page.locator('#page-form.active').count(),0);
-  await page.locator('#guest-detailed').click();await formReady();assert.equal(await page.locator('#page-home').evaluate(el=>el.inert&&el.getAttribute('aria-hidden')==='true'),true);
+  assert.equal(await page.locator('#guest-detailed').count(),0);
+  await sheet.locator('#guest-close').click();await sheet.waitFor({state:'hidden'});
+  assert.equal(await page.locator('#page-home.active').isVisible(),true);
+  await page.addInitScript(()=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};});
+  await page.goto(base);await storageSettled();
+  await page.locator('#intro-member-detailed').click();await formReady();assert.equal(await page.locator('#page-home').evaluate(el=>el.inert&&el.getAttribute('aria-hidden')==='true'),true);
   for(const [field,value]of [['housing','4'],['size','특란'],['pack','30']])await page.locator(`[data-pick="${field}"][data-value="${value}"]`).click();
   await page.locator('[data-line-qty]').fill('120');await page.locator('[data-line-price]').fill('8000');
   assert.equal((await persisted()).lines[0].qty,'120');assert.equal((await persisted()).lines[0].price,'8000');

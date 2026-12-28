@@ -124,6 +124,13 @@ export function setDeliveryTitle(title, line, pack) {
   }));
 }
 
+// A known product needs its current unit price before comparison or
+// manual saving. The optional budget belongs only to an unknown product.
+export function missingCurrentPrice(simple,line,quantityReady,blockers){
+ return !simple.specUnknown && (quantityReady || !!line && !/^[1-9]\d{0,11}$/.test(String(line.price))) &&
+  blockers.includes('CURRENT_PRICE_OR_PACKAGE_REQUIRED');
+}
+
 // Let the browser pan first. Only recover a still-covered member price field.
 export function bindSimplePriceViewport(lines, view) {
   const vp = view.visualViewport;

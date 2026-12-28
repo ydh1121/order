@@ -34,7 +34,7 @@ function response(items,page=1,total=items.length){return {version:1,status:item
 async function contextFor(base,{width=390,height=900,motion='reduce',phase='after'}={}){
  const c=await browser.newContext({viewport:{width,height},reducedMotion:motion});
  if(phase==='before')report.baselineRuntimeClock=await installArchivedBrowserClock(c,report.baselineBuildClock);
- await c.addInitScript(key=>{const original=Storage.prototype.setItem;window.__addressTestWrites=[];Storage.prototype.setItem=function(k,value){const out=original.call(this,k,value);if(this===localStorage&&k===key)window.__addressTestWrites.push({at:performance.now(),revision:JSON.parse(value)?.revision,state:JSON.parse(value)?.state});return out;};},KEY);
+ await c.addInitScript(key=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};const original=Storage.prototype.setItem;window.__addressTestWrites=[];Storage.prototype.setItem=function(k,value){const out=original.call(this,k,value);if(this===localStorage&&k===key)window.__addressTestWrites.push({at:performance.now(),revision:JSON.parse(value)?.revision,state:JSON.parse(value)?.state});return out;};},KEY);
  const control={mode:'normal',held:[],phase,requests:[],failures:0};
  await c.route('**/*',async route=>{const req=route.request(),u=new URL(req.url());try{
   if(u.origin===base&&u.pathname==='/api/address/search'){
@@ -55,8 +55,7 @@ async function contextFor(base,{width=390,height=900,motion='reduce',phase='afte
  return {context:c,control};
 }
 async function enterDetailed(p){
- await p.locator('#start').click();
- await p.locator('#guest-access[open] #guest-detailed').click();
+ await p.locator('#intro-member-detailed').click();
  await p.locator('#page-form.active').waitFor();
  assert.equal(new URL(p.url()).hash,'#/form');
 }

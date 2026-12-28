@@ -31,8 +31,7 @@ const won=s=>s.replace(/\B(?=(\d{3})+(?!\d))/g,',')+'원';
 async function check(id,fn){const item={id,status:'RUNNING'};report.checks.push(item);try{await fn(item);item.status='PASS';}catch(error){item.status='FAIL';item.error=String(error.stack||error);throw error;}}
 async function ready(tab=page){await tab.waitForFunction(()=>document.documentElement.dataset.storageReady==='true'&&document.documentElement.dataset.storagePending!=='true');}
 async function enterDetailed(){
-  await page.locator('#start').click();
-  await page.locator('#guest-access[open] #guest-detailed').click();
+  await page.locator('#intro-member-detailed').click();
   await page.locator('#page-form.active').waitFor({state:'visible'});await ready();
 }
 async function stored(){return page.evaluate(key=>JSON.parse(localStorage.getItem(key)||'null'),KEY);}
@@ -86,7 +85,7 @@ try{
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox']});
   context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
   await context.route('**/*',route=>{const url=new URL(route.request().url());if(url.origin===base)return route.continue();report.externalBlocked.push(url.origin+url.pathname);return route.abort('blockedbyclient');});
-  page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',error=>report.pageErrors.push(String(error)));harness=await context.newPage();await harness.goto(base+'/__common0583-fixture');
+  page=await context.newPage();await page.addInitScript(()=>{if(location.pathname==='/')window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};});page.setDefaultTimeout(15000);page.on('pageerror',error=>report.pageErrors.push(String(error)));harness=await context.newPage();await harness.goto(base+'/__common0583-fixture');
   report.runtime={browser:browser.version(),node:process.version,platform:process.platform,clock:'REAL_BROWSER_PERFORMANCE_CLOCK',nativeStorage:true,nativeWebLocks:await harness.evaluate(()=>!!navigator.locks?.request)};
   assert.equal(report.runtime.nativeWebLocks,true);report.status='RUNNING';
 

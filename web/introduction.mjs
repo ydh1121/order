@@ -12,7 +12,7 @@ import {createFieldControls} from './address-ui.mjs';
 import {mountBusinessDirectory,businessDirectoryCss,memberFormCss} from './business-directory.mjs';
 import * as regions from './region-reference.mjs';
 
-export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest}={}) {
+export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDetailed}={}) {
   const home=doc.getElementById('page-home');
   if(!home?.querySelector('.intro-track'))return;
   const win=doc.defaultView,rail=home.querySelector('.intro-track'),panel=home.querySelector('.intro-window');
@@ -124,7 +124,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest}={}) {
     try{
       await icons.find(i=>i.button===button).play(true);
       if(page!==3||home.inert||doc.hidden)return;
-      if(button===detail&&!member()){showAccess(button);return;}
+      if(button===detail&&!member()){showAccess(button,'login',openDetailed);return;}
       startQuote(button===simple);
     }catch(error){if(error.name!=='AbortError')throw error;}
     finally{selecting=false;}
@@ -133,22 +133,23 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest}={}) {
   const account=createAccountAccess(doc.getElementById('access-content'),{
     signIn:typeof signIn==='function'?(email,password)=>{
       if(signIn(email,password)!==true)return false;
-      accessSheet.close();
+      if(afterLogin&&member())finishLogin(afterLogin);
+      else accessSheet.close();
       return true;
     }:undefined
   });
   const accessSheet=bindBottomSheet(access,{onClose:()=>{
+    afterLogin=null;
     account.clear();
     delete access.dataset.policyReader;
     access.setAttribute('aria-describedby','guest-message');
   }});
   const companySheet=bindBottomSheet(company,{kind:'company'});
-  const guest=doc.getElementById('guest-detailed'),openDetailed=guest.onclick;
-  let accessPrior;
-  function showAccess(opener,mode='login'){
+  let accessPrior,afterLogin=null;
+  function showAccess(opener,mode='login',resume=null){
     if(access.open)return;
     accessPrior=win.history.state;
-    guest.hidden=!home.classList.contains('active');
+    afterLogin=resume;
     account.show(mode);
     access.querySelector('.account-scroll').scrollTop=0;
     accessSheet.open(opener,()=>win.matchMedia('(any-pointer:coarse)').matches?access:
@@ -249,8 +250,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest}={}) {
       companySheet.open(info);syncIcons();
     };
   }
-  guest.onclick=()=>{
-    if(!access.open||guest.hidden)return;
+  function finishLogin(next){
     // Retire the dialog's history entry before app.mjs pushes the form.
     // With reduced motion, closing a sheet can finish before history.back().
     const entry=win.history.state;
@@ -258,11 +258,11 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest}={}) {
       const resume=()=>{
         if(access.open)return;
         if(entry!==accessPrior&&win.history.state===entry&&win.performance.now()-begin<1000)win.requestAnimationFrame(resume);
-        else openDetailed();
+        else if(member())next();
       };
       const begin=win.performance.now();resume();
     }});
-  };
+  }
   // Only the account adapter can supply a member. Showing the registration
   // screen neither changes that identity nor unlocks any quote.
   const registration=doc.getElementById('business-verification');
@@ -352,8 +352,9 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest}={}) {
     };
     menu.update(context);
   }
-  return function requestVerification(){
+  return function requestVerification(request){
     if(previous)return;
+    if(request?.afterLogin){showAccess(request.opener||login,'login',request.afterLogin);return;}
     const opener=doc.querySelector('#page-result.active [data-action=verify]')||doc.activeElement;
     if(!member()){showAccess(opener,'signup');return;}
     previous={opener,y:win.scrollY};

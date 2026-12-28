@@ -53,6 +53,7 @@ async function dnsReady(tab=page){try{await tab.waitForFunction(()=>window.Order
  catch(error){const snapshot=await tab.evaluate(storageDiagnostics,{key:KEY}).catch(()=>({status:'SNAPSHOT_UNAVAILABLE'}));diagnostics.push({phase:'DNS_READY_TIMEOUT',launch:profileLaunches.length,at:new Date().toISOString(),...snapshot,syntheticDnsRequestsThisLaunch:requests.filter(r=>r.launch===profileLaunches.length).length,ianaRequestsThisLaunch:ianaRequests.filter(r=>r.launch===profileLaunches.length)});throw error;}}
 async function launchProfile(){
  context=await chromium.launchPersistentContext(profile,{headless:true,executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox'],viewport:{width:390,height:844},reducedMotion:'reduce'});
+ await context.addInitScript(()=>{if(location.pathname==='/')window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};});
  context.on('page',tab=>{tab.setDefaultTimeout(15000);tab.on('pageerror',error=>errors.push(String(error)));
   const tracked=new Map();
   tab.on('request',request=>{if(new URL(request.url()).pathname!=='/assets/iana-reference.json')return;const row={launch:profileLaunches.length,requestedAt:new Date().toISOString(),resource:'SAME_ORIGIN_IANA_REFERENCE',status:'REQUESTED'};tracked.set(request,row);ianaRequests.push(row);});
@@ -108,7 +109,7 @@ try{
   const after=await envelope(page);assert.equal(after.revision,before.revision+1);assert.deepEqual(after.data.allocations.map(a=>a.monthlyPlanQty),['60','140']);assert.deepEqual(after.data.allocations.map(a=>a.qty),['10','10']);
  });
  await check('S02_BROWSER_BACK_EXPLICITLY_DISCARDS_UNCONFIRMED_DRAFT',async()=>{
-  await product();await dnsReady();await page.locator('#form-back').click();await page.locator('#page-home.active').waitFor();await page.locator('#start').click();await page.locator('#guest-access[open] #guest-detailed').click();await page.locator('#page-form.active').waitFor();const before=await envelope(page);await openQ4();await page.locator('[data-qty="0:base"]').fill('13');await page.goBack();await page.locator('#order-discard-dialog[open]').waitFor();assert.equal(new URL(page.url()).hash,'#/form');await closeQ4();assert.deepEqual(await envelope(page),before);await openQ4();assert.equal(await page.locator('[data-qty="0:base"]').inputValue(),before.data.allocations[0].qty);await page.locator('#q4-regular-cancel').click();await closeQ4();
+  await product();await dnsReady();await page.locator('#form-back').click();await page.locator('#page-home.active').waitFor();await page.locator('#intro-member-detailed').click();await page.locator('#page-form.active').waitFor();const before=await envelope(page);await openQ4();await page.locator('[data-qty="0:base"]').fill('13');await page.goBack();await page.locator('#order-discard-dialog[open]').waitFor();assert.equal(new URL(page.url()).hash,'#/form');await closeQ4();assert.deepEqual(await envelope(page),before);await openQ4();assert.equal(await page.locator('[data-qty="0:base"]').inputValue(),before.data.allocations[0].qty);await page.locator('#q4-regular-cancel').click();await closeQ4();
  });
  await check('S02_CANCEL_WHILE_REAL_WEB_LOCK_QUEUES_COMMIT',async()=>{
   await openQ4();await page.locator('[data-qty="0:base"]').fill('11');const before=await envelope(page);
