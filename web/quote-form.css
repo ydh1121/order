@@ -80,9 +80,6 @@
 [data-quote-mode=simple] #section-q1 .sku-manager { margin-bottom: 0 }
 #section-q1 #added-lines > .sku-entry { min-height: 68px; padding-block: 12px }
 #page-form :is(#add-line, #add-site):not([hidden]) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background: transparent;
   width: 100%;
   min-height: 60px;
