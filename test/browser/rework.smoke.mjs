@@ -59,6 +59,18 @@ async function captures(base,phase){for(const width of [390,1280]){await scenari
 async function functional(base){
  await scenario(base,'R08_NEW_SELECTION_SEMANTIC_BLUE_R09_REAL_ERROR_PRIORITY',async({p,row})=>{await dnsReady(p);await stage(p,'q4');const toggle=p.locator('[data-q4-body-toggle="qa-line"]');if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();const action=p.locator('[data-q4-select-sites="qa-line"]');assert.equal(await action.evaluate(e=>e.classList.contains('ui-copy-action--primary')),true);row.action=await action.evaluate(e=>{const template=document.createElement('template');template.innerHTML=OrderIcons.svg('link');return {semanticIcon:e.querySelector('svg')?.innerHTML===template.content.querySelector('svg')?.innerHTML,color:getComputedStyle(e).color,text:e.textContent.trim()};});assert.equal(row.action.semanticIcon,true);assert.equal(row.action.text,'납품 사업장 선택');await p.locator('#q4-next').click();
   await p.locator('#section-q4[data-open="false"]').waitFor();
+  const heading=p.locator('#q4-next');
+  await p.evaluate(async()=>{
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    await frame();
+    await Promise.allSettled(document.getAnimations().filter(a=>a.effect?.target?.matches?.('.t-acc-panel')).map(a=>a.finished));
+    await frame();await frame();await frame();
+  });
+  assert.ok(await heading.evaluate(button=>document.activeElement===button));
+  await p.keyboard.press('Enter');
+  await p.locator('#section-q4[data-open="true"]').waitFor();
+  await p.keyboard.press('Space');
+  await p.locator('#section-q4[data-open="false"]').waitFor();
   assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await writes(p),0);
   await p.locator('#to-result').click();
   await p.locator('#q4-assignment-dialog[open]').waitFor();

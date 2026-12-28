@@ -1037,11 +1037,8 @@ document.querySelectorAll('.accordion-trigger[data-open]').forEach(b=>b.addEvent
   if(changeOpen('q3'))navigateRegularStage('q3');
   return;
  }
- if(S.open==='q4'&&target==='q4'){
-  if(simpleMode)return simpleUI.finishOrder();
-  if(changeOpen(''))navigateRegularStage(null);
-  return;
- }
+ if(simpleMode&&S.open==='q4'&&target==='q4')return simpleUI.finishOrder();
+ // A detail heading toggles in place. Only explicit next or submit actions move focus.
  changeOpen(S.open===target?'':target);
 }));
 $('picks-housing').onclick=$('picks-size').onclick=$('picks-pack').onclick=e=>{
