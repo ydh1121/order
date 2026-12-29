@@ -861,6 +861,9 @@ ${scope} :is(p,.cu-note){color:var(--cu-gray);font-size:14px;line-height:21px;wo
 ${scope} :is([hidden],.cu-none[hidden]){display:none!important}
 ${scope} :is(.cu-group,.cu-stack,.cu-request,.cu-columns){display:flex;flex-direction:column;gap:12px;min-width:0}
 ${scope} .cu-columns,${scope} .cu-stack{gap:var(--cu-section-gap)}
+@media(min-width:481px){
+ ${scope}.cu-page .cu-columns{display:flex;flex-direction:column;align-items:stretch;gap:20px}
+}
 ${scope} .cu-stack>.cu-group+.cu-facts{border-top:1px solid var(--cu-line);padding-top:var(--cu-section-gap)}
 ${scope} .cu-group>h2+.cu-note{margin-top:-8px}
 ${scope} :is(.cu-bar,.cu-hero-top,.cu-id,.cu-month,.cu-actions,.cu-sum,.page-title){display:flex;align-items:center;justify-content:space-between;gap:var(--cu-control-gap)}

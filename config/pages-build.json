@@ -52,7 +52,7 @@
     {
       "source": "web/business-verification.css",
       "output": "business-verification.css",
-      "sha256": "5b02b358125e869f6625030992e95b978e19bf45d1e67e6929d2150d5a3537b1"
+      "sha256": "d355db73d0185627f5d6abfc41a36d691c26f77cd721aac16ecf5e3e8cca2e81"
     },
     {
       "source": "web/business-verification.mjs",
@@ -317,7 +317,7 @@
     {
       "source": "web/customer-operations.mjs",
       "output": "customer-operations.mjs",
-      "sha256": "29b4bd5d0c2db17a6e99a847440c4635017827f7ce615f0d4693eee7636077b0"
+      "sha256": "06acec0ebd04a6f5a1725f0fbbb34554972eca3a3803955c770fcadb50bf63e1"
     },
     {
       "source": "web/service-center.mjs",

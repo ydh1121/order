@@ -23,11 +23,13 @@
   background: none;
   color: #617387;
 }
-#member-view { padding: 0 }
+#member-view {
+  padding: 0;
+  --customer-inset: 26px;
+  @media (min-width:481px) { --customer-inset:24px; }
+}
 #member-view > [data-app-back] {
-  --header-gutter: 26px;
-  @media (min-width:481px) { --header-gutter: 24px }
-  margin-inline-start: calc(var(--header-gutter) - 8px);
+  margin-inline-start: calc(var(--customer-inset) - 8px);
 }
 #member-view:has(.research-notifications-navigation:not([hidden])) > [data-app-back] { display: none }
 #business-verification .business-page { padding-top: 28px }
