@@ -532,7 +532,7 @@ export function mountBrandAccountMenu(brand, initial = {}) {
     gesture.fromLayer.style.transform=`translateX(${gesture.offset}px)`;
     gesture.toLayer.style.transform=`translateX(${-gesture.width*.3*(1-gesture.offset/gesture.width)}px)`;
   });
-  on(slider,'pointerup',event=>finishSwipe(event));on(slider,'pointercancel',event=>finishSwipe(event,true));on(slider,'lostpointercapture',event=>finishSwipe(event,true));
+  on(slider,'pointerup',event=>finishSwipe(event));on(slider,'pointercancel',event=>finishSwipe(event,true));on(slider,'lostpointercapture',event=>{if(event.target===slider)finishSwipe(event,true);});
   on(slider,'click',event=>{if(event.detail!==0&&win.performance.now()<blockClickUntil){event.preventDefault();event.stopImmediatePropagation();}},{capture:true});
   on(panel,'keydown',event=>{
     if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();return;}
@@ -575,7 +575,7 @@ export const brandAccountMenuCss=String.raw`
 .obm-brand[data-account-open=true] .obm-trigger{background:transparent}
 .obm-brand .obm-trigger>svg{display:block!important;width:var(--obm-svg-w,59.343px)!important;height:var(--obm-svg-h,29.047px)!important;max-width:none;margin:0!important;left:var(--obm-svg-x,-3.7346px)!important;top:calc(50% - var(--obm-mark-h,20.7478px)/2 + var(--obm-svg-y,-4.1496px))!important;position:absolute!important;pointer-events:none;overflow:visible}
 @media(forced-colors:none){
-  .obm-brand .obm-trigger:focus-visible,.obm-panel :is(.obm-row,.obm-back,.obm-retry):focus-visible{outline:revert}
+  .obm-brand .obm-trigger:focus-visible,.obm-panel button:focus-visible{outline:revert;outline-offset:revert}
 }
 @media(forced-colors:active){
   .obm-brand .obm-trigger:focus-visible,.obm-panel button:focus-visible{outline:2px solid Highlight;outline-offset:-2px}

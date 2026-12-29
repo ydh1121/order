@@ -2,7 +2,7 @@ import {createSavedBusinessBridge,mountBusinessSelection,resolveSiteRegion} from
 import {q4Issue,inspectQ4Allocation,monthlyIssues} from './q4-validation.mjs';
 import {createBrowserStorage,projectStoredPayload} from './storage.mjs';
 import {bindNumericInputs} from './numeric-input.mjs';
-import {bindQuantityMenu} from './quantity-menu.mjs';
+import {bindQuantityMenu,mountToolbarSelect} from './quantity-menu.mjs';
 import {createSpinningCounter} from './spinning-counter.mjs';
 import {projectQ2Costs} from './q2-cost.mjs';
 import {createQuoteRequestService} from '../src/engine/adapters/quote-request.mjs';
@@ -1720,7 +1720,7 @@ window.OrderEmailLifecycle=Object.freeze((()=>{
 
 if(simpleMode){
  simpleUI=createSimpleQuoteUI({onAuthRequest,bridge:{
-  document,periodOptions:environment?.periodOptions,sharedCountLimit:environment?.sharedCountLimit,addSite,
+  document,periodOptions:environment?.periodOptions,sharedCountLimit:environment?.sharedCountLimit,addSite:member()?addSite:null,
   businessName:id=>locationById(id)?.name||savedBusinessBridge.nameFor(id),
   expandKnownSites:value=>savedBusinessBridge.expandKnownSites(value),getState:()=>S,write(value){const next=projectSimpleQuote(value);if(JSON.stringify(next)===JSON.stringify(S.simpleQuote))return storageTail;S.simpleQuote=next;inlineDraft=true;return save(S,{publish:false});},commit(value,options){return save({...S,simpleQuote:projectSimpleQuote(value)},options);},guard:guardPendingEdits,openStage(q){if(changeOpen(q)&&q)navigateRegularStage(q);},error:err,refresh:render,notify:refreshCompletionBadges,signature:()=>JSON.stringify(projectSimpleInput(S)),revision:()=>{reconcileQuoteInput();return quoteInputRevision;}}});
  window.OrderSimpleQuoteReview=Object.freeze({inspect:()=>({...simpleUI.inspect(),input:projectSimpleInput(S),verdict:inspectSimpleQuote(S),revision:storageRevision,inputRevision:quoteInputRevision,document:buildQuoteDocumentModel({state:S,snapshot:quoteService.snapshot(),inputRevision:quoteInputRevision,observedAt:Date.now()})}),resumeAuth:value=>simpleUI.resumeAuth(value)});
@@ -1759,9 +1759,10 @@ window.OrderValidationState=Object.freeze({snapshot:()=>JSON.parse(JSON.stringif
  const restored=await storageHydration;storageRevision=restored.revision;storageToken=restored.versionToken;document.documentElement.dataset.storageStatus=restored.status;if(restored.ok&&restored.data){S=ensureMigration(restored.data);lastCommitted=structuredClone(S);editorMode=S.lines.length?null:'initial';if(editorMode==='initial'&&S.bodyCheckpoint)editing={...empty(),...S.bodyCheckpoint.q1Selection};}else if(!restored.ok)storageFailure=restored;storageReady=true;$('app').inert=false;render();fromHash();if(storageFailure)storageFeedback(storageFailure);OrderEmailLifecycle.boot();document.documentElement.dataset.storageReady='true';storagePaint();openRequestedInput();
 
  const account=window.ORDER_BRAND_ACCOUNT_CONTEXT,adapter=account?.memberAdapter;
- if(!environment&&!simpleMode&&member()&&adapter?.roleRequest&&account.openBusiness){
-  siteDirectory=adapter.mountSiteDirectory?.(document);
-  mountBusinessSelection({savedBusinessBridge},{document,window,member:true,simple:false,
+ if(!environment&&member()&&adapter?.roleRequest&&account.openBusiness){
+  if(!simpleMode)siteDirectory=adapter.mountSiteDirectory?.(document);
+  mountBusinessSelection({savedBusinessBridge},{document,window,member:true,simple:simpleMode,
+   mountFilter:select=>mountToolbarSelect(select,bindQuantityMenu,'saved-business-filter'),
    manageHref:location.href,openBusinessDirectory:account.openBusiness,requestAnimationFrame:fn=>requestAnimationFrame(fn),
    async readBusinesses(){
     const {businesses}=await adapter.roleRequest('/businesses',null);

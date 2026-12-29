@@ -1,4 +1,4 @@
-import {bindBottomSheet,mountQuoteCompany} from './bottom-sheet.mjs';
+import {bindBottomSheet,mountQuoteCompany,mountSheetViewport,createScrollMotion} from './bottom-sheet.mjs';
 import {createAccountAccess} from './account-access.mjs';
 import {createBusinessVerification} from './business-verification.mjs';
 import {introMarkup,mountIntroScene} from './intro-pagination.mjs';
@@ -9,13 +9,15 @@ import {mountManagement,mountManagementPanel,managementCss} from './management.m
 import {mountNotifications,notificationCss} from './notifications.mjs';
 import {createCommonControlPaint,sharedArrowCss} from './notification-preferences-ui.mjs';
 import {createFieldControls} from './address-ui.mjs';
+import {bindQuantityMenu} from './quantity-menu.mjs';
 import {mountBusinessDirectory,businessDirectoryCss,savedBusinessActionsCss,memberFormCss} from './business-directory.mjs';
 import * as regions from './region-reference.mjs';
 
-export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDetailed}={}) {
+export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDetailed,policies}={}) {
   const home=doc.getElementById('page-home');
   const frame=home?.querySelector('#order-app-page');
   if(!frame)return;
+  mountSheetViewport(doc.body);
   const win=doc.defaultView,access=doc.getElementById('guest-access');
   const brand=doc.querySelector('header.header .brand');
   const member=()=>brand?.__orderAccountMenu?.inspect().authenticated===true;
@@ -28,9 +30,11 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   let page=win.history.state?.returnToModes&&win.performance.getEntriesByType('navigation')[0]?.type==='back_forward'?3:0;
   let mounted,dispose,restoreCompany;
   const account=createAccountAccess(doc.getElementById('access-content'),{
+    policies:policies&&{...policies,mountScrollIndex:createScrollMotion(win).mountScrollIndex},
     signIn:typeof signIn==='function'?(email,password)=>{
       if(signIn(email,password)!==true)return false;
-      if(afterLogin&&member())finishLogin(afterLogin);
+      if(member()&&afterLogin)finishLogin(afterLogin);
+      else if(member()&&home.classList.contains('active'))finishLogin(()=>move(3,true));
       else accessSheet.close();
       return true;
     }:undefined
@@ -48,8 +52,8 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     accessPrior=win.history.state;
     afterLogin=resume;
     account.show(mode);
-    access.querySelector('.account-scroll').scrollTop=0;
-    accessSheet.open(opener,()=>win.matchMedia('(any-pointer:coarse)').matches?access:
+    access.querySelector('.auth-sheet').scrollTop=0;
+    accessSheet.open(opener,()=>win.matchMedia('(any-pointer:coarse)').matches?access.querySelector('.auth-sheet'):
       access.querySelector('input[name=email]')||access);
   }
   function startQuote(isSimple){
@@ -146,18 +150,21 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     else{business.clear();registration.hidden=true;}
     app.hidden=false;
     win.scrollTo({top:restore.y,behavior:'instant'});
-    if(restore.opener?.isConnected)restore.opener.focus({preventScroll:true});
+    const control=restore.opener?.isConnected?restore.opener:
+      restore.opener?.dataset.action==='verify'?app.querySelector('[data-order-result] [data-action=verify]'):null;
+    control?.focus({preventScroll:true});
   }
   win.addEventListener('popstate',event=>{
     if(!previous||event.state?.businessRegistration||event.state?.memberView)return;
     event.stopImmediatePropagation();
-    const directory=previous.directory;
+    const {directory,panel}=previous;
     if(directory?.pending()||directory?.dirty()){
       win.history.pushState({memberView:true},'',win.location.href);
       if(!directory.pending())void directory.cancelEdit();
       return;
     }
     leavePage();
+    if(panel&&member())menu.open(panel,{parents:true});
     if(directory)doc.getElementById('section-q3')?.dispatchEvent(new win.Event('order-q3-account-ready'));
   },{capture:true});
   win.addEventListener('pagehide',()=>{
@@ -176,7 +183,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     const renderProfile=context.renderPanel;
     const setUnread=count=>{if(member()){context.unread=count;menu.setUnread(count);}};
     const inbox={adapter,createCommonControlPaint,setUnread};
-    async function onNavigate({screen,selectedId,opener}){
+    async function onNavigate({screen,selectedId,opener,panel}){
       if(!member()||!await menu.requestClose({focus:false})||!member())return false;
       if(previous&&!previous.view||previous?.directory?.pending())return false;
       if(previous?.directory?.dirty()&&!await previous.directory.cancelEdit())return false;
@@ -191,14 +198,14 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
       const back=registration.querySelector('[data-app-back]').cloneNode(true);
       back.onclick=()=>win.history.back();
       view.id='member-view';view.className='ds';view.append(back,container);
-      previous={view,life,opener:opener||menu.trigger,y:previous?.y??win.scrollY};
+      previous={view,life,panel,opener:opener||menu.trigger,y:previous?.y??win.scrollY};
       app.hidden=true;app.after(view);win.scrollTo({top:0,behavior:'instant'});
       back.focus({preventScroll:true});
       const signal=life.signal;
       if(screen==='business'){
         container.className='product-panel-body mgmt-business';
         const services=createFieldControls({document:doc});
-        const directory=mountBusinessDirectory({root:container,adapter,regions,services,signal});
+        const directory=mountBusinessDirectory({root:container,adapter,regions,services,signal,bindMenu:bindQuantityMenu});
         previous.directory=directory;
         signal.addEventListener('abort',()=>{directory.dispose();services.dispose();},{once:true});
       }else if(screen==='notifications'){
@@ -212,10 +219,11 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
       const {id}=args;
       if(id==='manage.quotes'||id==='manage.quotes.expired')return mountSavedQuotePanel({...args,onNavigate,
         state:id==='manage.quotes'?'list':'expired',readIssued:signal=>adapter.roleRequest('/workspace',null,signal)});
-      if(id==='manage.delivery'||id==='manage.payments')return mountManagementPanel({...args,adapter,onNavigate});
+      if(id==='manage.delivery'||id==='manage.payments')return mountManagementPanel({...args,adapter,
+        onNavigate:target=>onNavigate({...target,panel:id})});
       if(id==='notifications')return mountNotifications({...args,...inbox,showPreferences:true,streamlined:true,
-        onRequestDetail:item=>onNavigate({screen:'notifications',selectedId:item.id}),
-        onOpenAll:()=>onNavigate({screen:'notifications'})});
+        onRequestDetail:item=>onNavigate({screen:'notifications',selectedId:item.id,panel:id}),
+        onOpenAll:()=>onNavigate({screen:'notifications',panel:id})});
       return renderProfile?.call(context,args);
     };
     menu.update(context);

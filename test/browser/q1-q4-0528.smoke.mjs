@@ -66,7 +66,7 @@ async function openCopy(p){await stage(p,'q3');const t=p.locator('#q3-site-qa-si
 async function numericValue(p,index=0,key='base'){return p.evaluate(({index,key})=>OrderQ4Review.draft.values[index][key],{index,key});}
 async function collectStyles(p,selectors){return p.evaluate(selectors=>Object.fromEntries(selectors.map(selector=>{const e=document.querySelector(selector);if(!e)return [selector,null];const c=getComputedStyle(e),r=e.getBoundingClientRect();return [selector,{borderTopWidth:c.borderTopWidth,borderBottomWidth:c.borderBottomWidth,borderTopStyle:c.borderTopStyle,borderRadius:c.borderRadius,backgroundColor:c.backgroundColor,fontSize:c.fontSize,fontFamily:c.fontFamily,lineHeight:c.lineHeight,height:r.height,width:r.width}];})),selectors);}
 const styleOracle=new Map();
-// In authenticated detail mode only reset follows Q4 in the document flow.
+// Both roles keep the original Q4 → actions → reset reading and scroll order.
 async function memberActionPositions(p){
  const reset=p.locator('#reset-input');
  await reset.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
@@ -74,15 +74,16 @@ async function memberActionPositions(p){
  const positions=await p.evaluate(()=>{
   const rect=e=>{const {x,y,width,bottom}=e.getBoundingClientRect();return {x,y,width,bottom};};
   const bar=document.querySelector('[data-member-tools] #page-form.active > .form-primary-actions');
-  return {save:rect(bar.querySelector('#save-checkpoint')),cta:rect(bar.querySelector('#to-result')),reset:rect(document.querySelector('#reset-input')),q4:rect(document.querySelector('#section-q4')),bar:rect(bar),position:getComputedStyle(bar).position,vw:innerWidth,vh:innerHeight};
+  return {save:rect(bar.querySelector('#save-checkpoint')),cta:rect(bar.querySelector('#to-result')),reset:rect(document.querySelector('#reset-input')),q4:rect(document.querySelector('#section-q4')),bar:rect(bar),position:getComputedStyle(bar).position,paint:getComputedStyle(bar).backgroundColor,vw:innerWidth,vh:innerHeight};
  });
  const {save,cta,bar,q4,vw,vh}=positions;
- assert.equal(positions.position,'fixed');assert.equal(bar.bottom,vh);
- assert.equal(bar.width,Math.min(vw,480));assert.ok(Math.abs(bar.x+bar.width/2-vw/2)<2);
- assert.equal(save.y,cta.y);assert.ok(Math.abs(cta.x-save.x-save.width-8)<1);
- assert.ok(save.y>=bar.y&&cta.bottom<=bar.bottom&&save.x>=bar.x&&cta.x+cta.width<=bar.x+bar.width);
- assert.ok(positions.reset.y-q4.bottom>=18,'body actions retain the shared section gap');
- assert.ok(positions.reset.y>=0&&positions.reset.bottom<=bar.y,'reset must be reachable above the member actions');
+ assert.equal(positions.position,'static');
+ assert.equal(positions.paint,'rgba(0, 0, 0, 0)');
+ assert.ok(Math.abs(bar.x-q4.x)<1&&Math.abs(bar.width-q4.width)<1);
+ assert.equal(save.y,cta.y);assert.ok(Math.abs(cta.x-save.x-save.width-18)<1);
+ assert.ok(save.y>=bar.y&&cta.bottom<=bar.bottom&&save.x>=bar.x&&cta.x+cta.width<=bar.x+bar.width+1);
+ assert.ok(bar.y-q4.bottom>=17.5,'body actions retain the shared section gap');
+ assert.ok(positions.reset.y>=bar.bottom&&positions.reset.bottom<=vh+1,'reset remains reachable after both actions');
  assert.ok(Math.abs(positions.reset.x+positions.reset.width/2-vw/2)<2);
  return positions;
 }

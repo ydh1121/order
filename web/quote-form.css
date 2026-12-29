@@ -180,12 +180,6 @@
 #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err:only-child) { margin-block: 0 }
 #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err[hidden]:only-child) { display: none }
 
-body[data-member-tools]:has(#page-form.active)::after {
-  content: "";
-  display: block;
-  height: calc(124px + max(25px,env(safe-area-inset-bottom,0px)));
-}
-body[data-member-tools] { --action-slot: 0px }
 #page-form > .form-primary-actions button {
   font-size: var(--type-label);
 }

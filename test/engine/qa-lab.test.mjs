@@ -50,6 +50,7 @@ test('S05 local LAB reuses a fixed Git product graph and isolates every controll
   const graph=JSON.parse(member.html.match(/<script type="importmap">(.*?)<\/script>/s)[1]).imports;
   assert.equal(member.identity.sourceState,'EXACT_GIT_COMMIT');
   assert.equal(member.identity.extraQaEntry,path);
+  assert.doesNotMatch(member.html,/window\.frameElement|data-qa-envelope/);
   // The private buyer reuses the LAB's synthetic responders. A regular LAB
   // remains offline unless its own user explicitly selects an example.
   for(const [id,value] of [['qa-lab-address','synthetic'],['qa-lab-dns','example-route']]){

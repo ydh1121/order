@@ -117,6 +117,7 @@ try{
     await opener.click();
     const reader=p.locator('#guest-access[data-policy-reader][open]');
     await reader.waitFor();
+    await reader.locator('.auth-sheet').evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
     assert.equal(await reader.locator('[data-term][aria-pressed=true]').getAttribute('data-term'),topic);
     assert.equal(await reader.locator('.terms-body h2').innerText(),topic==='privacy'?'개인정보 처리방침':'오더 서비스 이용약관');
     assert.equal(await reader.locator('input,form,.bottom-actions,#guest-detailed:visible').count(),0);
@@ -174,7 +175,7 @@ try{
   await p.locator('[data-action=lookup]:focus').waitFor();
   await p.goBack();await closed('#start');
   await prompt(detail,'로그인');
-  await access.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+  await access.locator('.auth-sheet').evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
   await shot('guest');await p.locator('#guest-close').click();await closed('.ob-mode-grid .ob-mode.card.detail');
   await simple.click();await p.locator('#page-form.active').waitFor();
   assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');

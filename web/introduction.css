@@ -190,19 +190,51 @@
 #order-app-page .ob .ob-mode.card span:not(:has(svg,span)){position:relative;top:2px}
 #order-app-page .ob .ob-mode.card [data-intro-icon=file-search]{width:60px;height:60px}
 #order-app-page .ob .ob-mode.card:not(:disabled,[aria-disabled=true]){cursor:pointer}
+:is(#order-single,body)>.product-auth-sheet{position:fixed;inset:0;z-index:80;isolation:isolate}
+:is(#order-single,body)>.product-auth-sheet>.auth-scene{position:absolute;inset:0;width:100%;height:100%;background:transparent;pointer-events:none}
+/* The canonical gesture and WAAPI own translation; generic modal transitions must not trail them. */
+:is(#order-single,body)>.product-auth-sheet .auth-sheet{bottom:0;left:0;right:0;width:min(100%,460px);max-width:460px;max-height:calc(100% - 20px);margin-inline:auto;overscroll-behavior:contain;transition:none;pointer-events:auto}
+:is(#order-single,body)>.product-auth-sheet .sheet-dim{position:absolute;inset:0}
+
+#guest-access[open]{
+  position:fixed;inset:0;box-sizing:border-box;margin:0;border:0;border-radius:0;
+  padding:0;width:100%;max-width:none;height:100%;max-height:none;
+  font:400 15px/1.55 var(--font);letter-spacing:normal;text-align:left;
+  color:#191f28;background:transparent;overflow:visible;box-shadow:none
+}
+#guest-access::backdrop{background:transparent}
+#guest-access .auth-sheet{
+  position:absolute;box-sizing:border-box;padding-inline:24px;overflow:auto;scrollbar-width:none;
+  background:#fff;border-radius:28px 28px 0 0;outline:none
+}
+#guest-access .sheet-dim{touch-action:none}
 :is(#order-single,#order-app-quote) .ob .ob-drawer{--sheet-paper:#292f31}
+:is(#order-single,body)>.product-auth-sheet .auth-sheet{border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:0 -12px 40px #101a2a12}
+/* One dimmer per sheet. Apply the filter directly on the surface sampling
+   the page, leaving the moving sheet and its grip sharp. */
+:is(#order-single,body) :is(.sheet-dim,.drawer-dim),
 :is(#order-single,#order-app-quote) .ob .ob-shade::before{
   background:rgb(22 29 36 / 35%);
   -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)
 }
-:is(#order-single,#order-app-quote) .ob-drawer{
+/* The gesture and opening animation translate only in Y. In particular
+   ordinary modal zooms and inherited transitions must not move the rim. */
+:is(#order-single,body) :is(.ob-drawer,.auth-sheet,.functional-drawer){
   transform-origin:center bottom;transition:none;translate:none;scale:none
 }
+/* Let the actual scrolling content extend beneath floating browser controls.
+   At the end of the scroll, the matching inset brings the last control back
+   into the dynamic viewport. No overlay strip or shadow fill.
+   The browser owns compositing outside its web content area. */
 @media (any-pointer:coarse){
+  /* Safari can derive status-bar color from the root canvas when the
+     sampled page edge uses a backdrop filter. Keep the body and the real
+     scrolling panel surfaces independent of this browser hint. */
   @supports (-webkit-touch-callout:none){
+    html[data-sheet-viewport]{background-color:#adb0b2}
     :is(#order-single,#order-app-quote) .ob .ob-shade{--company-travel:var(--sheet-chrome-travel,0px)}
   }
-  #order-single,body>#order-app-quote{
+  #order-single,body:has(>#guest-access){
     /* Dynamic and large heights can coincide with floating Safari chrome.
        Retain the full toolbar travel when dynamic insets collapse. */
     --sheet-underlap:max(env(safe-area-inset-bottom,0px),env(safe-area-max-inset-bottom,0px),
@@ -210,16 +242,19 @@
     --sheet-cap:calc(max(env(safe-area-inset-top,0px),env(safe-area-max-inset-top,0px),
       100lvh - 100svh,var(--sheet-underlap)) + var(--sheet-pan,0px))
   }
+  /* Remove only the introduction's intermediate clipping and positioning
+     contexts while open. Keep the same DOM, focus owner and footer events. */
   #order-single .ob.footer-open{
     position:static;overflow:visible;isolation:auto;container-type:normal
   }
-  :is(#order-single,#order-app-quote) .ob .ob-shade{
+  #order-single>.product-auth-sheet,:is(#order-single,#order-app-quote) .ob .ob-shade{
     position:absolute;inset:var(--sheet-origin,0px) 0 auto;
     /* On rotation CSS may resize one frame before the viewport event. */
     --sheet-viewport:clamp(100dvh,var(--sheet-floor,100dvh),100lvh + var(--sheet-pan,0px));
     height:var(--sheet-viewport);
     min-height:0;overflow:visible;background:transparent
   }
+  :is(#order-single,body)>.product-auth-sheet>.auth-scene{overflow:visible}
   /* Include the underlap inside the company surface itself. The dark
      drawer is never painted outside its composited parent in WebKit. */
   :is(#order-single,#order-app-quote) .ob .ob-shade{
@@ -230,14 +265,18 @@
   :is(#order-single,#order-app-quote) .ob .ob-shade::before{
     content:"";position:absolute;inset:0;pointer-events:none
   }
-  :is(#order-single,#order-app-quote) .ob .ob-shade::before{
+  /* The existing dim itself spans both exposed chrome margins. Never
+     animate a second tint or paint the page background to match it. */
+  :is(#order-single,body) :is(.product-auth-sheet,[data-withdraw-dialog])>.sheet-dim,
+  :is(#order-single,#order-app-quote) .ob .ob-shade::before,
+  #order-single .drawer-dim{
     top:calc(-1 * var(--sheet-cap))!important;bottom:calc(-1 * var(--sheet-underlap))!important;
     height:auto!important;max-height:none;overscroll-behavior:none
   }
   :is(#order-single,#order-app-quote) .ob .ob-shade::before{bottom:0!important}
   :is(#order-single,#order-app-quote) .ob .ob-drawer{position:absolute;inset:auto 0 0;width:100%;box-sizing:border-box}
 }
-:is(#order-single,#order-app-quote) .ob-drawer{
+:is(#order-single,body) :is(.ob-drawer,.product-auth-sheet .auth-sheet){
   --sheet-extension:var(--sheet-underlap,0px);
   overscroll-behavior-y:none;scroll-padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--sheet-extension))
 }
@@ -248,13 +287,60 @@
   bottom:0;max-height:calc(82dvh + var(--sheet-extension));
   padding-bottom:calc(max(20px,env(safe-area-inset-bottom,0px)) + var(--sheet-extension))
 }
-:is(#order-single,#order-app-quote) .ob-drawer{
+:is(#order-single,body)>.product-auth-sheet .auth-sheet{
+  bottom:calc(-1 * var(--sheet-extension));max-height:calc(100% - 20px + var(--sheet-extension));
+  padding-bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + var(--sheet-extension))
+}
+/* Keep the drag surface in the same scrollport as the body so the existing
+   pointer capture and dismissal animation continue to move the whole sheet. */
+:is(#order-single,#order-app-quote) :is(.ob-drawer,.functional-drawer,[data-withdraw-dialog] .auth-sheet){
   scroll-padding-top:48px
 }
-:is(#order-single,#order-app-quote) .ob-drawer>.ob-grip{
+:is(#order-single,#order-app-quote) :is(.ob-drawer>.ob-grip,.functional-drawer>.drawer-handle,[data-withdraw-dialog] .auth-sheet>.sheet-handle){
   position:sticky;top:0;left:auto;transform:none;z-index:5;display:grid;place-items:center;width:100%;
   min-height:32px;margin:0 auto;border-radius:0;background-color:var(--sheet-paper,#fff);
   box-shadow:-40px 0 var(--sheet-paper,#fff),40px 0 var(--sheet-paper,#fff)
+}
+/* Keep the actual white scroll surface behind Safari's translucent input
+   toolbar. Only the reachable part shrinks, not the sheet or its backdrop. */
+:is(#order-single,body)>.product-auth-sheet .auth-sheet[data-keyboard-fit]{
+  --auth-covered:calc(var(--auth-bottom) + var(--sheet-extension,0px));
+  box-sizing:border-box;overflow-anchor:none;
+  height:calc(max(176px,var(--auth-rest) - var(--auth-bottom)) + var(--auth-covered));
+  max-height:calc(var(--auth-height) + var(--auth-covered));
+  padding-bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + var(--auth-covered));
+  scroll-padding-bottom:calc(8px + var(--auth-covered))
+}
+/* The handle owns the original headroom. Its opaque strip stays above
+   floating labels and clips the scrolling content at the rounded corners. */
+:is(#order-single,body)>.product-auth-sheet .auth-sheet{--grip-height:34px;padding-top:0;scroll-padding-top:calc(var(--grip-height) + 8px)}
+:is(#order-single,body)>.product-auth-sheet .auth-sheet>.sheet-handle{
+  position:sticky;top:0;left:auto;transform:none;z-index:4;width:100%;height:var(--grip-height);
+  border-radius:0;background:white;box-shadow:-24px 0 white,24px 0 white
+}
+:is(#order-single,body)>.product-auth-sheet .auth-sheet>.sheet-handle::before{top:16px;left:50%;margin:0;transform:translateX(-50%)}
+/* Login and signup have the same top edge. A new notice, an invalid input or
+   the privacy acknowledgement changes the scrollable body, never the handle. */
+:is(#order-single,body)>.product-auth-sheet:not([data-auth-screen=terms]) .auth-sheet:has(form:is([data-submit-action=submit-login],[data-submit-action=submit-signup])):not([data-keyboard-fit]){
+  box-sizing:border-box;overflow-anchor:none;
+  height:calc(616px + var(--sheet-extension,0px))
+}
+
+/* Composited WebKit sheets cannot always sample the layer below them.
+   Blur the existing background once, leaving the sheet and grip in focus. */
+@supports (-webkit-backdrop-filter:blur(5px)){
+  :is(#order-single,body)>.product-auth-sheet>.sheet-dim,
+  :is(#order-single,#order-app-quote) .ob.footer-open .ob-shade,
+  :is(#order-single,#order-app-quote) .ob.footer-open .ob-shade::before{
+    -webkit-backdrop-filter:none;backdrop-filter:none
+  }
+  #order-single:has(>.product-auth-sheet)>:is(#order-app-header,#order-app-page,#order-app-quote),
+  body:has(>#guest-access[open])>:is(.header,#app,#order-app-quote),
+  #order-single:has(.ob.footer-open)>#order-app-header,
+  body:has(>#app .ob.footer-open,>#order-app-quote .ob.footer-open)>.header,
+  :is(#order-single,#order-app-quote) .ob.footer-open .ob-stage,
+  body:has(>#order-app-quote .ob.footer-open)>#app,
+  #order-app-quote:has(.ob.footer-open) #app{filter:blur(5px)}
 }
 
 @media(min-width:481px){
@@ -318,28 +404,17 @@ dialog.order-sheet[data-modal-variant]::backdrop{
 }
 .order-sheet .company-handle button:active{cursor:grabbing}
 .order-sheet .company-handle button:after{content:"";width:38px;height:4px;border-radius:5px;background:#d2d7dc}
-#guest-access.order-sheet[open]{
-  display:flex;flex-direction:column;overflow-anchor:none;height:616px;
-  text-align:left;box-shadow:0 -12px 40px rgb(16 26 42 / 7%);
-  padding-inline:24px;padding-bottom:max(24px,env(safe-area-inset-bottom))
-}
 @media (max-width:350px) {
-  #guest-access.order-sheet[open]{padding-inline:18px}
+  #guest-access .auth-sheet{padding-inline:18px}
 }
-/* Keep the checked form heights while the fallback links remain scrollable. */
-#guest-access.order-sheet[open][data-auth-screen=password]{height:533px}
-#guest-access.order-sheet[open][data-auth-screen=terms]{--terms-height:calc(294px + min(330px,42dvh));height:var(--terms-height)}
-/* Read-only notices reuse the account reader without sign-up or consent actions.
-   Retain the company dialog underneath for native Back and focus restoration. */
-#guest-access.order-sheet[open][data-policy-reader]{--terms-height:calc(148px + min(330px,42dvh));height:var(--terms-height)}
+#guest-access .auth-sheet:not([data-keyboard-fit]){height:calc(616px + var(--sheet-extension,0px))}
+#guest-access[data-auth-screen=password] .auth-sheet:not([data-keyboard-fit]){height:calc(533px + var(--sheet-extension,0px))}
+#guest-access[data-auth-screen=terms]{--terms-height:calc(294px + min(330px,42dvh))}
+#guest-access[data-policy-reader]{--terms-height:calc(148px + min(330px,42dvh))}
+#guest-access[data-auth-screen=terms] .auth-sheet:not([data-keyboard-fit]){height:calc(var(--terms-height) + var(--sheet-extension,0px))}
 #guest-access[data-policy-reader] :is(#guest-message,#guest-close){display:none}
-#guest-access[open][data-policy-reader] ~ #order-company,
-#guest-access[open][data-policy-reader] ~ #order-company::backdrop{visibility:hidden}
 #guest-access .company-handle button:after{margin-top:2px}
-#guest-access .account-scroll{
-  flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;scroll-padding-block:8px
-}
-#access-content{min-height:100%}
+#access-content{min-height:calc(100% - var(--grip-height))}
 #guest-message{text-align:center;margin:12px 0 8px;color:#526173;font-size:14px;line-height:1.5;word-break:keep-all}
 #guest-close{display:block;width:100%;padding:8px 0;border:0;min-height:44px;text-align:center;background:none;font-family:inherit;font-size:14px;font-weight:600;color:#315de6}
 #guest-close{color:#526173}
