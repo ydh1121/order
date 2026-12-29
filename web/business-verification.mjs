@@ -1,5 +1,6 @@
 import {bindBottomSheet} from './bottom-sheet.mjs';
 import {bindWheel} from './quote-controls.mjs';
+import {directionArrow} from './notification-preferences-ui.mjs';
 
 // Registration is a local draft. No form submission, account lookup or receipt.
 const fields = [
@@ -29,9 +30,7 @@ function field([name, label]) {
 }
 
 const page = `
-  <button data-app-back type="button" aria-label="이전 화면">
-    <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4L6 8L10 12"/></svg>
-  </button>
+  <button data-app-back type="button" aria-label="이전 화면" class="t-learn" data-order-arrow-enhanced="left"></button>
   <div class="business-page">
     <h1 id="registration-heading">사업자 정보 등록</h1>
     <div class="business-fields">
@@ -285,7 +284,9 @@ export function createBusinessVerification(root,{back,loadBusinessClasses}) {
   const inputs = Array.from(root.querySelectorAll('.business-fields input'));
   const mask = root.querySelector('.business-number-mask');
   const resetChoices=loadBusinessClasses&&createBusinessClassification(root,loadBusinessClasses);
-  root.querySelector('[data-app-back]').onclick = () => back();
+  const previous=root.querySelector('[data-app-back]');
+  previous.append(directionArrow(root.ownerDocument,'left'));
+  previous.onclick = () => back();
 
   function error(input, message) {
     input.setAttribute('aria-invalid', String(Boolean(message)));

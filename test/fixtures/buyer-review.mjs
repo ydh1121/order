@@ -2,7 +2,7 @@
 // All member state is synthetic. The host can retain only expiry and read state.
 import {createOrderApp as boot} from '../../web/app.mjs';
 import {mountIntroduction as mount} from '../../web/introduction.mjs';
-import {mountSiteDirectoryChoice} from '../../web/business-directory.mjs';
+import {installAvatar,mountSiteDirectoryChoice,prepareBusinessLogo} from '../../web/business-directory.mjs';
 import {validNotificationPreferences} from '../../web/notification-preferences-ui.mjs';
 
 const url=new URL(location.href);
@@ -28,7 +28,15 @@ let code='',ended=false;
 let ready=false,requested=false,examples,preferences,resolveReady;
 let deviceAlerts=false;
 const session=new AbortController();
+const logos=new Map();
 const memberAdapter={
+  prepareBusinessFields(fields,signal){
+    check(signal);
+    return prepareBusinessLogo(fields,{adapter:memberAdapter,signal,
+      readLogo:id=>logos.get(id)||'',
+      writeLogo(id,value){check(signal);if(value)logos.set(id,value);else logos.delete(id);}
+    });
+  },
   mountSiteDirectory(root){
     return mountSiteDirectoryChoice(root,{adapter:memberAdapter,signal:session.signal,
       active:()=>!ended&&account.authenticated===true});
@@ -61,7 +69,7 @@ function receiveExamples(value){
 }
 function endSession(){
   ended=true;session.abort();code='';account.authenticated=false;account.unread=0;
-  deviceAlerts=false;examples=preferences=null;replay.clear();resolveReady();
+  deviceAlerts=false;examples=preferences=null;replay.clear();logos.clear();resolveReady();
 }
 function check(signal){
   if(ended||signal?.aborted)throw new DOMException('Review ended','AbortError');
@@ -136,6 +144,7 @@ const account={
 // A new, signed-out frame always starts with both unavailable again.
 function useBuyerExamples(){
   if(!account.authenticated||ended)return;
+  installAvatar(window);
   for(const [id,value] of [['qa-lab-address','synthetic'],['qa-lab-dns','example-route']]){
     const control=document.getElementById(id);
     control.value=value;

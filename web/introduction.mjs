@@ -212,11 +212,11 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   // Only an authenticated provider supplies the buyer's own projections.
   // Account data never goes in the URL, history entry or persistent storage.
   const context=win.ORDER_BRAND_ACCOUNT_CONTEXT,adapter=context?.memberAdapter,menu=brand?.__orderAccountMenu;
+  const style=doc.createElement('style');
+  style.nonce=doc.querySelector('script[nonce],style[nonce]')?.nonce||'';
+  style.textContent=sharedArrowCss+(menu&&adapter?memberFormCss+issuedPassCss+savedQuoteCss+managementCss+notificationCss+businessDirectoryCss+savedBusinessActionsCss+createCommonControlPaint(doc).switchCss:'');
+  doc.head.append(style);
   if(menu&&adapter){
-    const style=doc.createElement('style');
-    style.nonce=doc.querySelector('script[nonce],style[nonce]')?.nonce||'';
-    style.textContent=memberFormCss+sharedArrowCss+issuedPassCss+savedQuoteCss+managementCss+notificationCss+businessDirectoryCss+savedBusinessActionsCss+createCommonControlPaint(doc).switchCss;
-    doc.head.append(style);
     const renderProfile=context.renderPanel;
     const setUnread=count=>{if(member()){context.unread=count;menu.setUnread(count);}};
     const inbox={adapter,createCommonControlPaint,setUnread};
@@ -234,7 +234,8 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
       if(screen==='business'){
         container.className='product-panel-body mgmt-business';
         const services=createFieldControls({document:doc});
-        const directory=mountBusinessDirectory({root:container,adapter,regions,services,signal,bindMenu:bindQuantityMenu});
+        const directory=mountBusinessDirectory({root:container,adapter,regions,services,signal,bindMenu:bindQuantityMenu,
+          prepareFields:fields=>adapter.prepareBusinessFields?.(fields,signal)});
         previous.directory=directory;
         signal.addEventListener('abort',()=>{directory.dispose();services.dispose();},{once:true});
       }else if(screen==='notifications'){

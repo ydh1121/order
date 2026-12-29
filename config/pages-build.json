@@ -52,12 +52,12 @@
     {
       "source": "web/business-verification.css",
       "output": "business-verification.css",
-      "sha256": "89c87dfe0ba93c29a66776e62b7106dc4c19a0793440d9728f048dee78a0572a"
+      "sha256": "fa5913e702d1fe0fa8b21a5d9c115fe33ecc01421632b90489abe18e2ca9cf03"
     },
     {
       "source": "web/business-verification.mjs",
       "output": "business-verification.mjs",
-      "sha256": "af6849c08f4e85d465d9a0e79ca3ddddfc0a4cf10fd9de8898d3b2f02b4208ae"
+      "sha256": "a029ac9c7111b6e2c0ea1e02cab53b914e2cb4fc6b760aa22475a6e3cd6fcfaf"
     },
     {
       "source": "web/address-contract.mjs",
@@ -272,7 +272,7 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "196eddcd7ea1ad6b6f2de84839be959451fde671a6f8474ba3e9ace64dddeb7f"
+      "sha256": "179d39102a3288c9f3c78f8cb09b99cdcff10bf672998ac306892aed62cde177"
     },
     {
       "source": "web/introduction.css",
@@ -307,7 +307,7 @@
     {
       "source": "web/business-directory.mjs",
       "output": "business-directory.mjs",
-      "sha256": "ed3ce0298f577d842fde0e47cf2474a559eeeec886ad899f07f063c12e046be2"
+      "sha256": "6031e66e8b746f855e09af1bc019fb280816cd7e275e570c3584de68da73b566"
     },
     {
       "source": "web/issued-pass.mjs",
@@ -342,7 +342,7 @@
     {
       "source": "web/notification-preferences-ui.mjs",
       "output": "notification-preferences-ui.mjs",
-      "sha256": "0facdc5a6360f98c76f2babe14d03bd94d94dc2fce0a74372a4e28e0b81b175b"
+      "sha256": "328d802e67173039c45f95f7d99f6e4822bd07a743ff4f3e1522d8b94a022055"
     },
     {
       "source": "web/notifications.mjs",
