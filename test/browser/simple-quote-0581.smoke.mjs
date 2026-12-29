@@ -61,6 +61,13 @@ async function region(p,{count='1',rootCode='1100000000',leafCode='1168000000'}=
 async function order(p,kind='ONCE',basis=''){await stage(p,'q4');await p.locator(`[data-simple-kind="${kind}"]`).click();await waitSimple(p,'orderKind',kind);if(basis){await p.locator(`[data-simple-basis="${basis}"]`).click();await waitSimple(p,'flexBasis',basis);}}
 async function dateField(p){const field=p.locator('#simple-preferred-date[data-order-date-field][data-readonly="false"]');assert.equal(await field.count(),1,'one real inline editable date owner');return field;}
 async function dateParts(p){const field=await dateField(p);return Object.fromEntries(await Promise.all(['year','month','day'].map(async key=>[key,await field.locator(`[data-order-date-part="${key}"]`).inputValue()])));}
+async function clearPreferredDay(p){
+ const field=await dateField(p);
+ assert.equal(await p.locator('#simple-date-clear').count(),0);
+ const day=field.locator('[data-order-date-part="day"]');
+ await day.fill('');await day.press('Enter');
+ await waitSimple(p,'preferredDate','');
+}
 async function chooseDate(p,key=null){const field=await dateField(p);await field.locator('[data-order-calendar-open]').click();const day=p.locator(key?`#order-common-calendar[open] [data-order-calendar-key="${key}"]`:'#order-common-calendar[open] [data-order-calendar-key]:not([disabled])').first();const selected=await day.getAttribute('data-order-calendar-key');assert.match(selected,/^\d{4}-\d{2}-\d{2}$/);await day.click();await p.locator('#order-common-calendar').waitFor({state:'hidden'});await waitSimple(p,'preferredDate',selected);return selected;}
 function legacyEnvelope({count='0',unknown=true,interest=false}={}){return {schemaVersion:9,generation:'qa-schema9-original',revision:7,state:'data',data:{lines:[{id:'legacy-simple-line',housing:'4',size:'대란',pack:'30',qty:'6050',qtyUnit:'each',qtyDisplayUnit:'tray',price:'10000'}],current:'legacy-simple-line',locations:[],allocations:[],open:'q1',allocationRevision:0,simpleQuote:{version:'provisional-0581-1',snapshotId:'ORDER-PARTIAL-20261112-063305-R1',specUnknown:unknown,consultationInterest:interest,monthlyScope:'UNCONFIRMED',siteCount:count,regionsDiffer:false,sharedRegion:'서울특별시 관악구 신림동',sites:[],orderKind:'ONCE',flexBasis:'MONTH',preferredDate:''}},receipts:[],migration:null,updatedAt:1794430000000};}
 async function seedLegacy(p,value){await p.goto(base+'/__simple0583-fixture');await p.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key:SIMPLE_KEY,value});await p.goto(base+'/?mode=simple#/home');await ready(p);}
@@ -491,13 +498,15 @@ try{
  });
  await check('S83_19_PARTIAL_DATE_BLOCKS_NEXT_CLEAR_ONE_COMPLETE_ENTER_ONE',async({p})=>{
   await known(p);await order(p);const selected=await chooseDate(p),before=await raw(p),n=await writes(p),field=await dateField(p);await field.locator('[data-order-date-part="month"]').fill('');await field.locator('[data-order-date-part="month"]').press('Enter');assert.equal(await raw(p),before);assert.equal(await writes(p),n);await p.locator('#q4-next').click();assert.equal(await p.locator('#section-q4').getAttribute('data-open'),'true');assert.equal((await dateParts(p)).month,'');assert.equal(await raw(p),before);
-  await p.locator('#simple-date-clear').click();await waitSimple(p,'preferredDate','');assert.equal(await writes(p),n+1);await p.locator('#simple-date-clear').click();await ready(p);assert.equal(await writes(p),n+1);
+  await field.locator('[data-order-date-part="month"]').fill(String(Number(selected.split('-')[1])));
+  await clearPreferredDay(p);assert.equal(await writes(p),n+1);
+  await clearPreferredDay(p);await ready(p);assert.equal(await writes(p),n+1);
   const [year,month,day]=selected.split('-');for(const [part,value]of Object.entries({year,month,day}))await field.locator(`[data-order-date-part="${part}"]`).fill(String(Number(value)));await field.locator('[data-order-date-part="day"]').press('Enter');await waitSimple(p,'preferredDate',selected);assert.equal(await writes(p),n+2);await field.locator('[data-order-date-part="day"]').press('Enter');await ready(p);assert.equal(await writes(p),n+2);
  });
  await check('DATE_CLEAR_PRESERVES_FIRST_CLICK_AT_SCROLL_END',async({p})=>{
   await p.setViewportSize({width:390,height:844});
   await known(p);await order(p);await chooseDate(p);
-  await p.locator('#simple-date-clear').click();await waitSimple(p,'preferredDate','');
+  await clearPreferredDay(p);
   const before=await simple(p);
   await p.evaluate(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
   await p.locator('#q4-next').click();
@@ -505,7 +514,7 @@ try{
   assert.deepEqual(await simple(p),before,'leaving the empty date field keeps the quote intact');
  });
  await check('S83_20_STALE_INLINE_DATE_COMMIT_PRESERVES_WINNING_TRANSACTION',async({p})=>{
-  await known(p);await order(p);const selected=await chooseDate(p);await p.locator('#simple-date-clear').click();await waitSimple(p,'preferredDate','');const field=await dateField(p),[year,month,day]=selected.split('-');for(const [part,value]of Object.entries({year,month,day}))await field.locator(`[data-order-date-part="${part}"]`).fill(String(Number(value)));
+  await known(p);await order(p);const selected=await chooseDate(p);await clearPreferredDay(p);const field=await dateField(p),[year,month,day]=selected.split('-');for(const [part,value]of Object.entries({year,month,day}))await field.locator(`[data-order-date-part="${part}"]`).fill(String(Number(value)));
   const winner=await p.evaluate(async key=>{const {createBrowserStorage}=await import('/storage.mjs'),store=createBrowserStorage({key,lockName:'order-simple-prework-0581',migrateLegacy:false}),loaded=await store.load(),data=structuredClone(loaded.data);data.simpleQuote.consultationInterest=true;return await store.commit(data,{expectedRevision:loaded.revision,expectedToken:loaded.versionToken,transactionId:'candidate0583-other-writer'});},SIMPLE_KEY);assert.equal(winner.ok,true);const winningRaw=await raw(p),n=await writes(p);await field.locator('[data-order-date-part="day"]').press('Enter');await p.waitForFunction(()=>document.documentElement.dataset.storageStatus==='CONFLICT');await ready(p);assert.equal(await raw(p),winningRaw);assert.equal(await writes(p),n);assert.equal((await simple(p)).preferredDate,'');assert.equal((await simple(p)).consultationInterest,true);assert.deepEqual(await dateParts(p),{year:String(Number(year)),month:String(Number(month)),day:String(Number(day))});assert.equal(await p.locator('#section-q4').getAttribute('data-open'),'true');
  });
  await check('S83_21_UNKNOWN_BUDGET_AND_MISSING_COST_NEVER_PROVE_QUOTE',async({p})=>{

@@ -1818,7 +1818,6 @@ button,input,select,textarea{font-family:inherit}
 [data-quote-mode="simple"] #q3-sites{margin-block-end:0}
 .simple-inline-order #simple-flex-basis[hidden],.simple-inline-order #simple-consult-fixed[hidden]{display:none}
 .simple-inline-order #simple-consult-fixed{margin:0;color:var(--text-secondary);font-size:var(--type-small)}
-.simple-inline-order #simple-date-clear{justify-self:end}
 @media(prefers-reduced-motion:reduce){.simple-region-field .qa-combo-menu{animation:none}}
 
 #quote-mode-dialog .q4-check-row{min-height:var(--ui-icon-target);text-align:start}
@@ -1862,10 +1861,9 @@ body:has(#page-result.active):not(:has(#receipt .oq-lock)) > .header{display:non
 body>#guest-access{font-family:var(--font)}
 body>.header:has(>.order-product-brand),body>#app.main{font-family:var(--font);width:min(432px,calc(100% - 48px));margin-inline:auto}
 body>.header:has(>.order-product-brand){position:relative;height:78px;gap:12px}
-body>#app.main:has(#page-result.active){width:min(480px,100%)}
+body>#app.main:has(>#page-home:is(.active,.leaving),#page-result.active){width:min(480px,100%)}
 @media(max-width:480px){
  body:has(#page-home.active)>.header:has(>.order-product-brand){width:calc(100% - 52px)}
- body>#app.main:has(#page-home.active){width:auto;margin-inline:clamp(18px,6.4%,40px)}
 }
 .header:has(>.order-product-brand)>.order-menu{position:absolute;left:0;top:13px;margin:0}
 .header:has(.order-menu:not([hidden]))~#app #quote-mode-switch{display:none}

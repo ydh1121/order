@@ -8,44 +8,12 @@
 </svg></div><button type="button" id="intro-signup" class="intro-signup" aria-haspopup="dialog" aria-controls="guest-access">회원가입</button></header>
 <main class="main t-page-slide" id="app" data-page="home" data-direction="forward">
 <section id="page-home" data-page-id="home" class="page t-page home active" aria-label="서비스 소개" aria-roledescription="슬라이드">
-  <div class="intro-window">
-    <div class="intro-track">
-      <section aria-label="1 / 4">
+  <template id="intro-art">
         <img class="ob-art" data-intro-art src="/assets/egg-cup.webp" alt="" width="287" height="226" fetchpriority="high" draggable="false">
-      </section>
-      <section aria-label="2 / 4" inert>
         <img class="ob-art" data-intro-art src="/assets/farm-delivery.webp" alt="" width="287" height="226" draggable="false">
-      </section>
-      <section aria-label="3 / 4" inert>
         <img class="ob-art" data-intro-art src="/assets/multiple-stores.webp" alt="" width="287" height="226" draggable="false">
-      </section>
-      <section aria-label="4 / 4" inert>
-        <div class="ob-copy"><h2>견적 모드를<br>선택해 주세요</h2></div>
-        <div class="intro-modes">
-          <button type="button" class="simple">
-            <svg viewBox="0 0 24 24" aria-hidden="true" data-intro-icon="bolt"><g data-icon-lens><path d="m13 3-8 11h6l-1 7 9-12h-6l1-6Z"/></g></svg>
-            <span>간편 견적</span>
-          </button>
-          <button type="button" class="detail" aria-haspopup="dialog" aria-controls="guest-access">
-            <svg viewBox="0 0 24 24" aria-hidden="true" data-intro-icon="file-search"><g data-icon-page><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z M14 2v5a1 1 0 0 0 1 1h5"/><g data-icon-lens><circle cx="11.5" cy="14.5" r="2.5"/><path d="M13.3 16.3 15 18"/></g></g></svg>
-            <span>상세 견적</span>
-          </button>
-        </div>
-      </section>
-    </div>
-  </div>
-  <nav class="intro-dots" aria-label="소개 페이지">
-    <button type="button" data-mf-intro="1" aria-label="소개 1페이지" aria-current="step"></button>
-    <button type="button" data-mf-intro="2" aria-label="소개 2페이지"></button>
-    <button type="button" data-mf-intro="3" aria-label="소개 3페이지"></button>
-    <button type="button" data-mf-intro="4" aria-label="소개 4페이지, 견적 모드 선택"></button>
-  </nav>
-  <button type="button" class="primary" id="start" aria-haspopup="dialog" aria-controls="guest-access">로그인</button>
-  <div class="intro-member-actions" hidden>
-    <button type="button" id="intro-member-simple">간편 견적</button>
-    <button type="button" id="intro-member-detailed">상세 견적</button>
-  </div>
-  <footer class="intro-actions"><button type="button" class="intro-info" aria-haspopup="dialog" aria-controls="order-company">사업자 정보</button></footer>
+  </template>
+  <div id="order-single"><div id="order-app-page"></div></div>
 </section>
 <section id="page-form" data-page-id="form" class="page t-page form" aria-labelledby="form-title"><h1 id="form-title" tabindex="-1">어떤 계란의 최저가를<br> 알아볼까요?</h1><div class="stack">
 <section class="accordion t-acc ui-global-stage" id="section-q1" data-open="true"><button type="button" class="accordion-trigger t-acc-head ui-global-stage-trigger" id="q2-back" data-open="q1" aria-controls="body-q1" aria-expanded="true"><span class="stage-check" aria-hidden="true"><svg viewBox="0 0 20 20" width="13" height="13" focusable="false"><path d="m4.5 10 3.7 3.5 7.3-7.2" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="qcopy"><strong>계란 규격</strong></span><span class="chev t-acc-chevron ui-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" width="17" height="17"><path d="M4 6.5L8 10.5L12 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><div class="accordion-body t-acc-panel" id="body-q1"><div class="t-acc-panel-inner">
@@ -72,7 +40,7 @@
 <div id="email-notice" class="info-panel" hidden role="status">회원가입과 사업자 확인 기능은 아직 연결되지 않았습니다. 실제 납품가는 이 화면에서 조회되지 않습니다.</div>
 </section>
 </main>
-<footer class="quote-company"><button id="quote-company" type="button" aria-haspopup="dialog" aria-controls="order-company">사업자 정보</button></footer>
+<div id="order-app-quote"></div>
 <section id="business-verification" hidden aria-label="사업자 정보 등록"></section>
 <dialog id="sku-dialog" data-modal-role="editor" class="q1-sku-dialog t-modal" aria-label="계란 규격 수정"><div id="sku-dialog-slot"></div><section id="sku-confirm" class="q1-confirm" aria-labelledby="sku-confirm-title" aria-describedby="sku-confirm-copy" hidden><h2 id="sku-confirm-title" tabindex="-1">변경 내용을 저장할까요?</h2><div class="q1-confirm-message"><p id="sku-confirm-copy"></p></div><div class="sku-editor-actions ui-transaction-group"><button type="button" class="ui-transaction-action" id="sku-confirm-back">돌아가기</button><button type="button" class="ui-transaction-action ui-transaction-action--primary" id="sku-confirm-commit">변경 후 저장</button></div></section></dialog>
 <dialog id="sku-delete-dialog" class="q1-sku-dialog q1-delete-dialog t-modal" aria-labelledby="sku-delete-copy" aria-describedby="sku-delete-identity"><p id="sku-delete-copy">이 계란을 삭제할까요?</p><p id="sku-delete-identity"></p><p id="sku-delete-error" class="err" role="alert" hidden></p><div class="sku-delete-actions ui-transaction-group"><button type="button" class="ui-transaction-action" id="sku-delete-cancel">취소</button><button type="button" class="ui-transaction-action ui-transaction-action--danger" id="sku-delete-commit">삭제</button></div></dialog>
@@ -127,30 +95,6 @@
     <div id="access-content"></div>
     <p id="guest-message">계정 연결을 준비하고 있어요. 입력 내용은 전송하거나 저장하지 않아요.</p>
     <button type="button" id="guest-close">돌아가기</button>
-  </div>
-</dialog>
-<dialog id="order-company" class="order-sheet" aria-label="사업자 정보">
-  <div class="company-handle"><button type="button" aria-label="사업자 정보 닫기" autofocus></button></div>
-  <div class="company-scroll">
-    <span class="ob-dots-logo" aria-hidden="true"></span>
-    <nav aria-label="정책과 고객지원">
-      <button type="button" data-info="terms" aria-expanded="false">이용약관</button>
-      <button type="button" data-info="privacy" aria-expanded="false">개인정보 처리방침</button>
-      <button type="button" data-info="delivery" aria-expanded="false">배송·취소·환불</button>
-      <button type="button" data-info="support" aria-expanded="false">고객지원</button>
-    </nav>
-    <section class="ob-policy" hidden aria-live="polite"><p></p></section>
-    <dl>
-      <div class="ob-company-line"><dt>상호</dt><dd>미등록</dd></div>
-      <div class="ob-company-line"><dt>대표자</dt><dd>미등록</dd></div>
-      <div class="ob-company-line"><dt>사업자등록번호</dt><dd>미등록</dd></div>
-      <div class="ob-company-line"><dt>통신판매업 신고</dt><dd>미등록</dd></div>
-      <div class="ob-company-line"><dt>사업장 소재지</dt><dd>미등록</dd></div>
-      <div class="ob-company-line"><dt>고객센터</dt><dd>미등록</dd></div>
-      <div class="ob-company-line"><dt>이메일</dt><dd>미등록</dd></div>
-      <div class="ob-company-line"><dt>호스팅 제공자</dt><dd>Cloudflare</dd></div>
-    </dl>
-    <p class="ob-copyright">© Order.ooo</p>
   </div>
 </dialog>
 </body></html>

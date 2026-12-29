@@ -259,7 +259,7 @@ test('R16 unresolved invalid numeric text cancels a held Q4 write without replac
 });
 
 test('R05 current transaction email proof reaches site and final gates without promoting global UNKNOWN', () => {
-  const siteNode = commonAst.body.find(node => node.type === 'ExpressionStatement' && node.expression.type === 'AssignmentExpression' && node.expression.left.property?.name === 'OrderSiteContract');
+  const siteNode = find(commonAst, node => node.type === 'ExpressionStatement' && node.expression.type === 'AssignmentExpression' && node.expression.left.property?.name === 'OrderSiteContract');
   const proof = {state: 'VALID', ttl: 0}, email = 'local@example.test';
   let active = true;
   const context = vm.createContext({inspectQ4Groups,window: {}, addressStatus: () => ({valid: true}),
@@ -309,7 +309,7 @@ async function coordinatorHarness(seed = restored('FLEX')) {
     // Clone across VM realms so the real storage strict plain-object validator
     // sees the same realm it receives from the actual browser coordinator.
     setTimeout:(callback)=>{const id=++feedbackSequence;feedbackTimers.set(id,callback);return id;},clearTimeout:id=>feedbackTimers.delete(id),
-    initial: loaded, storage: {commit: (data, options) => storage.commit(structuredClone(data), options)}, projectStoredPayload: value => projectStoredPayload(structuredClone(value)), structuredClone, JSON, Promise,
+    environment:null, initial: loaded, storage: {commit: (data, options) => storage.commit(structuredClone(data), options)}, projectStoredPayload: value => projectStoredPayload(structuredClone(value)), structuredClone, JSON, Promise,
     projectQuoteInput,quoteService:{reconcileRevision:revision=>quoteRevisions.push(revision)},
     document: {documentElement: {dataset: {}}, querySelector: () => null}, $, ident: () => 'review-save-' + (++nextId),
     refreshCompletionBadges: () => {},

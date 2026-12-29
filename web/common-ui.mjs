@@ -8,6 +8,17 @@ import './contact-ui.mjs';
 /* MSG0481 reimplementation from verified MSG0478 bytes.
  * Pure weekly/month-day contract shared by rendering, selection, bridge and page verdict.
  * This does not schedule real deliveries or silently repair legacy data. */
+let controls,validation,errors;
+export {controls as CODE1_UI,validation as CODE1_ORDER_VALIDATION,errors as CODE1_ORDER_ERRORS};
+export function installRegularQuoteUI(environment){
+const document=environment?.document??globalThis.document;
+const window=environment?.window??globalThis.window;
+const history=environment?.history??globalThis.history;
+const location=environment?.location??globalThis.location;
+const requestAnimationFrame=environment?.requestAnimationFrame??globalThis.requestAnimationFrame.bind(globalThis);
+const cancelAnimationFrame=environment?.cancelAnimationFrame??globalThis.cancelAnimationFrame.bind(globalThis);
+const matchMedia=environment?.matchMedia??globalThis.matchMedia.bind(globalThis);
+
 window.OrderRepeatContract=Object.freeze((()=>{
  const days=Object.freeze(['월','화','수','목','금','토','일']);
  const periods=Object.freeze({'매주':1,'2주':2,'3주':3,'4주':4,'매월':0});
@@ -278,7 +289,7 @@ window.OrderModalShell=Object.freeze((()=>{
  }
  function restoreFocus(rec){
   const target=typeof rec?.returnFocus==='function'?rec.returnFocus():rec?.returnFocus;
-  const parent=top();if(target?.isConnected&&(!parent||parent.contains(target)))target.focus({preventScroll:true});
+  const parent=top();if(target?.isConnected&&(!parent||parent.contains(target))&&(!environment||environment.canFocus()))target.focus({preventScroll:true});
  }
  function release(dialog,after){
   const rec=entries.get(dialog);if(!rec){after?.();return;}
@@ -402,11 +413,11 @@ window.OrderModalShell=Object.freeze((()=>{
   dialog.dataset.modalVariant=variant;dialog.dataset.modalRole=role||declaredRoles.get(dialog)||(dialog.classList.contains('ui-compact-confirm')||dialog.classList.contains('q1-delete-dialog')?'confirm':variant==='editor'?'editor':'selection');dialog.classList.remove('is-closing');dialog.style.opacity='';dialog.style.transform='';
   dialog.dataset.modalContentSize=contentSize;delete dialog.dataset.modalResizing;
   if(!bound.has(dialog))bind(dialog,()=>close(dialog));
-  viewport(dialog);paintLock(dialog);try{if(!dialog.open)dialog.showModal();}catch(error){release(dialog);throw error;}if(variant==='editor')resize(dialog,null,{animate:false});
+  viewport(dialog);paintLock(dialog);try{if(!dialog.open){if(environment)environment.showModal(dialog);else dialog.showModal();}}catch(error){release(dialog);throw error;}if(variant==='editor')resize(dialog,null,{animate:false});
   registerHistory(dialog,rec,old,history);
   dialog.classList.add('is-open');
   if(!less()){const epoch=rec.epoch;present(dialog,rec,0,1,time('--ui-modal-fade-open',200)).then(()=>{if(entries.get(dialog)===rec&&rec.epoch===epoch&&!rec.closing)cancelMotion(rec);},()=>{});}
-  if(initialFocus){const t=typeof initialFocus==='function'?initialFocus():initialFocus;t?.focus({preventScroll:true});revealFocusedControl(dialog);}
+  if(initialFocus&&(!environment||environment.canFocus())){const t=typeof initialFocus==='function'?initialFocus():initialFocus;t?.focus({preventScroll:true});revealFocusedControl(dialog);}
   return rec.epoch;
  }
  function close(dialog,{after=null,immediate=false}={}){
@@ -424,7 +435,7 @@ window.OrderModalShell=Object.freeze((()=>{
  }
  let resizeFrame=0;const resizeViewport=()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{entries.forEach((r,d)=>{if(d.open&&!r.closing){viewport(d);if(r.variant==='editor')resize(d,null,{animate:false});else revealFocusedControl(d);d.dispatchEvent?.(new window.Event("order-modal-viewport"));}});});};
  window.addEventListener('resize',resizeViewport);window.visualViewport?.addEventListener('resize',resizeViewport);window.visualViewport?.addEventListener('scroll',resizeViewport);
- return {open,close,bind,requestClose,resize,sync:paintLock,inspect:()=>({activeIds:[...entries.keys()].filter(d=>d.open).map(d=>d.id),pendingDiscard:discardSession?{dialog:discardSession.owner.id,reason:discardSession.reason,session:discardSession.rec.session}:null,events:events.map(e=>({...e}))}),get activeIds(){return [...entries.keys()].filter(d=>d.open).map(d=>d.id);}};
+ return {destroy(){version++;for(const dialog of [...entries.keys()].reverse())close(dialog,{immediate:true});cancelAnimationFrame(resizeFrame);},open,close,bind,requestClose,resize,sync:paintLock,inspect:()=>({activeIds:[...entries.keys()].filter(d=>d.open).map(d=>d.id),pendingDiscard:discardSession?{dialog:discardSession.owner.id,reason:discardSession.reason,session:discardSession.rec.session}:null,events:events.map(e=>({...e}))}),get activeIds(){return [...entries.keys()].filter(d=>d.open).map(d=>d.id);}};
 })());
 /* MSG0465: one optional desired-date policy for renderer, keyboard, draft and committed state.
    This is a user preference, NOT a delivery reservation or supplier-calendar engine. */
@@ -649,6 +660,5 @@ const CODE1_ORDER_ERRORS=(()=>{
  }
  return Object.freeze({applyAll,navigateTo,clear,findTarget:uiMap,activeIssues:()=>activeIssues.slice()});
 })();
-
-
-export {CODE1_UI,CODE1_ORDER_VALIDATION,CODE1_ORDER_ERRORS};
+ controls=CODE1_UI;validation=CODE1_ORDER_VALIDATION;errors=CODE1_ORDER_ERRORS;
+}

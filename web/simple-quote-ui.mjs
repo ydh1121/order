@@ -15,7 +15,7 @@ export function createSimpleQuoteUI({bridge}){
  const regionOwners=new Map();let mounted=false,numeric=null,latestWrite=Promise.resolve({ok:true}),q3Pending=false,q4Pending=false,localGeneration=0,forceSync=false;
  let period=null,countDraft=false,countEdited=false;
  let date=null,dateMode=null,dateBaselineParts=null,dateDirty=false,dateLocalValue='',dateListeners=[],dateFinalizing=false;
- const notify=()=>{refreshDateClear();bridge.notify?.();};
+ const notify=()=>{bridge.notify?.();};
  const id=()=>`simple-site-${crypto.randomUUID()}`;
  function write(next){
   const unchanged=JSON.stringify(next)===JSON.stringify(get()),prior=latestWrite;let request;
@@ -72,22 +72,10 @@ export function createSimpleQuoteUI({bridge}){
     if(!q3InputValid()||!inspectSimpleQuote(bridge.getState()).stages.q3.ready){focusQ3();return;}bridge.error('err-q3','');closeRegions();bridge.openStage('q4');
    }finally{q3Pending=false;}
   };
-  $('allocations-delivery').innerHTML='<div class="simple-quote-fields simple-inline-order"><section class="qa-form-section"><div class="simple-order-picker"><div id="simple-order-kinds"></div><div id="simple-flex-basis"></div></div></section><section class="qa-form-section"><div id="simple-date-slot"></div><button type="button" class="ui-copy-action" id="simple-date-clear">희망일 지우기</button><p class="ui-field-error ui-feedback-sr" id="simple-order-error" role="alert" hidden></p></section></div>';
+  $('allocations-delivery').innerHTML='<div class="simple-quote-fields simple-inline-order"><section class="qa-form-section"><div class="simple-order-picker"><div id="simple-order-kinds"></div><div id="simple-flex-basis"></div></div></section><section class="qa-form-section"><div id="simple-date-slot"></div><p class="ui-field-error ui-feedback-sr" id="simple-order-error" role="alert" hidden></p></section></div>';
   period=bindCalculatorPeriod($('simple-order-kinds'),$('simple-flex-basis'),kinds,(orderKind,flexBasis)=>{
    write({...get(),orderKind,flexBasis});bridge.error('err-q4','');paintOrder();renderDate();notify();
   },bridge.periodOptions);
-  if(bridge.clearByDay){$('simple-date-clear').remove();return;}
-  $('simple-date-clear').onclick=()=>{if(!date)return;date.sync('');dateLocalValue='';dateBaselineParts=JSON.stringify(date.parts());dateDirty=false;date.setError('');bridge.error('simple-order-error','');write({...get(),preferredDate:''});notify();};
-  $('simple-date-clear').addEventListener('blur',event=>{
-   // Do not move the pressed control between pointer down and click at the end of the page.
-   const next=event.relatedTarget;
-   if(next?.matches?.(':active'))next.addEventListener('click',refreshDateClear,{once:true,capture:true});
-   else refreshDateClear();
-  });
- }
- function refreshDateClear(){
-  const clear=$('simple-date-clear');
-  if(clear)clear.hidden=!dateDirty&&!get().preferredDate&&!date?.value&&document.activeElement!==clear;
  }
  async function finishOrder(){
    if(q4Pending)return;q4Pending=true;const generation=localGeneration,openingStage=bridge.getState().open;
@@ -194,13 +182,13 @@ export function createSimpleQuoteUI({bridge}){
   // Date owner handles normalization first. Its Enter stopPropagation does not
   // prevent this same-root listener; calendar opening is never a save boundary.
   on('keydown',event=>{if(event.key==='Enter'&&event.target.matches('[data-order-date-part]')&&!event.isComposing&&event.keyCode!==229)void finishDate();});
-  on('focusout',event=>{if(!event.target.matches('[data-order-date-part]')||root.contains(event.relatedTarget)||event.relatedTarget?.id==='simple-date-clear'||event.relatedTarget?.closest?.('#order-common-calendar')||$('order-common-calendar')?.open)return;void finishDate();});
+  on('focusout',event=>{if(!event.target.matches('[data-order-date-part]')||root.contains(event.relatedTarget)||event.relatedTarget?.closest?.('#order-common-calendar')||$('order-common-calendar')?.open)return;void finishDate();});
  }
  async function finishDate(){
   if(!date||dateFinalizing)return {ok:!dateEditing()};dateFinalizing=true;
   try{
    const result=date.commit(),parts=date.parts(),changed=JSON.stringify(parts)!==dateBaselineParts,value=date.value;
-   if(bridge.clearByDay&&get().preferredDate&&changed&&!parts.day&&parts.year&&parts.month&&date.inspect().valid){
+   if(get().preferredDate&&changed&&!parts.day&&parts.year&&parts.month&&date.inspect().valid){
     date.sync('');date.setError('');dateLocalValue='';dateBaselineParts=JSON.stringify(date.parts());dateDirty=false;
     const saved=write({...get(),preferredDate:''});notify();return await saved;
    }
@@ -212,7 +200,7 @@ export function createSimpleQuoteUI({bridge}){
  }
  function focusDraft(){const field=$('simple-preferred-date');const inputs=[...field?.querySelectorAll('[data-order-date-part]')||[]];(inputs.find(input=>!input.value)||inputs.at(-1))?.focus({preventScroll:true});}
  function resetLocal(){localGeneration++;countDraft=false;closeRegions();for(const owner of regionOwners.values())owner.destroy();regionOwners.clear();$('simple-site-regions')?.replaceChildren();disposeDate();dateMode=null;dateDirty=false;dateBaselineParts=null;dateLocalValue='';forceSync=true;}
- function render(){mount();const value=get();if(forceSync||!countDraft&&document.activeElement!==$('simple-site-count'))numeric.replace($('simple-site-count'),value.siteCount);$('simple-regions-differ').checked=value.regionsDiffer;renderRegions(value);paintOrder();renderDate();refreshDateClear();forceSync=false;}
+ function render(){mount();const value=get();if(forceSync||!countDraft&&document.activeElement!==$('simple-site-count'))numeric.replace($('simple-site-count'),value.siteCount);$('simple-regions-differ').checked=value.regionsDiffer;renderRegions(value);paintOrder();renderDate();forceSync=false;}
  return Object.freeze({
   destroy(){$('simple-site-count')?.removeEventListener('blur',onCountBlur);period?.destroy();resetLocal();numeric?.destroy();},
   refreshLabels(){if(mounted)renderRegions(get());},

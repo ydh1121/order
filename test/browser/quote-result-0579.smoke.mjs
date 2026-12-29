@@ -43,7 +43,14 @@ async function nodesStable(){assert.equal(await page.evaluate(()=>Object.entries
 async function text(id){return (await page.locator('#'+id).textContent()).replace(/[,\s]/g,'');}
 async function noSupplyAmount(){assert.doesNotMatch(await text('quote-supply-value'),/\d/);assert.doesNotMatch(await text('quote-outcome-value'),/\d/);}
 async function finish(requestId,kind='valid'){await page.evaluate(({requestId,kind})=>window.__quote0579.finish(requestId,kind),{requestId,kind});}
-async function nativeWrites(){return page.evaluate(()=>window.__quote0579NativeWrites.length);}
+async function nativeWrites(){
+  const mutations=await page.evaluate(()=>window.__quote0579NativeWrites);
+  // The approved graph records its one-time guide on first presentation.
+  // A preference may contain precisely "seen", never a result or quote.
+  const guide=mutations.filter(item=>item.guideSeen===true);
+  assert.ok(guide.length<=1,'guide presentation is written at most once');
+  return mutations.length-guide.length;
+}
 
 try{
   await mkdir(evidence,{recursive:true});
@@ -99,7 +106,7 @@ try{
     const RealDate=Date,instant=RealDate.parse(fixed);
     window.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[instant]));}static now(){return instant;}};
     const set=Storage.prototype.setItem,remove=Storage.prototype.removeItem;window.__quote0579NativeWrites=[];
-    Storage.prototype.setItem=function(key,value){window.__quote0579NativeWrites.push({op:'set',key:String(key)});return set.call(this,key,value);};
+    Storage.prototype.setItem=function(key,value){window.__quote0579NativeWrites.push({op:'set',key:String(key),guideSeen:this===localStorage&&key==='order_result_graph_guide_v1'&&value==='seen'});return set.call(this,key,value);};
     Storage.prototype.removeItem=function(key){window.__quote0579NativeWrites.push({op:'remove',key:String(key)});return remove.call(this,key);};
   },browserTime);
   await context.route('**/*',async route=>{
@@ -140,6 +147,7 @@ try{
     assert.match(await text('quote-current-value'),/50000/);assert.match(await text('quote-supply-value'),/48000/);assert.match(await text('quote-outcome-value'),/2000/);
     assert.equal((await state()).proof.savingsAllowed,true);assert.equal((await state()).proof.globalMinimum,false);
     assert.deepEqual((await stored()).data,before.data);assert.equal(await nativeWrites(),writes);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('order_result_graph_guide_v1')),'seen');
     const capture='quote-complete-390.png';await page.screenshot({path:join(evidence,capture),fullPage:true});report.captures.push(capture);
   });
   await check('QR04_FAILURE_VS_EMPTY_AND_CONTRACT_RETRY_NEW_ID',async()=>{

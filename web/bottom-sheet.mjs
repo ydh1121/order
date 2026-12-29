@@ -55,6 +55,11 @@ export function mountSheetGesture(sheet, handles, {signal, reduced, close, open 
   for (const handle of [...handles,surface].filter(Boolean)) {
     for (const [event,run] of [['pointerdown',start],['pointermove',move],['pointerup',end],['pointercancel',end],['lostpointercapture',end]])
       handle.addEventListener(event,run,{signal});
+    // A fast grip drag can leave a compositor fling that consumes the next
+    // tap. Do not cancel a tap, a pinch, or scrolling inside the sheet body.
+    if(handle!==surface)handle.addEventListener('touchmove',event=>{
+      if(active&&event.cancelable&&event.touches.length===1&&Math.abs(event.touches[0].clientY-active.y)>5)event.preventDefault();
+    },{passive:false,signal});
     handle.addEventListener('click',event=>{
       if(handle===surface&&event.target!==surface)return;
       if(ignoreClick&&event.detail!==0){ignoreClick=false;event.preventDefault();event.stopImmediatePropagation();}
@@ -153,4 +158,113 @@ export function bindBottomSheet(dialog,{kind='auth',onClose}={}) {
     shell.open(dialog,{history:true,variant:'sheet',returnFocus:opener,initialFocus});
   }
   return {open,close,reset:gesture.reset};
+}
+
+export function createCompanySheet({shell,stage,api,signal,pause,resume}){
+    const w=shell.ownerDocument.defaultView;
+    const shade=shell.querySelector('.ob-shade'),modal=shade.querySelector('.ob-drawer');
+    const grip=modal.querySelector('.ob-grip'),opener=shell.querySelector('[data-company-open]');
+    let paused=[];
+    let companyHeaderInert=null,companyMotion=null,companyEpoch=0;
+    const restoreCompanyHeader=()=>{const header=api.applicationHeader?.element;if(header&&companyHeaderInert!==null){header.inert=companyHeaderInert;companyHeaderInert=null;}};
+    const controller=mountSheetGesture(modal,[grip],{signal,reduced:api.reduced,open:false,surface:shade,close:()=>show(false)});
+    function show(open,{immediate=false,restoreFocus=true}={}){
+      const wasHidden=shade.hidden||companyEpoch===0,version=++companyEpoch;
+      const from=wasHidden?undefined:w.getComputedStyle(modal).transform;
+      const {frames,timing}=sheetMotionSpec('company',open,from);
+      companyMotion?.cancel();companyMotion=null;
+      const header=api.applicationHeader?.element;
+      if(open){
+        if(header){if(companyHeaderInert===null)companyHeaderInert=Boolean(header.inert);header.inert=true;}
+        controller?.activate();pause?.();
+        if(wasHidden){
+          paused=stage.getAnimations?.({subtree:true}).filter(a=>a.playState==='running')||[];
+          for(const animation of paused)animation.pause();
+          for(const svg of stage.querySelectorAll('svg'))svg.pauseAnimations?.();
+        }
+        // The mobile sheet shares the document canvas with login. A native
+        // top-layer popover has its own viewport and backdrop in WebKit.
+        const inPage=w.matchMedia?.('(any-pointer:coarse)')?.matches;
+        if(inPage)shade.removeAttribute('popover');else shade.setAttribute('popover','manual');
+        stage.inert=true;opener.inert=true;shell.classList.add('footer-open');
+        shade.hidden=false;
+        if(!inPage&&shade.showPopover&&!shade.matches(':popover-open'))shade.showPopover();
+        // The opener is inert now. Keep Escape and Tab inside the sheet
+        // from the first frame, even while the opening motion is running.
+        grip.focus({preventScroll:true});
+      }
+      shade.dataset.sheetOpen=String(open);
+      // The curtain is already painted on the first frame. Fading a parent
+      // of the blur isolates the filter from the page until the fade ends.
+      modal.style.transform=open?'none':frames[1].transform;
+      const finish=()=>{
+        if(version!==companyEpoch||signal.aborted)return;
+        companyMotion=null;
+        if(open){controller?.reset();return;}
+        if(shade.hidePopover&&shade.matches(':popover-open'))shade.hidePopover();shade.hidden=true;modal.style.removeProperty('transform');
+        controller?.deactivate();controller?.reset();restoreCompanyHeader();stage.inert=false;opener.inert=false;shell.classList.remove('footer-open');
+        resume?.();
+        for(const animation of paused)animation.play();paused=[];
+        for(const svg of stage.querySelectorAll('svg'))svg.unpauseAnimations?.();
+        if(restoreFocus&&opener.isConnected)opener.focus({preventScroll:true});
+      };
+      if(immediate||api.reduced?.()||!modal.animate){finish();return;}
+      const motion=companyMotion=modal.animate(frames,timing);
+      motion.finished.then(()=>{
+        if(version!==companyEpoch||signal.aborted)return;
+        motion.cancel();finish();
+      },()=>{});
+    }
+    signal.addEventListener('abort',()=>{
+      companyEpoch++;companyMotion?.cancel();
+      if(shade.hidePopover&&shade.matches(':popover-open'))shade.hidePopover();
+      restoreCompanyHeader();
+    },{once:true});
+    return show;
+}
+
+export function mountQuoteCompany(root,stage,template,api){
+  if(!template||!api)return;
+  const doc=root.ownerDocument,w=doc.defaultView,ctl=new w.AbortController(),{signal}=ctl;
+  const shell=doc.createElement('div');shell.className='ob quote-company';
+  const fragment=template.content.cloneNode(true);
+  shell.append(fragment.querySelector('footer'));root.append(shell);
+  let show,shade,modal;
+  const close=()=>{if(shade&&!shade.hidden)show(false,{immediate:true,restoreFocus:false});};
+  root.addEventListener(api.leaveEvent||'order:leave',close,{signal});
+  shell.addEventListener('click',e=>{
+    const b=e.target.closest('button');
+    if(b?.hasAttribute('data-company-open')){
+      if(!show){
+        shell.append(fragment);shade=shell.querySelector('.ob-shade');modal=shade.querySelector('.ob-drawer');
+        show=createCompanySheet({shell,stage,api,signal});
+      }
+      show(true);return;
+    }
+    if(!show||shade.hidden)return;
+    if(e.target===shade||b?.hasAttribute('data-company-close')){show(false);return;}
+    if(b?.dataset.action==='delivery-policy'){
+      const note=modal.querySelector('.ob-policy');note.hidden=b.getAttribute('aria-expanded')==='true';
+      note.querySelector('p').textContent='배송·취소·환불 안내를 준비하고 있어요.';
+      b.setAttribute('aria-expanded',String(!note.hidden));
+    }else if(b?.dataset.mfGo){
+      const [target,state]=b.dataset.mfGo.split('/'),height=modal.getBoundingClientRect().height;
+      if(target==='help-center'&&api.onSupport){api.onSupport(modal,state,b);return;}
+      close();
+      if(target==='terms')root.dispatchEvent(new w.CustomEvent('order:footer-terms',{bubbles:true,detail:{
+        height,restore(){if(!signal.aborted&&!root.hidden){show(true,{immediate:true});b.focus({preventScroll:true});}}
+      }}));
+      api.select(target,state,b);
+    }
+  },{signal});
+  shell.addEventListener('keydown',e=>{
+    if(!shade||shade.hidden)return;
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();show(false);}
+    if(e.key==='Tab'){
+      const buttons=[...modal.querySelectorAll('button:not(:disabled)')].filter(b=>!b.closest('[hidden]'));
+      if(e.shiftKey&&doc.activeElement===buttons[0]){e.preventDefault();buttons.at(-1).focus();}
+      else if(!e.shiftKey&&doc.activeElement===buttons.at(-1)){e.preventDefault();buttons[0].focus();}
+    }
+  },{signal});
+  return ()=>{ctl.abort();shell.remove();};
 }

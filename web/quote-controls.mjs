@@ -321,3 +321,35 @@ export function mountQuoteModePresentation(root,environment){
   sync();
   return ()=>{if(disposed)return;disposed=true;observer.disconnect();cancel();media.removeEventListener?.('change',stopForPreference);doc.removeEventListener('visibilitychange',stopForPreference);};
 }
+
+const customerPress=':is(.btn,.otp-meta .signup-mail-resend,.ob.member .ob-mode,.ob.guest .ob-mode.card,.ob-login,.stage-submit,.ui-choice,.q4-item-controls button,.ui-transaction-action,.code1-text-action,.oq-actions button,#page-form .primary):not(:disabled,[aria-disabled=true],[data-magnetic-action])';
+// Some touch engines synthesize :active only after touchend. Use the same
+// press rule from first contact, without changing native activation or scroll.
+export function mountTouchPress(document,signal,extra=''){
+  const touchAction=extra?customerPress+','+extra:customerPress;
+  const view = document.defaultView, options = {capture:true, passive:true, signal};
+  let held = null;
+  function clear() {
+    held?.button.removeAttribute('data-touch-pressed');
+    held = null;
+  }
+  document.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch' || !event.isPrimary || event.button !== 0) return;
+    clear();
+    const button = event.target.closest?.('button');
+    if (!button?.matches(touchAction) || button.closest('[inert]')) return;
+    held = {button, pointerId:event.pointerId};
+    button.setAttribute('data-touch-pressed','');
+  }, options);
+  document.addEventListener('pointermove', event => {
+    if (held?.pointerId !== event.pointerId) return;
+    const {left, top, right, bottom} = held.button.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) clear();
+  }, options);
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    document.addEventListener(type, event => {if (held?.pointerId === event.pointerId) clear();}, options);
+  }
+  view.addEventListener('blur', clear, {signal});
+  document.addEventListener('visibilitychange', clear, {signal});
+  signal.addEventListener('abort', clear, {once:true});
+}

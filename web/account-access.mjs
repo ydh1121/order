@@ -20,27 +20,15 @@ const eye = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke=
 const warning = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 7v6 M12 16v1"></path></svg>';
 const chevron = '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path class="t-learn-arm t-learn-arm-top" d="M6 4L10 8"></path><path class="t-learn-arm t-learn-arm-bot" d="M10 8L6 12"></path></svg>';
 const mark = '<i class="order-choice-mark" aria-hidden="true">'+choiceCheck+'</i>';
-const methods = [
-  ['send-login-code','이메일 로그인 코드','인증코드 전송'],
-  ['send-temporary-password','임시 비밀번호','임시 비밀번호 받기'],
-  ['send-reset','새 비밀번호 설정','재설정 안내 받기']
-];
-const consents = [
-  ['required-consent','[필수] 오더 서비스 이용약관 동의','open-terms','오더 서비스 이용약관 보기','required'],
-  ['privacy-ack','[필수] 개인정보 수집 및 이용 안내를 확인했습니다','read-privacy','개인정보 수집 및 이용 안내 보기','privacy'],
-  ['ad-use','[선택] 마케팅 목적 개인정보 수집 및 이용 동의','read-ad-use','마케팅 목적 개인정보 수집 및 이용 내용 보기','optional'],
-  ['marketing-consent','[선택] 광고성 웹 푸시 수신 동의','read-optional','광고성 웹 푸시 수신 동의 내용 보기','optional']
-];
+const policyLinks={'open-terms':'required','read-privacy':'privacy','read-ad-use':'optional','read-optional':'optional'};
 const policyNames={required:'이용약관',privacy:'개인정보처리방침',optional:'마케팅 수신 동의'};
 const readerTitles={required:'오더 서비스 이용약관',privacy:'개인정보 처리방침',optional:'마케팅 수신 동의 및 기타 고지'};
-const rules=[['영문',/[a-z]/i],['숫자',/[0-9]/],['특수문자',/[^a-z0-9\s]/i],['10자 이상',/^[\s\S]{10}/]];
-const meetsPasswordRule=value=>rules.every(([,pattern])=>pattern.test(value));
 const meterText=['비밀번호를 입력해 주세요','추측하기 쉬워요','조금 더 길게 만들어 주세요','사용할 수 있는 조합이에요','강력한 비밀번호예요'];
 
 // Reuse the original local strength scale and its interruptible motion.
 // A local display estimate. The original creation rule still decides whether
 // signup or reset can proceed. Never retain the value or send it for scoring.
-function createStrengthMeter(meetsPasswordRule){
+export function createStrengthMeter(meetsPasswordRule){
   const runs=['0123456789','abcdefghijklmnopqrstuvwxyz','qwertyuiop','asdfghjkl','zxcvbnm'];
   const sequences=new Set();
   for(const row of runs){
@@ -68,8 +56,8 @@ function createStrengthMeter(meetsPasswordRule){
 }
 
 // Enhance the existing meter only when choosing a new password.
-function linkStrength(root,c,api,{strength,meterText,uid}){
-  const input=root.querySelector('[name=password]');
+export function linkStrength(root,c,api,{strength,meterText,uid}){
+  const input=root.querySelector('[name=password],[name=new-password]');
   const el=root.querySelector('.password-meter');
   if(!input||!el)return;
   const label=el.querySelector('.meter-label'),bars=[...el.querySelectorAll('.liquid-segments i')];
@@ -143,15 +131,14 @@ function linkStrength(root,c,api,{strength,meterText,uid}){
   input.addEventListener('compositionend',()=>update(true),{signal:c.signal});
   c.signal.addEventListener('abort',()=>{for(const flight of flights.values())flight.cancel();flights.clear();},{once:true});
 }
-const strength=createStrengthMeter(meetsPasswordRule);
+
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function button(text,action,kind='primary wide'){
   return `<button type="button" class="btn access-button ${kind}" data-action="${action}">${text}</button>`;
 }
-function field(name,signup=false){
-  const id='access-'+name,secret=name==='password',label=secret?'비밀번호':'이메일';
-  const hint=signup&&secret?'비밀번호 입력':label;
+function field(label,name,hint){
+  const id='access-'+name,secret=name!=='email';
   const attrs=secret?'type="password"':'type="text" inputmode="email" autocapitalize="none" spellcheck="false"';
   const toggle=secret?`<button type="button" class="field-icon password-eye" data-action="password-visibility" aria-controls="${id}" aria-label="비밀번호 표시" aria-pressed="false">${eye}</button>`:'';
   return `<label class="field access-field is-floating t-input-wrap" for="${id}"><span class="access-sr" id="${id}-label">${label} 필수</span>
@@ -160,20 +147,10 @@ function field(name,signup=false){
       <span class="inline-field-state" aria-hidden="true"></span><span class="field-error-icon" aria-hidden="true">${warning}</span>${toggle}
     </span><span class="access-sr" data-field-message id="${id}-message" aria-live="polite"></span></label>`;
 }
-function social(signup){
-  const purpose=signup?'회원가입':'로그인';
-  return `<div class="auth-separator"><span>또는</span></div><div class="social-buttons integrated-providers" role="group" aria-label="간편 ${purpose}">${Object.entries(providers).map(([id,[name,svg]])=>
+function social(mode){
+  const signup=mode==='signup',purpose=signup?'회원가입':'로그인';
+  return `<div class="social-buttons integrated-providers" role="group" aria-label="간편 ${purpose}">${Object.entries(providers).map(([id,[name,svg]])=>
     `<button type="button" class="integrated-provider" data-action="social-${id}" aria-label="${name}${signup?' 계정으로':''} ${purpose}"><img width="48" height="48" alt="" src="data:image/svg+xml;base64,${svg}"></button>`).join('')}</div>`;
-}
-function signupOptions(){
-  return `<div class="password-meter" data-level="0"><div class="liquid-segments">${'<i><b></b><em aria-hidden="true"></em></i>'.repeat(4)}</div><p class="meter-label" aria-live="polite">${meterText[0]}</p></div>
-    <div class="consent-block">${consents.map(([name,text,action,aria],i)=>`<div class="consent-line"${i===1?' hidden':''}>
-      <label class="check-row access-check"><input autocomplete="off" type="checkbox" name="${name}"${i<2?' required aria-errormessage="access-consent-error"':''}>${mark}<span>${text}</span></label>
-      <button type="button" class="consent-details t-learn" data-action="${action}" aria-label="${aria}"><span class="t-learn-chevron" aria-hidden="true">${chevron}</span></button></div>`).join('')}
-      <span class="access-sr" id="access-consent-error" data-consent-feedback role="status"></span></div>`;
-}
-function recoveryOptions(){
-  return `<fieldset class="recovery-methods"><legend>복구 방법</legend>${methods.map(([value,label])=>`<label class="access-check"><input autocomplete="off" type="radio" name="recovery-method" value="${value}"${value==='send-reset'?' checked':''}><i class="order-choice-mark" aria-hidden="true"></i>${label}</label>`).join('')}</fieldset>`;
 }
 function lookupPicker(){
   const art=(content,stroke)=>`<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${content}</svg>`;
@@ -190,28 +167,205 @@ function lookupPicker(){
         `<button type="button" data-choose="${method}" aria-label="${label}${particle} 찾기"><span class="recovery-art" aria-hidden="true">${icon}</span><span>${label}</span></button>`).join('')}</section>
     </dialog></div>`;
 }
-function formBody(mode){
-  const signup=mode==='signup',login=mode==='login',action=login?'submit-login':signup?'submit-signup':'send-reset';
-  const title=login?'로그인':signup?'Order 시작하기':'비밀번호 재설정';
-  const options=login?`<div class="auth-options"><label class="check-row access-check"><input autocomplete="off" type="checkbox" name="remember">${mark}로그인 상태 유지</label>${button('비밀번호 찾기','reset-password','text')}</div>`:signup?signupOptions():recoveryOptions();
-  return `<div class="sheet-title"><h1 tabindex="-1">${title}</h1></div><form method="dialog" novalidate autocomplete="off" data-submit-action="${action}">
-    ${field('email')}${mode==='password'?'':field('password',signup)}${options}
-    ${button(login?'로그인':signup?'이메일 인증하기':'재설정 안내 받기',action)}${mode==='password'?'':social(signup)}
-    </form>${login?`<div class="auth-footer"><span>아직 계정이 없나요?</span>${button('회원가입','signup','text blue')}</div>`:mode==='password'?lookupPicker():''}`;
+
+// Account views only render controls. The host owns the session, policies,
+// challenge lifetime, completion states and any request to a provider.
+export function createAccountViews({field,button,social,mark='',arrow='',meter,note}){
+  const separator='<div class="auth-separator"><span>또는</span></div>';
+  const emailField=options=>field('이메일','email','이메일',{type:'email',autocomplete:'email',required:true,...options});
+  const passwordField=(signup,options)=>field('비밀번호','password',signup?'비밀번호 입력':'비밀번호',{
+    type:'password',autocomplete:signup?'new-password':'current-password',required:true,...options
+  });
+  function login({email,password,warning='',submit='로그인',disabled=false}={}){
+    const form=`${emailField(email)}${passwordField(false,password)}<div class="auth-options"><label class="check-row access-check"><input type="checkbox" name="remember" autocomplete="off">${mark}로그인 상태 유지</label>${button('비밀번호 찾기','reset-password','text')}</div>${warning}${button(submit,'submit-login','primary wide',disabled?'disabled':'')}`;
+    return `<div class="auth-layout compact"><div class="sheet-title"><h1 tabindex="-1">로그인</h1></div><form method="dialog" novalidate autocomplete="off" data-submit-action="submit-login">${form}${separator}${social('login')}</form><div class="auth-footer"><span>아직 계정이 없나요?</span>${button('회원가입','signup','text blue')}</div></div>`;
+  }
+  function signup({email,password,level=0,agreed=false,missing=false,optional='',submit='이메일 인증하기',disabled=false}={}){
+    return `<div class="sheet-title"><h1 tabindex="-1">Order 시작하기</h1></div><form method="dialog" novalidate autocomplete="off" data-submit-action="submit-signup">${emailField(email)}${passwordField(true,password)}${meter(level)}
+      <div class="consent-block${missing?' consent-error':''}">
+        <label class="check-row access-check"><input type="checkbox" name="required-consent" required aria-errormessage="access-consent-error" autocomplete="off" ${agreed?'checked':''}>${mark}<span>[필수] 오더 서비스 이용약관 동의</span></label>
+        <button type="button" class="consent-details" data-action="open-terms" aria-label="이용약관 및 개인정보처리방침 보기">${arrow}</button>
+        <label class="check-row access-check ad-use"><input type="checkbox" name="ad-use" autocomplete="off">${mark}<span>[선택] 마케팅 목적 개인정보 수집 및 이용 동의</span></label>
+        <button type="button" class="consent-details" data-action="read-ad-use" aria-label="마케팅 목적 개인정보 수집 및 이용 내용 보기" data-section="optional.5.3">${arrow}</button>
+        <label class="check-row access-check"><input type="checkbox" name="marketing-consent" autocomplete="off">${mark}<span>[선택] 광고성 웹 푸시 수신 동의</span></label>
+        <button type="button" class="consent-details" data-action="read-optional" aria-label="광고성 웹 푸시 수신 내용 보기" data-section="optional.5.4">${arrow}</button>
+      </div>${optional}<div class="sr-only access-sr" id="access-consent-error" data-consent-feedback role="status" ${missing?'':'hidden'}>${note('필수 약관에 동의해 주세요.','error')}</div>
+      ${button(submit,'submit-signup','primary wide',disabled?'disabled':'')}${disabled?'':separator+social('signup')}</form>`;
+  }
+  function bindPrivacy(root,signal,{checked=false,returnAction}={}){
+    const required=root.querySelector('[name=required-consent]'),terms=root.querySelector('[data-action=open-terms]');
+    const row=root.ownerDocument.createElement('label');
+    row.className='check-row access-check privacy-ack';
+    row.innerHTML=`<input type="checkbox" name="privacy-ack" autocomplete="off" required aria-errormessage="access-consent-error">${mark}<span>[필수] 개인정보 수집 및 이용 안내를 확인했습니다</span>`;
+    const check=row.querySelector('input'),detail=terms.cloneNode(true);
+    detail.dataset.action='read-privacy';detail.dataset.section='privacy.4.2';
+    detail.setAttribute('aria-label','개인정보 수집 및 이용 안내 보기');
+    function sync(){
+      if(required.checked)terms.after(row,detail);
+      else {check.checked=false;check.removeAttribute('aria-invalid');row.remove();detail.remove();}
+    }
+    required.addEventListener('change',sync,{signal});
+    check.addEventListener('change',()=>check.removeAttribute('aria-invalid'),{signal});
+    check.checked=Boolean(checked);sync();
+    if(returnAction==='read-privacy')(required.checked?detail:terms).focus({preventScroll:true});
+  }
+  function recovery({email}={}){
+    return `<div data-submit-action="send-reset"><div class="sheet-title"><h1 tabindex="-1">비밀번호 재설정</h1></div>${emailField(email)}${button('인증코드 전송','send-reset','primary wide')}</div>`;
+  }
+  function newPassword({password,confirm,level=0}={}){
+    return `<div data-submit-action="submit-password"><div class="sheet-title"><h1 tabindex="-1">비밀번호 재설정</h1></div>${field('새 비밀번호','new-password','비밀번호 입력',{type:'password',autocomplete:'new-password',required:true,...password})}${meter(level)}${field('비밀번호 확인','password-confirm','한 번 더 입력해 주세요',{type:'password',autocomplete:'new-password',required:true,...confirm})}<div class="bottom-actions">${button('비밀번호 바꾸기','submit-password')}</div></div>`;
+  }
+  function bindRecovery(root,signal){
+    const submit=root.querySelector('[data-action=send-reset]');
+    if(!submit)return;
+    const doc=root.ownerDocument;
+    const methods=[
+      {value:'send-login-code',label:'이메일 로그인 코드',button:'인증코드 전송'},
+      {value:'send-temporary-password',label:'임시 비밀번호',button:'임시 비밀번호 받기'},
+      {value:'send-reset',label:'새 비밀번호 설정',button:'재설정 안내 받기'}
+    ];
+    const group=doc.createElement('fieldset'),legend=doc.createElement('legend');
+    group.className='recovery-methods';legend.textContent='복구 방법';group.append(legend);
+    for(const method of methods){
+      const label=doc.createElement('label'),input=doc.createElement('input');
+      input.type='radio';input.autocomplete='off';input.name='recovery-method';input.value=method.value;
+      input.checked=method.value==='send-reset';
+      label.className='access-check';label.append(input,method.label);if(mark)input.insertAdjacentHTML('afterend','<i class="order-choice-mark" aria-hidden="true"></i>');group.append(label);
+    }
+    const sync=()=>{const checked=group.querySelector(':checked');submit.textContent=methods.find(method=>method.value===checked.value).button;};
+    group.addEventListener('change',sync,{signal});sync();submit.before(group);
+  }
+  function otp({errorId,invalid=false,expired=false,digits='',pending=false,resend='인증번호 다시 받기'}){
+    const values=digits.replace(/\D/g,'').slice(0,6);
+    return `<div data-submit-action="verify-otp"><div class="sheet-title"><h1>인증번호 입력</h1></div><div class="otp-wrap t-input ${invalid||expired?'is-error is-shaking':''}">${Array.from({length:6},(_,i)=>`<input class="otp-digit" ${expired?'disabled':''} type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="${i===0?'one-time-code':'off'}" maxlength="6" required aria-label="인증번호 ${i+1}번째 자리" aria-invalid="${invalid||expired}" aria-describedby="${errorId}" value="${values[i]||''}">`).join('')}</div>
+      <div class="row between otp-meta"><span class="${expired?'danger':'blue'}" data-otp-clock>${expired?'00분 00초':'받은 메일에서 인증번호 만료 시간을 확인해 주세요.'}</span>${button(resend,'resend','text',pending?'disabled':'')}</div>
+      <div id="${errorId}" class="sr-only" data-otp-feedback ${invalid||expired?'':'hidden'}>${note(expired?'인증번호를 다시 받아 주세요.':'인증번호가 맞지 않아요. 다시 확인해 주세요.','error')}</div>
+      <div class="surface otp-help"><h3>메일이 도착하지 않았나요?</h3><p class="muted">스팸메일함과 휴면 메일함도 확인해 주세요.</p></div><div class="bottom-actions">${button('인증하기','verify-otp','primary',expired?'disabled':'')}</div></div>`;
+  }
+  function bindOtp(root,fields,signal){
+    const clearError=()=>{if(fields.every(input=>input.disabled))return;root.querySelector('.otp-wrap')?.classList.remove('is-error','is-shaking');fields.forEach(el=>el.setAttribute('aria-invalid','false'));const msg=root.querySelector('[data-otp-feedback]');if(msg)msg.hidden=true;};
+    function fill(value,index,multiple) {
+      const digits=value.replace(/\D/g,'').slice(0,6),start=digits.length===6?0:index;
+      if(multiple)fields.slice(start).forEach(el=>el.value='');
+      [...digits].forEach((digit,j)=>{if(fields[start+j])fields[start+j].value=digit;});
+      if(!digits)fields[index].value='';
+      clearError();
+      if(digits)fields[Math.min(start+digits.length,5)]?.focus({preventScroll:true});
+    }
+    fields.forEach((input,i)=>{
+      // A single keystroke replaces this digit in the input handler. Moving
+      // between cells should never paint a selection behind the digit glyph.
+      const caret=offset=>input.setSelectionRange(offset,offset);
+      input.addEventListener('focus',()=>caret(input.value.length),{signal});
+      input.addEventListener('input',e=>{
+        if(e.isComposing)return;
+        const oneKey=e.inputType==='insertText'&&e.data?.length===1;
+        const value=oneKey?e.data:input.value;
+        if(oneKey)input.value='';fill(value,i,!oneKey&&value.replace(/\D/g,'').length>1);
+      },{signal});
+      input.addEventListener('compositionend',()=>fill(input.value,i,input.value.length>1),{signal});
+      input.addEventListener('keydown',e=>{
+        if(input.value&&e.key==='Delete')caret(0);
+        if(input.value&&e.key==='Backspace')caret(input.value.length);
+        if(e.key==='Backspace'&&!input.value&&i>0){e.preventDefault();fields[i-1].focus({preventScroll:true});}
+        if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();fields[i+(e.key==='ArrowLeft'?-1:1)]?.focus({preventScroll:true});}
+      },{signal});
+      input.addEventListener('paste',e=>{e.preventDefault();fill(e.clipboardData?.getData('text')||'',i,true);},{signal});
+    });
+  }
+  const requirements=[['영문',v=>/[a-z]/i.test(v)],['숫자',v=>/[0-9]/.test(v)],['특수문자',v=>/[^a-z0-9\s]/i.test(v)],['10자 이상',v=>v.length>=10]];
+  const meetsPasswordRule=value=>requirements.every(([,matches])=>matches(value));
+  function ruleSpans(label){
+    label.replaceChildren();
+    return requirements.map(([text],i)=>{
+      const part=label.ownerDocument.createElement('span');
+      part.textContent=text;
+      label.append(part,[', ',', ','를 포함해 ',' 입력해 주세요.'][i]);
+      return part;
+    });
+  }
+  function bindPasswordRules(root,signal,{reduced}={}){
+    const password=root.querySelector('[name=password]'),label=root.querySelector('.meter-label');
+    let started=Boolean(password.value),checking=false;
+    let parts;
+    function describe(shake=false){
+      if(!label)return;
+      label.hidden=password.disabled;
+      if(label.hidden)return;
+      if(!started){label.textContent='비밀번호를 입력해 주세요';return;}
+      parts??=ruleSpans(label);
+      // Keep the same sentence and geometry before and after the tenth character.
+      parts.forEach((part,i)=>{
+        const next=requirements[i][1](password.value)?'met':checking?'missing':'pending';
+        if(part.dataset.requirement!==next)part.dataset.requirement=next;
+        if(shake&&part.dataset.requirement==='missing'&&!reduced?.()){
+          part.animate?.([0,-2,2,-1,1,0].map(x=>({transform:'translateX('+x+'px)'})),{duration:240,easing:'ease-in-out'});
+        }
+      });
+    }
+    function edit(event){
+      if(event.isComposing)return;
+      started=true;
+      if(event.type!=='focus')checking=false;
+      describe();
+    }
+    function checkRequirements(){
+      if(password.disabled||password.readOnly)return;
+      started=true;
+      const first=!checking;
+      checking=true;
+      describe(first);
+    }
+    for(const name of ['focus','input','change','compositionend'])password.addEventListener(name,edit,{signal});
+    password.addEventListener('blur',event=>{
+      if(password.value&&event.relatedTarget?.dataset?.action!=='password-visibility')checkRequirements();
+    },{signal});
+    root.querySelector('[data-action=submit-signup]').addEventListener('click',checkRequirements,{signal});
+    describe();
+    return checkRequirements;
+  }
+  function bindSignupEditing(root,signal,{setFieldError,validEmail,isComposing}){
+    const email=root.querySelector('[name=email]'),password=root.querySelector('[name=password]');
+    // Submission also focuses the first invalid input. Only an explicit
+    // return to editing should dismiss its message and restore the caret.
+    function resumeEditing({target}){
+      if(target!==email&&target!==password)return;
+      if(!target.disabled&&!target.readOnly&&target.getAttribute('aria-invalid')==='true')
+        setFieldError(target,'');
+    }
+    let tabbing=false;
+    root.addEventListener('keydown',event=>{tabbing=event.key==='Tab';},{capture:true,signal});
+    root.addEventListener('keyup',()=>{tabbing=false;},{signal});
+    root.addEventListener('focusin',event=>{if(tabbing)resumeEditing(event);tabbing=false;},{signal});
+    root.addEventListener('click',resumeEditing,{signal});
+
+    // A blur must not steal the next tap or trigger submission validation.
+    email.addEventListener('blur',()=>{
+      if(!isComposing?.()&&email.value.trim()&&!email.disabled&&!email.readOnly)
+        setFieldError(email,validEmail(email.value)?'':'이메일 양식을 확인해 주세요');
+    },{signal});
+  }
+  return {login,signup,bindPrivacy,recovery,bindRecovery,newPassword,otp,bindOtp,bindPasswordRules,ruleSpans,meetsPasswordRule,bindSignupEditing};
 }
+
+const views=createAccountViews({field,button,social,mark,arrow:`<span class="t-learn-chevron" aria-hidden="true">${chevron}</span>`,
+  meter:()=>`<div class="password-meter" data-level="0"><div class="liquid-segments">${'<i><b></b><em aria-hidden="true"></em></i>'.repeat(4)}</div><p class="meter-label" aria-live="polite">${meterText[0]}</p></div>`,
+  note:text=>text
+});
+const meetsPasswordRule=views.meetsPasswordRule,strength=createStrengthMeter(meetsPasswordRule);
 
 export function createAccountAccess(root,{signIn}={}){
   const sheet=root.closest('dialog'),scroll=root.parentElement;
   const find=selector=>root.querySelector(selector);
   const now=()=>root.dataset.authScreen;
-  let life,composing=false,returnButton;
+  let life,composing=false,returnButton,checkPassword;
   const timers=new Map();
   function clear(){
     const lookup=find('#access-lookup');
     if(lookup?.open)window.OrderModalShell.close(lookup,{immediate:true});
     for(const timer of timers.values())clearTimeout(timer);
     timers.clear();
-    life?.abort();life=null;composing=false;returnButton=null;
+    life?.abort();life=null;composing=false;returnButton=null;checkPassword=null;
     for(const input of root.querySelectorAll('input')){
       if(input.type==='checkbox'||input.type==='radio')input.checked=false;
       else input.value='';
@@ -263,20 +417,6 @@ export function createAccountAccess(root,{signIn}={}){
     },280);
     return !message;
   }
-  function requirements(input,checking){
-    const label=find('.meter-label');
-    if(!label||checking&&label.querySelector('[data-requirement=missing]'))return;
-    const parts=rules.map(([text,pattern],i)=>{
-      const part=document.createElement('span');
-      part.textContent=text;
-      part.dataset.requirement=pattern.test(input.value)?'met':checking?'missing':'pending';
-      return [part,[', ',', ','를 포함해 ',' 입력해 주세요.'][i]];
-    });
-    label.replaceChildren(...parts.flat());
-    if(checking&&!reduced())for(const part of label.querySelectorAll('[data-requirement=missing]')){
-      part.animate([0,-2,2,-1,1,0].map(x=>({transform:'translateX('+x+'px)'})),{duration:240,easing:'ease-in-out'});
-    }
-  }
   function submit(){
     if(composing||now()==='terms')return;
     notice('');
@@ -289,21 +429,22 @@ export function createAccountAccess(root,{signIn}={}){
         : password.value && Array.from(password.value).length<10 ? '비밀번호는 10자 이상 입력해 주세요'
         : '영문, 숫자, 특수문자를 포함해 10자 이상 입력해 주세요';
       error(password,message);
-      if(signup)requirements(password,true);
+      if(signup)checkPassword();
     }
     const primary=find('.primary');
     const required=signup&&find('[name=required-consent]'),privacy=signup&&find('[name=privacy-ack]');
     if(signup){
       required.setAttribute('aria-invalid',String(!required.checked));
-      privacy.setAttribute('aria-invalid',String(required.checked&&!privacy.checked));
+      if(privacy)privacy.setAttribute('aria-invalid',String(!privacy.checked));
     }
     if(!emailOK||password?.getAttribute('aria-invalid')==='true'){
       const target=emailOK?password:email;
       target.focus({preventScroll:true});target.closest('.access-field').scrollIntoView({block:'nearest',behavior:'instant'});
       return;
     }
-    if(signup&&(!required.checked||!privacy.checked)){
-      const target=required.checked?privacy:required;
+    if(signup&&(!required.checked||!privacy?.checked)){
+      const target=required.checked&&privacy?privacy:required;
+      find('[data-consent-feedback]').hidden=false;
       find('[data-consent-feedback]').textContent=required.checked?'개인정보 수집 및 이용 안내를 확인해 주세요.':'필수 약관에 동의해 주세요.';
       target.focus({preventScroll:true});
       target.closest('label').scrollIntoView({block:'nearest',behavior:'instant'});
@@ -361,7 +502,7 @@ export function createAccountAccess(root,{signIn}={}){
       topic==='privacy'?'개인정보 수집 및 이용 안내':'마케팅 목적 개인정보 수집 및 이용과 광고성 웹 푸시 수신';
   }
   function click(event){
-    if(now()!=='login'&&event.target.matches('.access-field input'))error(event.target);
+    if(now()==='password'&&event.target.matches('.access-field input'))error(event.target);
     const button=event.target.closest('button');
     if(!button)return;
     const picker=button.closest('#access-lookup');
@@ -385,8 +526,7 @@ export function createAccountAccess(root,{signIn}={}){
       button.setAttribute('aria-pressed',String(reveal));
       return;
     }
-    const consent=consents.find(v=>v[2]===action);
-    if(consent){readTerms(button,consent[4],event.detail===0);return;}
+    if(Object.hasOwn(policyLinks,action)){readTerms(button,policyLinks[action],event.detail===0);return;}
     if(action==='signup'||action==='reset-password'){
       render(action==='reset-password'?'password':action);
       focusEntry();return;
@@ -399,56 +539,39 @@ export function createAccountAccess(root,{signIn}={}){
       window.OrderModalShell.open(dialog,{history:true,returnFocus:button,initialFocus:dialog.querySelector('[data-choose]')});
       button.setAttribute('aria-expanded','true');
       dialog.addEventListener('close',()=>button.setAttribute('aria-expanded','false'),{once:true});
-    }else if(action===find('form').dataset.submitAction)submit();
+    }else if(action===find('[data-submit-action]')?.dataset.submitAction)submit();
   }
   function change({target}){
     notice('');
-    if(target.name==='recovery-method'){
-      find('[data-action=send-reset]').textContent=methods.find(([value])=>value===target.value)[2];
-    }
     if(target.type==='checkbox')target.removeAttribute('aria-invalid');
-    if(target.name==='required-consent'||target.name==='privacy-ack')find('[data-consent-feedback]').textContent='';
-    if(target.name==='required-consent'){
-      const privacy=find('[name=privacy-ack]');
-      privacy.closest('.consent-line').hidden=!target.checked;
-      if(!target.checked){privacy.checked=false;privacy.removeAttribute('aria-invalid');}
-    }
+    if(target.name==='required-consent'||target.name==='privacy-ack')find('[data-consent-feedback]').hidden=true;
   }
   function edit({target,isComposing}){
     if(!target.matches('.access-field input')||isComposing||composing)return;
     error(target);notice('');
-    if(target.name==='password')requirements(target,false);
   }
   function render(mode){
     clear();life=new AbortController();
     const opts={signal:life.signal};
     stage(mode,mode==='login'?'로그인':mode==='signup'?'회원가입':'비밀번호 재설정');
-    root.innerHTML=`<div class="access-body${mode==='login'?' auth-layout compact':''}">${formBody(mode)}
+    const body=mode==='password'?views.recovery()+lookupPicker():mode==='signup'?views.signup():views.login();
+    root.innerHTML=`<div class="access-body">${body}
       <p class="access-notice" role="status" aria-live="polite" hidden></p></div>`;
     const choices=window.OrderEmailUI.mount(find('[name=email]'),{suggestionsOnly:true});
     life.signal.addEventListener('abort',()=>choices.cancel(),{once:true});
     if(mode==='password'){
+      views.bindRecovery(root,life.signal);
       const picker=find('#access-lookup'),shell=window.OrderModalShell;
       shell.bind(picker,()=>shell.close(picker),{beforeClose:reason=>reason!=='backdrop'});
     }
     if(mode==='signup'){
       linkStrength(root,life,{reduced},{strength,meterText,uid:key=>'access-'+key});
-      const email=find('[name=email]'),password=find('[name=password]');
-      // Tab resumes editing. Focus moved by a failed submission must keep the error visible.
-      let tabbing=false;
-      root.addEventListener('keydown',event=>{tabbing=event.key==='Tab';},opts);
-      root.addEventListener('keyup',()=>{tabbing=false;},opts);
-      root.addEventListener('focusin',({target})=>{
-        if(tabbing&&(target===email||target===password)&&target.getAttribute('aria-invalid')==='true')error(target);
-        tabbing=false;
-      },opts);
-      email.addEventListener('blur',()=>{
-        if(!composing&&email.value.trim())error(email,window.OrderEmail.parse(email.value).valid?'':'이메일 양식을 확인해 주세요',false);
-      },opts);
-      password.addEventListener('focus',()=>{if(password.getAttribute('aria-invalid')!=='true')requirements(password,false);},opts);
-      password.addEventListener('blur',event=>{
-        if(password.value&&event.relatedTarget?.dataset.action!=='password-visibility')requirements(password,true);
-      },opts);
+      views.bindPrivacy(root,life.signal);
+      checkPassword=views.bindPasswordRules(root,life.signal,{reduced});
+      views.bindSignupEditing(root,life.signal,{
+        setFieldError:(input,message)=>error(input,message,false),
+        validEmail:value=>window.OrderEmail.parse(value).valid,isComposing:()=>composing
+      });
     }
     root.addEventListener('click',click,opts);
     root.addEventListener('input',edit,opts);

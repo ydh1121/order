@@ -22,43 +22,67 @@ try{
     return route.abort();
   });
   await p.goto(url+'/');await p.waitForSelector('html[data-storage-ready=true]');
-  await p.waitForFunction(()=>[...document.querySelectorAll('.intro-track img')].every(i=>i.naturalWidth>0));
+  await p.evaluate(()=>document.fonts.ready);
   const shot=step=>p.screenshot({path:'browser-evidence/intro/'+width+'-'+step+'.png'});
-  const dots=p.locator('[data-mf-intro]');
-  const anchors=()=>p.locator('.intro-dots,#start,.intro-info').evaluateAll(list=>list.map(e=>e.getBoundingClientRect().top));
-  const positions=await anchors();
+  const intro=p.locator('#order-app-page .ob');
+  const dots=intro.locator('.ob-pages [data-mf-intro]');
+  const anchors=()=>intro.locator('.ob-pages,#start,footer [data-company-open]').evaluateAll(list=>list.map(e=>e.getBoundingClientRect().top));
+  const positions=await anchors();assert.equal(positions.length,3);
   const guidance=[
    ['우리 사업장에 맞는\n계란 최저가를 알아보세요','초기 창업자, 일반 매장 뿐만 아니라\n엔터프라이즈급 사업장까지 지원해요'],
    ['최저가에\n놀라지 마세요','가격 거품을 최대한 걷어내고\n국내 최대 규모의 농장에서 직접 배송해요'],
    ['다수 사업장도\n간편하게 견적하세요','사업장이 많거나 지역이 달라도\n자동으로 합산해서 견적을 알려드려요']
   ];
-  const copy=i=>p.locator('.intro-track > section').nth(i).locator('.ob-copy > :is(h1,h2,p)').allInnerTexts();
-  assert.deepEqual(await copy(0),guidance[0]);
-  assert.deepEqual(await p.locator('.intro-track .ob-art-caption').allTextContents(),[
+  const captions=[
    '1일 출하량 약 12만 구 이상 규모난각번호 1번, 2번 합산 기준',
    '당사 1일 출하량 약 120,000 구 이상난각번호 1번, 2번 합산 기준전국 1일 평균 : 약 16,000구'
-  ]);
-  await shot(1);
+  ];
+  // Only the current slide remains mounted after each transition.
+  const checkSlide=async step=>{
+    const main=intro.locator('.ob-main.step-'+step);
+    await main.waitFor();
+    assert.equal(await dots.nth(step-1).getAttribute('aria-current'),'step');
+    assert.equal(await intro.locator('.ob-pages [aria-current]').count(),1);
+    await p.waitForFunction(()=>{
+      const nav=document.querySelector('#order-app-page .ob-pages');
+      const dot=nav.querySelector('[aria-current]'),pill=nav.querySelector('.ob-active-pill');
+      const x=pill.getBoundingClientRect(),d=dot.getBoundingClientRect();
+      return Math.abs(x.width-25)<.1&&Math.abs(x.left+x.width/2-d.left-d.width/2)<1;
+    });
+    assert.deepEqual(await main.locator('.ob-copy > :is(h1,h2,p)').allInnerTexts(),
+      step===4?['견적 모드를\n선택해 주세요']:guidance[step-1]);
+    assert.deepEqual(await main.locator('.ob-art-caption').allTextContents(),step<=2?[captions[step-1]]:[]);
+    if(step<4){
+      const art=main.locator('img[data-intro-art]');
+      assert.equal(await art.count(),1);
+      await art.evaluate(img=>img.decode());
+      assert.ok(await art.evaluate(img=>img.naturalWidth>0&&img.naturalHeight>0));
+    }
+  };
+  await checkSlide(1);await shot(1);
   assert.equal(await p.locator('#start').innerText(),'로그인');
   assert.equal(await p.locator('#intro-signup').innerText(),'회원가입');
   assert.equal(await dots.count(),4);
-  if(width>=481)assert.deepEqual(await p.locator('.header,#app').evaluateAll(l=>l.map(e=>e.clientWidth)),[432,432]);
+  if(width>=481){
+    // The home wrapper includes two 24px gutters. The slide is the content column.
+    const columns=await p.locator('header.header,#order-app-page .ob-stage > .ob-main').evaluateAll(els=>
+      els.map(el=>{const {left,width}=el.getBoundingClientRect();return [left,width];}));
+    assert.deepEqual(columns,[[width/2-216,432],[width/2-216,432]]);
+  }
   await p.mouse.move(width/2+90,240);await p.mouse.down();await p.mouse.move(width/2-100,240,{steps:12});await p.mouse.up();
-  assert.equal(await dots.nth(1).getAttribute('aria-current'),'step');
   for(const i of [1,2,3]){
-   await dots.nth(i).click();
-   await p.locator('.intro-track').evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
-   if(i<3)assert.deepEqual(await copy(i),guidance[i]);
+   if(i>1)await dots.nth(i).click();
+   await checkSlide(i+1);
    assert.deepEqual(await anchors(),positions);
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await shot(i+1);
   }
   assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1));
-  const simple=p.locator('.intro-modes .simple'),detail=p.locator('.intro-modes .detail');
+  const simple=p.locator('.ob-mode-grid .ob-mode.card.simple'),detail=p.locator('.ob-mode-grid .ob-mode.card.detail');
   assert.equal(await simple.innerText(),'간편 견적');
   assert.equal(await detail.innerText(),'상세 견적');
   const first=await simple.boundingBox(),second=await detail.boundingBox();
-  const cards=await p.locator('.intro-modes').boundingBox();
+  const cards=await intro.locator('.ob-mode-grid').boundingBox();
   assert.equal(first.width,first.height);assert.equal(second.width,second.height);
   // A fractional mobile gutter can leave one Chromium layout unit to split.
   assert.ok(Math.abs(first.width-second.width)<=1/64);
@@ -66,18 +90,30 @@ try{
   assert.equal(first.width+10+second.width,cards.width);
   await p.mouse.move(first.x+first.width*.4,first.y+first.height*.5);
   await p.mouse.down();await p.mouse.move(first.x+first.width*.4+120,first.y+first.height*.5,{steps:12});await p.mouse.up();
-  assert.equal(await dots.nth(2).getAttribute('aria-current'),'step');
-  await dots.nth(3).click();
-  const company=p.locator('#order-company[open]');
-  const open=async()=>{await p.locator('.intro-info').click();await company.waitFor();await company.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));};
+  await checkSlide(3);
+  await dots.nth(3).click();await checkSlide(4);
+  const company=p.getByRole('dialog',{name:'사업자 정보',exact:true});
+  const grip=company.locator('.ob-grip[data-company-close]');
+  const companyReady=async()=>{
+    await grip.waitFor();
+    await company.locator('[data-company-close]:focus').waitFor();
+    // Focus is immediate. Measure the open position only after the entrance.
+    await company.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+    assert.equal(await company.getAttribute('aria-modal'),'true');
+  };
+  const open=async()=>{
+    await intro.locator('footer [data-company-open]').click();
+    await companyReady();
+    assert.ok(await intro.locator('.ob-stage').evaluate(el=>el.inert));
+  };
   await open();await p.keyboard.press('Escape');await company.waitFor({state:'hidden'});
-  await open();await company.locator('.company-handle button').click();await company.waitFor({state:'hidden'});
+  await open();await grip.click();await company.waitFor({state:'hidden'});
   await open();const rect=await company.boundingBox();assert.equal(rect.width,width);
   assert.equal(await company.locator('dl dt').count(),8);
   assert.equal(await company.locator('nav button').count(),4);
   assert.equal(await company.locator('dd').last().innerText(),'Cloudflare');
-  for(const [from,topic] of [['terms','required'],['privacy','privacy']]){
-    const opener=company.locator('[data-info="'+from+'"]');
+  for(const topic of ['required','privacy']){
+    const opener=company.locator('[data-mf-go="terms/'+topic+'"]');
     await opener.click();
     const reader=p.locator('#guest-access[data-policy-reader][open]');
     await reader.waitFor();
@@ -93,7 +129,6 @@ try{
     await reader.waitFor({state:'hidden'});await company.waitFor();
     await p.waitForFunction(el=>el===document.activeElement,await opener.elementHandle());
   }
-  const grip=company.locator('.company-handle button');
   const moveGrip=async dy=>{
     const box=await grip.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
     await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+dy,{steps:7});await p.mouse.up();
@@ -140,7 +175,7 @@ try{
   await p.goBack();await closed('#start');
   await prompt(detail,'로그인');
   await access.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
-  await shot('guest');await p.locator('#guest-close').click();await closed('.intro-modes .detail');
+  await shot('guest');await p.locator('#guest-close').click();await closed('.ob-mode-grid .ob-mode.card.detail');
   await simple.click();await p.locator('#page-form.active').waitFor();
   assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');
   await shot('simple');
@@ -159,14 +194,16 @@ try{
   await p.locator('#intro-signup').click();await access.waitFor();
   assert.equal(await access.locator('#guest-detailed').isVisible(),false);
   await p.locator('#guest-close').click();await access.waitFor({state:'hidden'});
-  await p.locator('#quote-company').click();await company.waitFor();
+  await p.locator('#quote-company').click();
+  await company.waitFor();
+  assert.equal(await grip.evaluate(el=>el===document.activeElement),true);
   await p.keyboard.press('Escape');await company.waitFor({state:'hidden'});
   await p.locator('#quote-company:focus').waitFor();
   assert.equal(await p.locator('.quote-tools,#form-back,#input-review-open,#input-review-dialog,#quote-mode-switch:visible,.order-menu-trigger:visible').count(),0);
   await p.goto(new URL('#/home',p.url()).href);await p.locator('#page-home.active').waitFor();
   await dots.nth(3).click();await prompt(detail,'로그인');
   assert.equal(await p.locator('#quote-mode-dialog[open],#guest-detailed').count(),0);
-  await p.keyboard.press('Escape');await closed('.intro-modes .detail');
+  await p.keyboard.press('Escape');await closed('.ob-mode-grid .ob-mode.card.detail');
   assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');
   await prompt(p.locator('#start'),'로그인');await p.keyboard.press('Escape');await access.waitFor({state:'hidden'});
   for(const target of ['/?step=review#/form','/#/result']){
@@ -176,7 +213,7 @@ try{
     await p.keyboard.press('Escape');await access.waitFor({state:'hidden'});
   }
   await dots.nth(3).click();await prompt(detail,'로그인');
-  await p.goBack();await closed('.intro-modes .detail');
+  await p.goBack();await closed('.ob-mode-grid .ob-mode.card.detail');
   assert.equal(await access.count(),0);
   if(width===390||width===1440){
     // A tap while the home fade finishes must still open the chosen mode.
@@ -194,10 +231,10 @@ try{
     assert.equal(await p.locator('#start').isVisible(),false);
     await dots.nth(2).click();await dots.nth(3).click();
     await simple.waitFor();
-    assert.equal(await p.locator('.intro-member-actions').isVisible(),false);
-    assert.equal(await p.locator('.intro-dots').isVisible(),false);
+    assert.equal(await intro.locator('.ob-tasks .ob-mode').count(),0);
+    assert.equal(await intro.locator('.ob-pages').count(),0);
     await p.keyboard.press('ArrowLeft');
-    await p.locator('#intro-member-simple:visible').waitFor();
+    await intro.locator('.ob-tasks #intro-member-simple.inline').waitFor();
     assert.equal(await dots.nth(2).getAttribute('aria-current'),'step');
     const toggle=p.locator('.order-menu-trigger');
     await toggle.click();

@@ -10,6 +10,7 @@
   background: #fff0f2;
   color: #b42332;
 }
+#page-form{width:100%;max-width:none;min-height:0;margin:0;padding-left:0;padding-right:0;border:0;border-radius:0;box-shadow:none;background:transparent}
 #page-form > .stack {
   --ui-field-section-gap: 24px;
   --ui-field-nested-gap: 16px;
@@ -34,7 +35,10 @@
 }
 #page-form > .stack > .t-acc > .accordion-trigger { padding: 12px 16px; gap: var(--ui-action-gap) }
 #page-form > .stack > .t-acc > .accordion-trigger .qcopy strong { color: var(--text-primary); font-weight: var(--type-weight-title); letter-spacing: -.035em }
-#page-form > .stack > .t-acc:is([data-error=true],[data-order-error-stage=true],:has(.picks[aria-invalid=true])) > .accordion-trigger :is(.t-acc-chevron,.qcopy strong) { color: var(--ui-danger) }
+/* Q1 exposes choice-group errors before the regular engine marks the whole stage. */
+#page-form>.stack>.t-acc:is([data-order-error-stage=true],[data-error=true],:has(.picks[aria-invalid=true]))>.accordion-trigger :is(.qcopy strong,.ui-badge-label,.t-acc-chevron,.t-acc-chevron svg){color:var(--order-control-error,#d33443)}
+#page-form>.stack>.t-acc:is([data-order-error-stage=true],[data-error=true],:has(.picks[aria-invalid=true]))>.accordion-trigger .stage-check{background:#fff0f2;color:var(--order-control-error,#d33443)}
+#page-form>.stack>.t-acc:is([data-order-error-stage=true],[data-error=true],:has(.picks[aria-invalid=true]))>.accordion-trigger .stage-check path{stroke:var(--order-control-error,#d33443)}
 @media(prefers-reduced-motion:no-preference) {
   #page-form > .stack > .t-acc { transition: outline-color 180ms ease }
   #page-form :is(.ui-choice,.stage-submit,.ui-transaction-action,#to-result):not(:disabled),#sku-dialog .ui-choice,
@@ -61,7 +65,10 @@
 #page-form .stage-submit:not(:disabled):active { background: #284fbd }
 
 /* Egg specification, including editing a saved line in the SKU dialog. */
-#section-q1 #sku-editor { background: transparent }
+#section-q1 #sku-editor{border:0;box-shadow:none;background:transparent;padding-inline:0}
+/* Paint the individual missing choices while their group remains unframed. */
+.sku-editor .picks[aria-invalid=true]{border:0;outline:0;box-shadow:none}
+.sku-editor .pick[aria-invalid=true]{border:0;background:#fff0f2;color:#b42332;outline-color:var(--ui-danger,#d92d48);box-shadow:none}
 #section-q1 #sku-editor > .subheading { margin-block: var(--ui-field-section-gap) var(--ui-field-control-gap) }
 #section-q1 #sku-editor > .subheading:first-of-type { margin-top: var(--ui-field-control-gap) }
 #section-q1 #sku-editor .picks { gap: var(--ui-action-gap); margin-bottom: 0 }
@@ -70,15 +77,24 @@
 @media (max-width: 374px) {
   #section-q1 #sku-editor .picks { gap: 4px }
 }
-#section-q1 .sku-entry-copy { gap: var(--ui-action-gap) }
-#section-q1 .sku-entry .saved-quantity-tags { gap: 4px; min-width: 0; align-items: stretch }
-#section-q1 .saved-quantity-tags > span { min-width: 0; padding: 3px 7px; border-radius: 6px; line-height: 1.5 }
+/* Stacks keep their complete title and one row of quantity/cost tags.
+ * Large numbers can wrap inside a tag before they overflow the page. */
+#section-q1 #added-lines{display:grid;gap:8px}
+#section-q1 #added-lines>.sku-entry{min-height:68px;margin:0;padding:12px;border:0;border-radius:10px;background:var(--surface-soft,#f5f7fa)}
+#section-q1 .sku-entry-copy{display:grid;align-content:center;gap:var(--ui-action-gap);min-width:0}
+#section-q1 .sku-entry .saved-quantity-tags{display:flex;flex-wrap:nowrap;gap:4px;align-items:stretch;margin:0;min-width:0}
+#section-q1 .saved-quantity-tags>span{display:inline-flex;align-items:center;min-width:0;padding:3px 7px;border-radius:6px;background:#e8edf3;color:var(--text-primary,#20272a);font-size:var(--type-meta,.75rem);font-weight:var(--type-weight-information,400);line-height:1.5;overflow-wrap:anywhere}
+/* The existing overlay action makes the whole stack editable; no visible edit
+ * label is added. More/actions and Escape remain available without a swipe. */
+#page-form [data-saved-row]{touch-action:pan-y}
+#page-form [data-saved-row] .saved-row-actions>.code1-text-action:first-child{inset-inline-end:56px}
+#page-form [data-saved-open=true] .saved-row-actions>.code1-text-action:nth-child(2){min-height:44px;padding-inline:10px}
 .sku-editor .pick .q1-egg { fill: #bfc7d1; stroke: none }
 .sku-editor .pick[aria-pressed=true] .q1-egg { fill: #fff }
 .sku-editor .pick[aria-invalid=true] .q1-egg { fill: #fff; stroke: #b42332; stroke-width: 1px }
 #section-q1 #simple-spec-unknown { margin-block: 12px 0 }
 [data-quote-mode=simple] #section-q1 .sku-manager { margin-bottom: 0 }
-#section-q1 #added-lines > .sku-entry { min-height: 68px; padding-block: 12px }
+#add-controls>.add-row,#section-q3 .add-row{display:block;width:100%;padding-inline:0}
 #page-form :is(#add-line, #add-site):not([hidden]) {
   background: transparent;
   width: 100%;
@@ -96,6 +112,18 @@
 /* Site inputs and order lines retain their native focus and error handling. */
 #section-q3 .add-row { padding-block: var(--ui-field-nested-gap) }
 #section-q3 .add-row[hidden] + .stage-footer { padding-block-start: var(--ui-field-nested-gap) }
+#section-q3 :is(.q3-information-group,.q3-contact-grid,.q3-contact-cell,.q3-products-frame,.q3-item-copy){text-align:left;justify-items:start}
+#section-q3 .q3-contact-copy-action{justify-self:start;min-height:40px;padding-block:8px}
+/* Address and contact actions share the regular left-aligned grid. */
+#section-q3 .q3-address-row,
+#section-q3 .q3-contact-grid{justify-self:stretch;width:100%;min-width:0;box-sizing:border-box}
+#section-q3 .q3-address-row{grid-template-columns:minmax(0,1fr) auto;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line,#dee4eb)}
+#section-q3 .q3-site-actions{gap:0;flex-wrap:nowrap;align-self:center}
+#section-q3 .q3-site-actions [data-site-edit]{position:static;width:auto;overflow:visible;text-indent:0;color:var(--blue);font-weight:600}
+#section-q3 .q3-site-actions [data-site-edit]::before{content:"";position:absolute;inset:0 88px 0 0}
+/* The saved business preview can be valid before remote validation. */
+#section-q3 .q3-site-accordion[data-error=false]>.accordion-trigger>.ui-completion[data-state=draft-valid]{background:var(--stage-done-icon);color:white}
+#section-q3 .qa-combo-editable[data-error=true] .t-acc-chevron{color:var(--ui-danger,#b42332)}
 #q3-sites .q4-check-row { gap: var(--ui-action-gap) }
 #simple-regions-differ + .q4-check-icon { border-radius: 5px; font-size: var(--type-control); font-weight: 700 }
 #simple-regions-differ:enabled:not(:checked,[aria-invalid=true]) + .q4-check-icon { border-color: #617387 }
@@ -124,6 +152,7 @@
   width: min(calc(var(--ui-modal-editor-width) - 2rem), calc(100vw - 3.5rem));
 }
 #address-results .ui-choice-row__title { font-weight: 600; word-break: keep-all }
+:is(#page-form, #site-editor-dialog, #address-editor-dialog, #sku-dialog, #q4-regular-dialog) .ui-input-control { min-height: 48px }
 #site-editor-dialog #site-editor [data-q3-field] > .ui-field-title {
   position: static;
   transform: none;
@@ -133,6 +162,7 @@
 }
 #site-editor-dialog #site-editor [data-q3-field][data-error=true] > .ui-field-title { color: var(--ui-danger) }
 #site-editor-dialog #site-editor [data-q3-field=email] input::placeholder { opacity: 1 }
+.q3-site-accordion>.accordion-trigger,.q4-body-toggle{touch-action:pan-y}
 #section-q4 #allocations-delivery:has(> .q4-body-item) { --q4-item-inset: 16px; gap: 8px }
 #section-q3 .q3-site-accordion,
 #section-q4 #allocations-delivery > .q4-body-item {
@@ -148,7 +178,7 @@
 #page-form #section-q4 [data-saved-row] .q4-allocation-item-actions > .saved-actions-toggle { display: none }
 #page-form #section-q4 [data-saved-row] .q4-allocation-item-actions > .code1-text-action:nth-child(2) { display: inline-flex; align-items: center; justify-content: center }
 
-#page-form { padding-block-start: 22px }
+#page-form { padding-block-start: var(--ui-icon-target) }
 #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err:only-child) { margin-block: 0 }
 #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err[hidden]:only-child) { display: none }
 

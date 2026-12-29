@@ -5,6 +5,7 @@ import {browserDomainToASCII} from '../src/engine/adapters/dns-browser.mjs';
 import {createBrowserIanaProvider,browserIanaFreshness} from '../src/engine/adapters/iana-browser.mjs';
 import {createBrowserEmailService} from '../src/engine/adapters/email-browser.mjs';
 
+if(!(window.OrderPhone&&window.OrderEmail&&window.OrderEmailDomain&&window.OrderEmailUI)){
 window.OrderPhone=createOrderPhoneAdapter();
 window.OrderEmail=Object.freeze((()=>{
  const LOCAL=/^[A-Za-z0-9!#$%&'*+\-/=?^_`{|}~.]*$/;
@@ -146,3 +147,5 @@ window.OrderEmailUI=Object.freeze((()=>{
  }
  return {mount,instance:input=>owners.get(input)};
 })());
+
+}

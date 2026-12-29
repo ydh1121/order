@@ -170,8 +170,11 @@ try{
   await sheet.locator('[data-action=submit-signup]').click();
   await invalidMark(notice);
   await consent.uncheck();
-  assert.equal(await notice.isVisible(),false);
+  assert.equal(await notice.count(),0);
+  await consent.check();
   assert.equal(await notice.isChecked(),false);
+  await consent.uncheck();
+  assert.equal(await notice.count(),0);
   const terms=sheet.locator('[data-action=open-terms]');
   await terms.click();
   assert.ok(await sheet.locator('.terms-page button.primary').isDisabled());

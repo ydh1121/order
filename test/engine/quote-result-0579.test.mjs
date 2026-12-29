@@ -151,7 +151,7 @@ test('locked result clears prior prices and routes actions using only the suppli
   t.after(()=>{if(prior)globalThis.cancelAnimationFrame=prior;else delete globalThis.cancelAnimationFrame;});
   const nodes=[],calls=[];
   const doc={defaultView:{},createElement(){
-    const el={ownerDocument:doc,dataset:{},attrs:{},style:{setProperty(k,v){this[k]=v;},removeProperty(k){delete this[k];}},classList:{add(){},remove(){}},
+    const el={ownerDocument:doc,dataset:{},attrs:{},addEventListener(){},style:{setProperty(k,v){this[k]=v;},getPropertyValue(k){return this[k]??'';},removeProperty(k){delete this[k];}},classList:{add(){},remove(){}},
       setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},toggleAttribute(){},
       append(child){child.parentNode=this;},replaceChildren(child){if(child)this.append(child);}};
     nodes.push(el);return el;
@@ -170,6 +170,7 @@ test('locked result clears prior prices and routes actions using only the suppli
   const view=mountQuoteResult(host,{brand:false,brandAccount:account,reducedMotion:()=>true,onAction:id=>calls.push(id)});
   view.show({state:'saving',current:'50000',proposed:'48000',difference:'2000',productLabel:'PRIVATE'});
   assert.equal(byClass('number').textContent,'2,000');
+  assert.equal(byClass('guide').style.getPropertyValue('--offer-level'),nodes.filter(node=>node.className==='oq-series')[1].style.getPropertyValue('--level'));
   view.show({...denied,authenticated:true,proposed:'88888',current:'99999'});
   assert.equal(byClass('plot').attrs['aria-hidden'],'true');
   assert.equal(host.dataset.state,'guest');

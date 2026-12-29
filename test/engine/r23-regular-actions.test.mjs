@@ -126,12 +126,19 @@ test('public markup cannot enable issued history or select a review endpoint',as
 test('menu reads once per visible visit and discards stale responses',async t=>{
  const reads=[];
  let menu,notify;
- const element=()=>Object.assign(new EventTarget(),{setAttribute(){},append(){},focus(){}});
+ const element=()=>Object.assign(new EventTarget(),{dataset:{},children:[],attributes:{},
+   setAttribute(key,value){this.attributes[key]=value;},
+   append(...children){this.children.push(...children);this.firstElementChild=this.children[0];},
+   focus(){doc.activeElement=this;},remove(){}});
  let authenticated=false;
  const brand={after:el=>{menu=el;},__orderAccountMenu:{inspect:()=>({authenticated})}};
- const win=new EventTarget(),doc=Object.assign(new EventTarget(),{hidden:false,createElement:element,querySelector:key=>key==='header.header'?{querySelector:()=>brand}:null});
+ const win=Object.assign(new EventTarget(),{AbortController}),doc=Object.assign(new EventTarget(),{
+  hidden:false,defaultView:win,createElement:element,createElementNS:element,hasFocus:()=>true,
+  getElementById:()=>null,querySelector:key=>key==='header.header'?{querySelector:()=>brand}:null});
+ brand.ownerDocument=doc;
  win.MutationObserver=class{
-  constructor(callback){notify=callback;}
+  constructor(callback){notify=records=>callback(records.map(record=>({attributeName:'data-authenticated',...record})));}
+  disconnect(){}
   observe(target,options){assert.equal(target,brand);assert.equal(options.attributeOldValue,true);}
  };
  const replacements={window:win,document:doc,fetch:(path,options)=>new Promise(resolve=>reads.push({path,options,resolve}))};
@@ -147,10 +154,22 @@ test('menu reads once per visible visit and discards stale responses',async t=>{
   resolve({ok:true,json:async()=>({orderMenu:enabled})});
   await new Promise(done=>setImmediate(done));
  };
- mountOrderMenu({simple:true,switchMode(){}});
+ let switches=0;
+ const selector=mountOrderMenu({simple:true,switchMode(){switches++;}});
+ t.after(()=>selector.destroy());
  assert.equal(reads.length,0);assert.equal(menu.hidden,true);
  authenticated=true;win.dispatchEvent(new Event('pageshow'));
  await answer(0,true);
+ const [trigger,panel]=menu.children;
+ assert.equal(panel.id,'order-mode-menu');
+ assert.deepEqual(panel.children.map(row=>row.dataset.orderMode),['simple','detailed']);
+ assert.deepEqual(panel.children.map(row=>row.firstElementChild.attributes['data-intro-icon']),['bolt','file-search']);
+ trigger.dispatchEvent(new Event('click'));await Promise.resolve();
+ assert.equal(doc.activeElement,panel.children[0]);
+ panel.children[0].dispatchEvent(new Event('click'));assert.equal(switches,0);
+ trigger.dispatchEvent(new Event('click'));await Promise.resolve();
+ panel.children[1].dispatchEvent(new Event('click'));assert.equal(switches,1);
+ assert.equal(doc.activeElement,trigger);assert.equal(panel.hidden,true);
  win.dispatchEvent(new Event('pageshow'));assert.equal(reads.length,1);assert.equal(menu.hidden,false);
  visible(false);visible(true);assert.equal(reads.length,2);
  win.dispatchEvent(new Event('pagehide'));visible(false);win.dispatchEvent(new Event('pageshow'));
@@ -166,4 +185,6 @@ test('menu reads once per visible visit and discards stale responses',async t=>{
  await answer(5,true);assert.equal(menu.hidden,false);
  notify([{oldValue:'true'}]);assert.equal(reads.length,6);
  authenticated=false;notify([{oldValue:'true'}]);assert.equal(menu.hidden,true);
+ trigger.dispatchEvent(new Event('click'));await Promise.resolve();
+ panel.children[1].dispatchEvent(new Event('click'));assert.equal(switches,1);assert.equal(panel.hidden,true);
 });
