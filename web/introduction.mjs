@@ -107,12 +107,12 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
       if(previous)return;
       const company=modal.closest('.ob').querySelector('[data-company-open]');
       (quote.contains(modal)?quote:frame).dispatchEvent(new win.Event('order:leave'));
-      const {container,back,signal}=openPage(company);
+      const {container,back,signal}=openPage();
       let pending=false;
       previous.restoreSupport=()=>{
-        if(!company.isConnected)return;
+        if(!pending||!company.isConnected)return;
         company.click();
-        if(pending)unavailable();
+        unavailable();
         opener.focus({preventScroll:true});
       };
       // The existing help home is read-only. No account or request transport is supplied.
