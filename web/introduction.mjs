@@ -5,6 +5,7 @@ import {introMarkup,mountIntroScene} from './intro-pagination.mjs';
 
 import {mountSavedQuotePanel,savedQuoteCss} from './saved-quote-panel.mjs';
 import {issuedPassCss} from './issued-pass.mjs';
+import {accountPresentation,mountProfilePanel,showDevice} from './account-panels.mjs';
 import {mountManagement,mountManagementPanel,managementCss} from './management.mjs';
 import {mountNotifications,notificationCss} from './notifications.mjs';
 import {mountServiceCenter} from './service-center.mjs';
@@ -278,6 +279,18 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
       if(id==='notifications')return mountNotifications({...args,...inbox,showPreferences:true,streamlined:true,
         onRequestDetail:item=>onNavigate({screen:'notifications',selectedId:item.id,panel:id}),
         onOpenAll:()=>onNavigate({screen:'notifications',panel:id})});
+      if(adapter.profilePanels===true){
+        if(id==='profile.sessions'&&adapter.currentDevice?.()===true){
+          args.container.classList.add('account-devices');
+          return showDevice(args.container,win);
+        }
+        if(id==='profile.account'||id==='profile.personal'){
+          const services=createFieldControls({document:doc});
+          args.signal.addEventListener('abort',()=>services.dispose(),{once:true});
+          return mountProfilePanel({...args,adapter,services,
+            presentation:{...accountPresentation,profilePhoto:adapter.profilePhoto}});
+        }
+      }
       return renderProfile?.call(context,args);
     };
     menu.update(context);

@@ -22,7 +22,7 @@
     {
       "source": "web/account-controls.css",
       "output": "account-controls.css",
-      "sha256": "303f1df1f330e979b4f1ebd0e4d743a964a7c99c5f53edd812bc7f9ce7f00cbd"
+      "sha256": "aa134beecbfe5852fe0bc33677062e92ee598148f042e047a6cfb02001f8b99f"
     },
     {
       "source": "web/quote-controls.mjs",
@@ -272,7 +272,7 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "179d39102a3288c9f3c78f8cb09b99cdcff10bf672998ac306892aed62cde177"
+      "sha256": "9a07383657928a8f5c62fb2229d0ac0a6c7dcf1274b4e00141e8930aa950f86e"
     },
     {
       "source": "web/introduction.css",
@@ -307,7 +307,7 @@
     {
       "source": "web/business-directory.mjs",
       "output": "business-directory.mjs",
-      "sha256": "3dc443137fc2083e6c69c1a949e6dbe6b7dc820ef05bcac26a2b8459533cdca2"
+      "sha256": "c421d6e5e4f19268c9b4ba7f4df230c7fb0acc3ee851383d020e6b5157796b0e"
     },
     {
       "source": "web/issued-pass.mjs",
@@ -332,7 +332,7 @@
     {
       "source": "web/account-panels.mjs",
       "output": "account-panels.mjs",
-      "sha256": "2afd6895c674172c564adfe60bf14f3bf973d9ea213b488424bcb6fe5c671115"
+      "sha256": "9779dfead69f562e4e0dbb8bb8686d211027af8d476f61a18dd3e6cc3903a2a3"
     },
     {
       "source": "web/management.mjs",

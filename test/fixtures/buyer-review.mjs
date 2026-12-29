@@ -29,7 +29,12 @@ let ready=false,requested=false,examples,preferences,resolveReady;
 let deviceAlerts=false;
 const session=new AbortController();
 const logos=new Map();
+let picture='';
+const accountData={revision:0,capabilities:{emailLogin:true},profile:{name:'테스트 구매 회원',email:buyer,phone:'010-0000-0000',connections:[]}};
 const memberAdapter={
+  profilePanels:true,
+  currentDevice:()=>!ended&&account.authenticated===true,
+  profilePhoto:()=>({read:()=>picture,write(value){check(session.signal);picture=value||'';return '';}}),
   prepareBusinessFields(fields,signal){
     check(signal);
     return prepareBusinessLogo(fields,{adapter:memberAdapter,signal,
@@ -69,6 +74,7 @@ function receiveExamples(value){
 }
 function endSession(){
   ended=true;session.abort();code='';account.authenticated=false;account.unread=0;
+  picture='';accountData.profile=null;
   deviceAlerts=false;examples=preferences=null;replay.clear();logos.clear();resolveReady();
 }
 function check(signal){
@@ -78,6 +84,7 @@ function check(signal){
 async function request(path,body,signal){
   check(signal);await memberAdapter.ready;check(signal);
   if(body==null){
+    if(path==='/account')return structuredClone(accountData);
     if(path==='/purchases')return {items:structuredClone(examples.purchases)};
     if(path==='/notifications')return {items:structuredClone(examples.notifications)};
     if(path==='/notification-preferences')return structuredClone(preferences);
@@ -100,7 +107,13 @@ async function request(path,body,signal){
     return current+1;
   };
   let result;
-  if(path==='/businesses'){
+  if(path==='/account'&&body.action==='update'){
+    const {name,phone}=body.profile??{};
+    if(typeof name!=='string'||!name.trim()||name.length>80||typeof phone!=='string'||phone.length>24)throw Error('INVALID_PROFILE');
+    accountData.revision=revision(accountData.revision);
+    accountData.profile={...accountData.profile,name:name.trim(),phone:phone.trim()};
+    result=structuredClone(accountData);
+  }else if(path==='/businesses'){
     const {id,profile,deleted}=body;
     if(typeof id!=='string'||!id||typeof deleted!=='boolean'||typeof profile?.name!=='string'||!profile.name.trim()||
       profile.postal&&!/^\d{5}$/.test(profile.postal)||profile.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email))throw Error('INVALID_PROFILE');
@@ -132,11 +145,6 @@ const account={
     document.body.inert=true;
     document.body.hidden=true; // The parent removes the frame after pagehide cleanup.
     owner.postMessage('signed-out');
-  },
-  renderPanel({container,id}){
-    if(!account.authenticated||ended)return;
-    if(id==='profile.account')container.textContent=buyer;
-    else if(id==='profile.personal')container.textContent='테스트 구매 회원 · 합성 계정';
   }
 };
 // The private build hides the general LAB toolbar. Use its existing, offline
