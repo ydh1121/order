@@ -163,6 +163,22 @@ try{
   assert.equal(await endPadding(),'78px');
   await access.locator('[data-action=submit-login]').click();
   await access.locator('[name=email]:focus').waitFor();
+  const email=access.locator('[name=email]'),options=access.locator('.ui-email-suggestions [role=option]');
+  // Pasting uses the shared editor rather than a native input event.
+  await email.evaluate(el=>{
+    const data=new DataTransfer();data.setData('text/plain','sample@na');
+    el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));
+  });
+  assert.equal(await email.getAttribute('aria-invalid'),'false');
+  assert.equal(await email.getAttribute('aria-expanded'),'true');
+  assert.deepEqual(await options.allTextContents(),['sample@naver.com','sample@nate.com']);
+  await email.press('ArrowDown');assert.equal(await email.getAttribute('aria-activedescendant'),await options.first().getAttribute('id'));
+  await email.press('Enter');assert.equal(await email.inputValue(),'sample@naver.com');
+  assert.equal(await email.getAttribute('aria-expanded'),'false');
+  assert.equal(await email.getAttribute('data-domain-state'),'UNCHECKED');
+  assert.equal(await email.getAttribute('aria-busy'),'false');
+  assert.equal(await access.locator('.ui-email-field .ui-feedback-sr').textContent(),'');
+  assert.equal(await p.evaluate(async()=> (await window.OrderEmailDomain.inspect()).startedRequests),0);
   assert.equal(await password.getAttribute('aria-invalid'),'true');
   assert.equal(await endPadding(),'78px');
   await access.locator('[data-action=reset-password]').click();

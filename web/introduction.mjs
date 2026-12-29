@@ -7,13 +7,15 @@ import {mountSavedQuotePanel,savedQuoteCss} from './saved-quote-panel.mjs';
 import {issuedPassCss} from './issued-pass.mjs';
 import {mountManagement,mountManagementPanel,managementCss} from './management.mjs';
 import {mountNotifications,notificationCss} from './notifications.mjs';
+import {mountServiceCenter} from './service-center.mjs';
+import {mountCustomerOperations,orderDetailRoute} from './customer-operations.mjs';
 import {createCommonControlPaint,sharedArrowCss} from './notification-preferences-ui.mjs';
 import {createFieldControls} from './address-ui.mjs';
 import {bindQuantityMenu} from './quantity-menu.mjs';
 import {mountBusinessDirectory,businessDirectoryCss,savedBusinessActionsCss,memberFormCss} from './business-directory.mjs';
 import * as regions from './region-reference.mjs';
 
-export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDetailed,policies}={}) {
+export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDetailed,policies,loadBusinessClasses}={}) {
   const home=doc.getElementById('page-home');
   const frame=home?.querySelector('#order-app-page');
   if(!frame)return;
@@ -93,11 +95,29 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     return false;
   }
   const api={applicationHeader,reduced,select,introPreview:async step=>markup(step),
-    onSupport(modal){
-      const note=modal.querySelector('.ob-policy');
-      note.hidden=false;
-      note.querySelector('p').textContent='고객센터 연락처가 아직 등록되지 않았어요.';
-      modal.querySelector('[data-action=delivery-policy]').setAttribute('aria-expanded','false');
+    onSupport(modal,state,opener){
+      const unavailable=()=>{
+        const note=modal.querySelector('.ob-policy');
+        note.hidden=false;
+        note.querySelector('p').textContent='고객센터 연락처가 아직 등록되지 않았어요.';
+        modal.querySelector('[data-action=delivery-policy]').setAttribute('aria-expanded','false');
+      };
+      if(state!=='home')return unavailable();
+      if(previous)return;
+      const company=modal.closest('.ob').querySelector('[data-company-open]');
+      (quote.contains(modal)?quote:frame).dispatchEvent(new win.Event('order:leave'));
+      const {container,back,signal}=openPage(company);
+      let pending=false;
+      previous.restoreSupport=()=>{
+        if(!company.isConnected)return;
+        company.click();
+        if(pending)unavailable();
+        opener.focus({preventScroll:true});
+      };
+      // The existing help home is read-only. No account or request transport is supplied.
+      mountServiceCenter(container,{screen:'help-center',state},{adapter:api,signal,back,
+        navigate(){pending=true;back.click();}
+      });
     }};
   function syncRole(){
     const active=member();
@@ -139,9 +159,21 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   const registration=doc.getElementById('business-verification');
   const app=doc.getElementById('app');
   let previous;
-  const business=createBusinessVerification(registration,{back:()=>{
+  const business=createBusinessVerification(registration,{loadBusinessClasses,back:()=>{
     if(previous)win.history.back();
   }});
+  function openPage(opener,panel){
+    if(previous){previous.life.abort();previous.view.remove();}
+    else win.history.pushState({memberView:true},'',win.location.href);
+    const view=doc.createElement('section'),container=doc.createElement('div'),life=new win.AbortController();
+    const back=registration.querySelector('[data-app-back]').cloneNode(true);
+    back.onclick=()=>win.history.back();
+    view.id='member-view';view.className='ds';view.append(back,container);
+    previous={view,life,panel,opener,y:previous?.y??win.scrollY};
+    app.hidden=true;app.after(view);win.scrollTo({top:0,behavior:'instant'});
+    back.focus({preventScroll:true});
+    return {container,back,signal:life.signal};
+  }
   function leavePage(){
     const restore=previous;
     if(!restore)return;
@@ -155,15 +187,20 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     control?.focus({preventScroll:true});
   }
   win.addEventListener('popstate',event=>{
+    if(event.state?.memberView&&previous?.restoreLedger){
+      event.stopImmediatePropagation();
+      return previous.restoreLedger();
+    }
     if(!previous||event.state?.businessRegistration||event.state?.memberView)return;
     event.stopImmediatePropagation();
-    const {directory,panel}=previous;
+    const {directory,panel,restoreSupport}=previous;
     if(directory?.pending()||directory?.dirty()){
       win.history.pushState({memberView:true},'',win.location.href);
       if(!directory.pending())void directory.cancelEdit();
       return;
     }
     leavePage();
+    restoreSupport?.();
     if(panel&&member())menu.open(panel,{parents:true});
     if(directory)doc.getElementById('section-q3')?.dispatchEvent(new win.Event('order-q3-account-ready'));
   },{capture:true});
@@ -192,16 +229,8 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         if(!home.classList.contains('active')&&onHomeRequest?.()!==true)return false;
         move(3,true);return true;
       }
-      if(previous){previous.life.abort();previous.view.remove();}
-      else win.history.pushState({memberView:true},'',win.location.href);
-      const view=doc.createElement('section'),container=doc.createElement('div'),life=new win.AbortController();
-      const back=registration.querySelector('[data-app-back]').cloneNode(true);
-      back.onclick=()=>win.history.back();
-      view.id='member-view';view.className='ds';view.append(back,container);
-      previous={view,life,panel,opener:opener||menu.trigger,y:previous?.y??win.scrollY};
-      app.hidden=true;app.after(view);win.scrollTo({top:0,behavior:'instant'});
-      back.focus({preventScroll:true});
-      const signal=life.signal;
+      const open=()=>openPage(opener||menu.trigger,panel);
+      const {container,signal}=open();
       if(screen==='business'){
         container.className='product-panel-body mgmt-business';
         const services=createFieldControls({document:doc});
@@ -210,7 +239,31 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         signal.addEventListener('abort',()=>{directory.dispose();services.dispose();},{once:true});
       }else if(screen==='notifications'){
         mountNotifications({...inbox,container,signal,mode:'full',selectedId});
-      }else mountManagement({container,adapter,screen,signal});
+      }else{
+        const buyer=()=>member()&&context.authenticated===true&&win.ORDER_BRAND_ACCOUNT_CONTEXT?.memberAdapter===adapter&&
+          (!adapter.context||adapter.context.persona==='buyer'&&adapter.context.actor?.authenticated!==false);
+        function mountLedger({container,signal},resumeKey){
+          let ledgerReturn;
+          mountManagement({container,adapter,screen,signal,resumeKey,
+            orderDetail(order,key){
+              ledgerReturn={id:order.id,key};
+              return orderDetailRoute(order);
+            },
+            navigate:buyer()?route=>{
+              if(!buyer()||signal.aborted||route.screen!=='order-detail'||!ledgerReturn||ledgerReturn.id!==adapter.selectedPurchaseId)return false;
+              // The order and line key stay with this buyer's ledger, never in history.
+              const detail=open();
+              win.history.pushState({memberView:true},'',win.location.href);
+              previous.restoreLedger=()=>{
+                if(!buyer())return leavePage();
+                mountLedger(open(),ledgerReturn.id===adapter.selectedPurchaseId?ledgerReturn.key:null);
+              };
+              mountCustomerOperations(detail.container,route,{adapter,signal:detail.signal});
+            }:null
+          });
+        }
+        mountLedger({container,signal});
+      }
       return true;
     }
     context.openBusiness=opener=>onNavigate({screen:'business',opener});
@@ -230,6 +283,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   }
   return function requestVerification(request){
     if(previous)return;
+    if(request?.action==='consult'&&!member())return showAccess(request.opener,'login');
     if(request?.afterLogin){showAccess(request.opener||doc.getElementById('start'),'login',request.afterLogin);return;}
     const opener=doc.querySelector('#page-result.active :is([data-action=verify],[data-action=signup])')||doc.activeElement;
     if(!member()){showAccess(opener,'signup');return;}

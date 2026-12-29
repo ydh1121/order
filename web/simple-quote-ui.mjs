@@ -5,12 +5,13 @@ import {dateModeOptions} from './q4-date.mjs';
 import {bindNumericInputs} from './numeric-input.mjs';
 import {inspectSimpleQuote} from './simple-quote-contract.mjs';
 import {bindCalculatorPeriod} from './calculator-period.mjs';
+import {choiceCheck} from './quote-controls.mjs';
 import {bindSimpleRegion} from './simple-region-ui.mjs';
 const kinds={FLEX:'소진 시 주문',FIXED:'정기 주문',ONCE:'1회 주문'};
 const regionError='납품받을 지역을 선택해 주세요.';
 export function createSimpleQuoteUI({bridge}){
  const document=bridge.document??globalThis.document;
- const maxCount=bridge.sharedCountLimit??500;
+ const maxCount=99999;
  const $=id=>document.getElementById(id),get=()=>bridge.getState().simpleQuote;
  const regionOwners=new Map();let mounted=false,numeric=null,latestWrite=Promise.resolve({ok:true}),q3Pending=false,q4Pending=false,localGeneration=0,forceSync=false;
  let period=null,countDraft=false,countEdited=false;
@@ -31,7 +32,7 @@ export function createSimpleQuoteUI({bridge}){
   if(bridge.addSite)$('add-site').onclick=bridge.addSite;
   else $('add-site').closest('.add-row').hidden=true;
   $('q3-empty').hidden=true;
-  $('q3-sites').innerHTML='<div class="simple-quote-fields"><div class="numeric-field ui-egg-field simple-count-field"><label for="simple-site-count">사업장 수</label><div class="input-unit ui-egg-number"><input id="simple-site-count" type="text" aria-describedby="err-q3" inputmode="numeric" autocomplete="off" value="1" min="1" max="500" step="1"><span>개</span></div></div><label class="q4-check-row"><input id="simple-regions-differ" type="checkbox"><span class="q4-check-icon" aria-hidden="true">✓</span><span class="q4-check-copy">사업장 위치가 여러 곳이에요</span></label><div id="simple-shared-region-host"></div><div id="simple-site-regions" class="simple-quote-fields"></div></div>';
+  $('q3-sites').innerHTML='<div class="simple-quote-fields"><div class="numeric-field ui-egg-field simple-count-field"><label for="simple-site-count">사업장 수</label><div class="input-unit ui-egg-number"><input id="simple-site-count" type="text" aria-describedby="err-q3" inputmode="numeric" autocomplete="off" value="1" min="1" max="500" step="1"><span>개</span></div></div><label class="q4-check-row"><input id="simple-regions-differ" type="checkbox"><span class="q4-check-icon order-choice-mark" aria-hidden="true">'+choiceCheck+'</span><span class="q4-check-copy">사업장 위치가 여러 곳이에요</span></label><div id="simple-shared-region-host"></div><div id="simple-site-regions" class="simple-quote-fields"></div></div>';
   $('simple-site-count').max=String(maxCount);
   numeric=bindNumericInputs($('q3-sites'),{selector:'#simple-site-count',options:()=>({grouped:true,allowEmpty:true,allowZero:false,maxDigits:String(maxCount).length,min:1,max:get().regionsDiffer?500:maxCount,step:1})});
   $('simple-site-count').addEventListener('input',event=>{if(event.isComposing||event.orderNumeric?.accepted!==true)return;countEdited=true;applyCount(event.orderNumeric.value,{shrink:['step-key','step-wheel'].includes(event.orderNumeric.phase)});});
@@ -43,13 +44,12 @@ export function createSimpleQuoteUI({bridge}){
   $('q3-sites').addEventListener('numericstatechange',notify);
   $('simple-regions-differ').onchange=event=>{const next=structuredClone(get());next.regionsDiffer=event.target.checked;
    const countField=$('simple-site-count'),count=numeric.read(countField);
-   if(!count.valid||!allowedCount(count.value,false)||!numeric.inspect().valid){
+   if(!count.valid||!allowedCount(count.value)||!numeric.inspect().valid){
     event.target.checked=get().regionsDiffer;finishCount();countField.focus();return;
    }
    if(next.regionsDiffer&&Number(count.value||next.siteCount)>500){
     event.target.checked=false;bridge.error('err-q3','지역별 입력은 500곳까지 가능해요.');countField.focus();return;
    }
-   if(!next.regionsDiffer&&Number(count.value)>500){next.siteCount=count.value;countDraft=false;}
    bridge.error('err-q3','');countField.setAttribute('aria-invalid','false');
    if(next.regionsDiffer){
     const view=regionOwners.get('shared').inspect();
@@ -75,7 +75,7 @@ export function createSimpleQuoteUI({bridge}){
   $('allocations-delivery').innerHTML='<div class="simple-quote-fields simple-inline-order"><section class="qa-form-section"><div class="simple-order-picker"><div id="simple-order-kinds"></div><div id="simple-flex-basis"></div></div></section><section class="qa-form-section"><div id="simple-date-slot"></div><p class="ui-field-error ui-feedback-sr" id="simple-order-error" role="alert" hidden></p></section></div>';
   period=bindCalculatorPeriod($('simple-order-kinds'),$('simple-flex-basis'),kinds,(orderKind,flexBasis)=>{
    write({...get(),orderKind,flexBasis});bridge.error('err-q4','');paintOrder();renderDate();notify();
-  },bridge.periodOptions);
+  });
  }
  async function finishOrder(){
    if(q4Pending)return;q4Pending=true;const generation=localGeneration,openingStage=bridge.getState().open;
@@ -84,8 +84,8 @@ export function createSimpleQuoteUI({bridge}){
     bridge.openStage('');
    }finally{q4Pending=false;}
  }
- function growSites(next,count){if(count>500||(!next.regionsDiffer&&bridge.sharedCountLimit))return;while(next.sites.length<count)next.sites.push({id:id(),region:'',regionSelection:null});}
- const allowedCount=(value,differ=get().regionsDiffer)=>/^[1-9]\d*$/.test(value)&&Number(value)<=(differ?500:maxCount);
+ function growSites(next,count){if(count>500||!next.regionsDiffer)return;while(next.sites.length<count)next.sites.push({id:id(),region:'',regionSelection:null});}
+ const allowedCount=value=>/^[1-9]\d*$/.test(value)&&Number(value)<=(get().regionsDiffer?500:maxCount);
  function countValid(){
   const parsed=numeric.read($('simple-site-count'));
   return numeric.inspect().valid&&parsed.valid&&allowedCount(parsed.value)&&parsed.value===get().siteCount;

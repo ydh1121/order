@@ -175,7 +175,10 @@ export function mountIntroduction(doc,options={}){
   const policies={isPreview,loadPolicy(id){
     if(!ended&&!account.authenticated&&['required','privacy','optional'].includes(id))return records.get(id);
   }};
-  const open=mount(doc,{...options,signIn,onModeRequest,policies});
+  const open=mount(doc,{...options,signIn,onModeRequest,policies,async loadBusinessClasses(){
+    check();await memberAdapter.ready;check();
+    return examples.businessClasses;
+  }});
   doc.getElementById('guest-message').textContent='테스트 계정만 사용할 수 있어요. 실제 개인정보는 입력하지 마세요.';
   owner.onmessage=({data})=>{
     if(data?.examples){receiveExamples(data.examples);return;}

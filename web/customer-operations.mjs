@@ -53,7 +53,9 @@ export function ui(doc){
     return mark;
   };
   const btn=(text,run,kind='secondary')=>{
-    const b=el('button',kind==='plain'?'cu-plain':'btn '+kind,text);b.type='button';b.onclick=run;return b;
+    const b=el('button',kind==='plain'?'cu-plain':'btn '+kind,text);b.type='button';b.onclick=run;
+    if(run===null)b.disabled=true;
+    return b;
   };
   const box=(cls,...children)=>{const div=el('div',cls);div.append(...children.filter(Boolean));return div;};
   const facts=entries=>{
@@ -441,7 +443,7 @@ export function mountCustomerOperations(page,route,{adapter,navigate,signal,rend
   if(signal?.aborted){dispose();return dispose;}
   signal?.addEventListener('abort',dispose,{once:true});
   const alive=()=>!life.signal.aborted&&root.parentNode===page;
-  const go=(screen,state)=>()=>navigate({screen,state});
+  const go=(screen,state)=>navigate?()=>navigate({screen,state}):null;
   const home=go('store-home','normal'),orders=go('customer-orders','list'),documents=go('trade-documents','list');
   const booking=go('consultation','choose');
   const action=(label,run)=>btn(label,run,'primary');
@@ -568,7 +570,7 @@ export function mountCustomerOperations(page,route,{adapter,navigate,signal,rend
     const info=hero(stage>=2?'van':ended?'clock':'wallet',
       label+(['payment','partial'].includes(key)?' · 남은 금액':''),value,body,key==='delivered'?'cu-done':'');
     if(!ended)info.append(steps);
-    const select=run=>()=>{adapter.selectedPurchaseId=item.id;run();};
+    const select=run=>run===null?null:()=>{adapter.selectedPurchaseId=item.id;run();};
     const amount=facts([['주문 금액',money(item.total)],[key==='refunded'?'환불 전 결제액':'확인된 결제',money(item.paid)],
       ['환불 금액',item.refunded?money(item.refunded):null],['환불 후 결제액',key==='refunded'?money(net):null]]);
     const copy=btn('복사',async()=>{

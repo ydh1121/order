@@ -1,4 +1,5 @@
 import {bindBottomSheet} from './bottom-sheet.mjs';
+import {bindWheel} from './quote-controls.mjs';
 
 // Registration is a local draft. No form submission, account lookup or receipt.
 const fields = [
@@ -41,7 +42,7 @@ const page = `
     <button type="button" class="btn primary" data-action="verify-business">인증하기</button>
     <p class="business-notice" role="status" hidden></p>
   </div>
-  <dialog class="order-sheet opening-date-sheet" id="order-opening-date" aria-labelledby="opening-date-heading">
+  <dialog class="order-sheet opening-date-sheet" id="order-opening-date" aria-label="개업일 선택" aria-describedby="opening-date-heading">
     <div class="company-handle"><button type="button" aria-label="개업일 선택 닫기"></button></div>
     <h2 id="opening-date-heading">개업일 [<output class="opening-draft"></output>]</h2>
     <div class="wheel-picker">
@@ -61,36 +62,10 @@ function todayKST() {
 const format = d => [d.year, String(d.month).padStart(2,'0'), String(d.day).padStart(2,'0')].join('/');
 
 
-// The opening-date wheel uses the original 44px row, 20° cylinder and bounded
-// momentum. Only the date control needs it. No global motion runtime is mounted.
 function dateWheel(column, part, unit, change) {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const row = 44, radius = 22 / Math.tan(Math.PI / 18);
-  let first = 0, last = -1, position = 0, target = 0, frame = 0, timer = 0, drag, moved;
-  const clamp = value => Math.max(first, Math.min(last, value));
-  const read = () => Math.round(clamp(position));
-
-  function paint() {
-    const selected = read();
-    for (const item of column.children) {
-      const value = Number(item.dataset.openingValue);
-      const angle = (position - value) * 20;
-      item.setAttribute('aria-selected', String(value === selected));
-      if (value === selected) column.setAttribute('aria-activedescendant', item.id);
-      item.hidden = Math.abs(angle) > 90;
-      if (item.hidden) continue;
-      item.style.transform = `translateZ(-${radius}px) rotateX(${angle}deg) translateZ(${radius}px)`;
-      item.style.opacity = String(Math.max(.15, Math.cos(angle * Math.PI / 180)));
-    }
-  }
-  function stop() {
-    cancelAnimationFrame(frame);
-    clearTimeout(timer);
-    frame = timer = 0;
-  }
+  const picker = bindWheel(column, {onChange:change});
+  let first, last;
   function set(value, low, high) {
-    stop();
-    drag = null;
     if (low !== first || high !== last) {
       first = low;
       last = high;
@@ -98,77 +73,9 @@ function dateWheel(column, part, unit, change) {
         `<button type="button" id="opening-${part}-${i+low}" role="option" tabindex="-1" data-opening-value="${i+low}">${i+low}${unit}</button>`
       ).join('');
     }
-    target = position = clamp(value);
-    paint();
+    picker.set(value);
   }
-  function settle(to, speed = 0) {
-    stop();
-    target = clamp(Math.round(to));
-    let previous;
-    function step(now) {
-      const dt = previous ? Math.min(.032, (now - previous) / 1000) : 1/60;
-      previous = now;
-      speed += (140 * (target - position) - 24 * speed) * dt;
-      position += speed * dt;
-      if (reduced.matches || (Math.abs(position-target)<.001 && Math.abs(speed)<.01)) {
-        frame = 0;
-        position = target;
-        paint();
-        change();
-      } else {
-        paint();
-        frame = requestAnimationFrame(step);
-      }
-    }
-    step(performance.now());
-  }
-  column.onpointerdown = e => {
-    if (e.button !== 0 || !e.isPrimary) return;
-    stop();
-    moved = false;
-    drag = {id:e.pointerId, y:e.clientY, start:position, samples:[[e.timeStamp,position]]};
-    e.target.setPointerCapture(e.pointerId);
-    column.focus({preventScroll:true});
-  };
-  column.onpointermove = e => {
-    if (drag?.id !== e.pointerId) return;
-    const dy = drag.y - e.clientY;
-    if (!moved && Math.abs(dy) <= 4) return;
-    moved = true;
-    position = clamp(drag.start + dy / row);
-    drag.samples.push([e.timeStamp,position]);
-    drag.samples = drag.samples.filter(([t]) => e.timeStamp-t <= 80);
-    paint();
-  };
-  column.onpointerup = column.onpointercancel = column.onlostpointercapture = e => {
-    if (drag?.id !== e.pointerId) return;
-    const [t,start] = drag.samples[0], [end,current] = drag.samples.at(-1);
-    drag = null;
-    if (!moved) return;
-    const speed = e.type === 'pointerup' && e.timeStamp-end < 80 && end > t ? (current-start)*1000/(end-t) : 0;
-    settle(position + speed * .32, speed);
-  };
-  column.onclick = e => {
-    const option = e.target.closest('[role=option]');
-    if (option && !moved) settle(Number(option.dataset.openingValue));
-  };
-  column.onkeydown = e => {
-    const at = frame ? target : read();
-    const keys = {Home:first, End:last, ArrowUp:at-1, ArrowDown:at+1, PageUp:at-5, PageDown:at+5};
-    if (!Object.hasOwn(keys, e.key)) return;
-    e.preventDefault();
-    settle(keys[e.key]);
-  };
-  column.addEventListener('wheel', e => {
-    if (document.activeElement !== column || !column.matches(':hover') || e.ctrlKey) return;
-    e.preventDefault();
-    stop();
-    const pixels = e.deltaY * (e.deltaMode===1 ? 16 : e.deltaMode===2 ? column.clientHeight : 1);
-    position = clamp(position + pixels * .6 / row);
-    paint();
-    timer = setTimeout(() => settle(position), 90);
-  }, {passive:false});
-  return {set, stop, value:() => frame ? target : read()};
+  return {set, stop:()=>picker.set(picker.value()), value:()=>Number(picker.value())};
 }
 
 function bindOpeningDate(root, onChange) {
@@ -236,7 +143,139 @@ function formatNumber(input, mask) {
   mask.lastChild.textContent = '000-00-00000'.slice(text.length);
 }
 
-export function createBusinessVerification(root,{back}) {
+// Optional host-provided text choices. The public draft has no provider.
+// Choices and search terms are never fetched or persisted by these controls.
+export function createBusinessClassification(root,readOptions,signal) {
+  const doc=root.ownerDocument,win=doc.defaultView;
+  const inputs=[...root.querySelectorAll('.business-fields :is([name=business-sector],[name=business-type]):enabled')];
+  const compact=text=>text.toLowerCase().replace(/\s+/g,'');
+  let pending,choices;
+
+  function bindSuggest(input) {
+    const field=input.closest('.field'),slot=doc.createElement('div'),menu=doc.createElement('div');
+    slot.className='business-combobox';
+    menu.className='business-options';
+    menu.id=input.id+'-options';
+    menu.setAttribute('role','listbox');
+    menu.hidden=true;
+    field.before(slot);
+    slot.append(field,menu);
+    input.setAttribute('role','combobox');
+    const label=input.getAttribute('aria-label');
+    if (label&&input.required&&!input.hasAttribute('aria-labelledby')) input.setAttribute('aria-label',label+' 필수');
+    input.setAttribute('aria-autocomplete','list');
+    input.setAttribute('aria-controls',menu.id);
+    input.setAttribute('aria-expanded','false');
+
+    let index=-1,timer,showing=false;
+    function close() {
+      showing=false;
+      input.setAttribute('aria-expanded','false');
+      input.removeAttribute('aria-activedescendant');
+      if (menu.hidden) return;
+      menu.classList.remove('is-open');
+      menu.inert=true;
+      win.clearTimeout(timer);
+      timer=win.setTimeout(()=>{menu.hidden=true;},win.matchMedia('(prefers-reduced-motion: reduce)').matches?0:150);
+    }
+    function pick(value) {
+      input.value=value;
+      input.dispatchEvent(new win.Event('input',{bubbles:true}));
+      close();
+      input.focus();
+    }
+    function refresh(event) {
+      if (event?.isComposing||input.disabled) return;
+      showing=true;
+      menu.replaceChildren();
+      index=-1;
+      const query=compact(input.value),context=compact(inputs[0].value),values=new Set();
+      // Entries arrive in display order. Never send the query or context out.
+      for (const [value,terms,whenEmpty] of choices?.[input.name]||[]) {
+        if (query?terms.some(term=>term.includes(query)):!whenEmpty||whenEmpty.includes(context)) values.add(value);
+        if (values.size===6) break;
+      }
+      for (const item of values) {
+        const button=doc.createElement('button');
+        button.type='button';
+        button.tabIndex=-1;
+        button.textContent=item;
+        button.id=menu.id+'-'+menu.children.length;
+        button.setAttribute('role','option');
+        button.onpointerdown=e=>e.preventDefault();
+        button.onclick=()=>pick(item);
+        menu.append(button);
+      }
+      input.removeAttribute('aria-activedescendant');
+      if (!menu.children.length) {
+        input.setAttribute('aria-expanded','false');
+        menu.hidden=true;
+        menu.classList.remove('is-open');
+        return;
+      }
+      const rect=field.getBoundingClientRect();
+      const below=Math.max(0,win.innerHeight-rect.bottom-8),above=Math.max(0,rect.top-8);
+      const opensAbove=below<160&&above>below;
+      menu.classList.toggle('opens-above',opensAbove);
+      menu.style.maxHeight=Math.min(220,opensAbove?above:below)+'px';
+      win.clearTimeout(timer);
+      menu.hidden=false;
+      menu.inert=false;
+      const box=input.getBoundingClientRect(),space=win.innerHeight-box.bottom;
+      menu.dataset.origin=space<Math.min(menu.scrollHeight||200,240)&&box.top>space?'bottom-left':'top-left';
+      menu.classList.add('is-open');
+      input.setAttribute('aria-expanded','true');
+    }
+    for (const event of ['focus','input','compositionend']) input.addEventListener(event,refresh,{signal});
+    input.addEventListener('blur',close,{signal});
+    input.addEventListener('keydown',e=>{
+      if (e.isComposing||e.keyCode===229) return;
+      if (e.key==='Escape') {close();return;}
+      if (e.key==='Enter'&&showing&&index>=0) {
+        e.preventDefault();
+        pick(menu.children[index].textContent);
+        return;
+      }
+      if (!['ArrowDown','ArrowUp'].includes(e.key)||!menu.children.length) return;
+      e.preventDefault();
+      if (!showing) refresh();
+      index=(index+(e.key==='ArrowDown'?1:-1)+menu.children.length)%menu.children.length;
+      Array.from(menu.children).forEach((button,i)=>button.setAttribute('aria-selected',String(i===index)));
+      input.setAttribute('aria-activedescendant',menu.children[index].id);
+    },{signal});
+    input.addEventListener('focus',()=>{
+      const note=doc.createElement('small');
+      note.dataset.businessClassification='';
+      note.textContent='국세청 업종 목록을 불러오는 중이에요.';
+      slot.append(note);
+      pending??=Promise.resolve().then(readOptions).then(result=>{
+        if (!Array.isArray(result?.[input.name])) throw Error('MISSING_OPTIONS');
+        choices=result;
+      });
+      pending.then(()=>{
+        if (signal?.aborted) return;
+        note.remove();
+        if (showing&&doc.activeElement===input&&!input.disabled) input.dispatchEvent(new win.Event('input',{bubbles:true}));
+      }).catch(()=>{
+        pending=null;
+        if (!signal?.aborted) note.textContent='업종 목록을 불러오지 못했어요. 등록증에 적힌 명칭을 직접 입력해 주세요.';
+      });
+    },{once:true,signal});
+    function reset() {
+      close();
+      win.clearTimeout(timer);
+      menu.hidden=true;
+      menu.replaceChildren();
+    }
+    signal?.addEventListener('abort',reset,{once:true});
+    return reset;
+  }
+
+  const clear=inputs.map(bindSuggest);
+  return ()=>clear.forEach(reset=>reset());
+}
+
+export function createBusinessVerification(root,{back,loadBusinessClasses}) {
   root.innerHTML = page;
   root.setAttribute('aria-labelledby','registration-heading');
   const notice = root.querySelector('.business-notice');
@@ -245,6 +284,7 @@ export function createBusinessVerification(root,{back}) {
   const check = root.querySelector('[data-action=verify-business]');
   const inputs = Array.from(root.querySelectorAll('.business-fields input'));
   const mask = root.querySelector('.business-number-mask');
+  const resetChoices=loadBusinessClasses&&createBusinessClassification(root,loadBusinessClasses);
   root.querySelector('[data-app-back]').onclick = () => back();
 
   function error(input, message) {
@@ -262,7 +302,7 @@ export function createBusinessVerification(root,{back}) {
     };
     input.oninput = input.oncompositionend = sync;
     input.onkeydown = e => {
-      if (e.key !== 'Enter' || e.isComposing || e.keyCode===229) return;
+      if (e.defaultPrevented || e.key !== 'Enter' || e.isComposing || e.keyCode===229) return;
       e.preventDefault();
       if (inputs[i+1]) inputs[i+1].focus();
       else check.click();
@@ -285,6 +325,7 @@ export function createBusinessVerification(root,{back}) {
     notice.scrollIntoView({block:'nearest',behavior:'instant'});
   };
   function clear() {
+    resetChoices?.();
     for (const input of inputs) { input.value=''; error(input,''); }
     formatNumber(inputs[0],mask);
     clearNotice();

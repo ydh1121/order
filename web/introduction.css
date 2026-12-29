@@ -244,7 +244,7 @@
   }
   /* Remove only the introduction's intermediate clipping and positioning
      contexts while open. Keep the same DOM, focus owner and footer events. */
-  #order-single .ob.footer-open{
+  :is(#order-single,#order-app-quote) .ob.footer-open{
     position:static;overflow:visible;isolation:auto;container-type:normal
   }
   #order-single>.product-auth-sheet,:is(#order-single,#order-app-quote) .ob .ob-shade{

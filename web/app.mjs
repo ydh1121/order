@@ -29,6 +29,7 @@ import {evaluateDate} from './order-date.mjs';
 import {dateModeOptions} from './q4-date.mjs';
 import {bindQuoteModeSwitch} from './quote-mode-switch.mjs';
 import {createSimpleQuoteUI} from './simple-quote-ui.mjs';
+import {calculatorPeriods} from './calculator-period.mjs';
 import {buildQuoteDocumentModel} from './quote-document.mjs';
 export function createOrderApp({quoteProvider=null,issuedQuotes=null,quoteMode='detailed',onAuthRequest=null,onModeRequest=null,environment=null}={}){
 installRegularQuoteUI(environment);
@@ -244,6 +245,9 @@ const isolatedResult=()=>location.protocol==='file:'||document.documentElement.d
 // The public quote page has no account, reservation or order transport. Keep
 // the current result open and offer a way back to the same mode's inputs.
 function explainResultAction(action){
+ const trigger=$('receipt').querySelector('[data-action="'+action+'"]');
+ if(action==='consult'&&trigger?.closest?.('.oq-lock[data-state="guest"]')&&!member()&&typeof onAuthRequest==='function')
+   return onAuthRequest({action,opener:trigger});
  const [title,message]={
   verify:['지금은 사업자 확인을 할 수 없어요','회원가입과 사업자 확인 기능이 아직 연결되지 않아 실제 납품가를 조회할 수 없어요.'],
   consult:['지금은 상담을 예약할 수 없어요','상담 요청은 전송되지 않았어요. 입력한 구매 조건은 다시 확인할 수 있어요.'],
@@ -265,7 +269,7 @@ function explainResultAction(action){
  if(dialog.open)return;
  $('result-action-title').textContent=title;
  $('result-action-message').textContent=message;
- const trigger=$('receipt').querySelector('[data-action="'+action+'"]'),prior=history.state;
+ const prior=history.state;
  shell.open(dialog,{variant:'compact',role:'confirm',history:true,returnFocus:trigger||document.activeElement,
   initialFocus:()=>dialog.querySelector('[data-result-close]')});
  const entry=history.state;
@@ -421,7 +425,7 @@ function inspectSimpleQuote(state){
 function simpleVerdict(){
  const v=inspectSimpleQuote(S);
  const messages={q1:'계란 규격을 선택해 주세요.',q2:'월 구매량을 확인해 주세요.',q3:'사업장 수와 지역을 확인해 주세요.',q4:'주문 유형을 선택해주세요'};
- const details={PREFERRED_DATE_INVALID:'납품 희망 시기를 확인해 주세요.',CURRENT_PRICE_REQUIRED:'현재 구매가격을 확인해 주세요.',REGION_REQUIRED:'납품받을 지역을 선택해 주세요.',SITE_COUNT_REQUIRED:'사업장 수를 확인해 주세요.',FLEX_BASIS_REQUIRED:'주 단위 또는 월 단위를 선택해 주세요.'};
+ const details={PREFERRED_DATE_INVALID:'납품 희망 시기를 확인해 주세요.',CURRENT_PRICE_REQUIRED:'현재 구매가격을 확인해 주세요.',REGION_REQUIRED:'납품받을 지역을 선택해 주세요.',SITE_COUNT_REQUIRED:'사업장 수를 확인해 주세요.',FLEX_BASIS_REQUIRED:'주문 주기를 선택해 주세요.'};
  return {valid:v.readyToAdvance,confirmations:[],fieldErrors:Object.entries(v.stages).flatMap(([stage,value])=>value.issues.map(code=>({
   stage,fieldKey:code==='CURRENT_PRICE_REQUIRED'?'price':code==='PREFERRED_DATE_INVALID'?'preferredDate':stage==='q2'?'qty':stage,issueId:`simple:${stage}:${code}`,lineId:stage==='q2'?S.lines[0]?.id:undefined,message:details[code]||messages[stage]
  })))};
@@ -1078,7 +1082,8 @@ function invoiceDetails(stats){
  let terms=shippingRows().map(({line,allocation:a,site})=>`<div class="invoice-term"><span>${esc(siteName(site))} · ${esc(itemIdentity(line))}</span><strong>${esc(deliveryLabel(a))}</strong><span>1회 ${valid(a.mode==='ONCE'&&q4SitesForLine(a.lineId).length>=2?a.oneTimeDeliveryQty:a.qty)?esc(Number(a.mode==='ONCE'&&q4SitesForLine(a.lineId).length>=2?a.oneTimeDeliveryQty:a.qty).toLocaleString('ko-KR')):'입력 필요'}${unit(line.pack)}</span></div>`).join('');
  if(simpleMode){const documentModel=buildQuoteDocumentModel({state:S,snapshot:quoteService.snapshot(),inputRevision:quoteInputRevision,observedAt:Date.now()}),region=documentModel.groups.find(g=>g.id==='assignment').regionIntent,order=documentModel.groups.find(g=>g.id==='terms').orderIntent;
   bySite=region.regionsDiffer?region.sites.map((site,i)=>`<div class="invoice-row"><span>사업장 ${i+1}</span><span>${esc(site.region)}</span></div>`).join(''):`<div class="invoice-row"><span>${esc(region.siteCount)}개 사업장</span><span>${esc(region.sharedRegion)}</span></div>`;
-  const title={FLEX:'소진 시 주문',FIXED:'정기 주문 · 협의',ONCE:'1회 주문'}[order.kind]||'입력 필요';terms=`<div class="invoice-term"><strong>${esc(title)}</strong>${order.kind==='FLEX'?`<span>${order.flexBasis==='WEEK'?'1주 단위':'월 단위'}</span>`:''}${order.preferredDate?`<span>${esc(order.preferredDate)}</span>`:''}</div>`;
+  const basis=calculatorPeriods.choices[order.kind]?.find(([id])=>id===order.flexBasis)?.[1];
+  const title={FLEX:'소진 시 주문',FIXED:basis?'정기 주문':'정기 주문 · 협의',ONCE:'1회 주문'}[order.kind]||'입력 필요';terms=`<div class="invoice-term"><strong>${esc(title)}</strong>${basis?`<span>${esc(basis)}</span>`:''}${order.preferredDate?`<span>${esc(order.preferredDate)}</span>`:''}</div>`;
  }
  const comparison='<div class="invoice-row invoice-compare"><span id="quote-current-label">입력한 월 구매비용</span><strong id="quote-current-value">비교 조건 확인 필요</strong></div><div class="invoice-row invoice-compare"><span>납품비용</span><strong id="quote-supply-value">비교 조건 확인 필요</strong></div><div class="invoice-row invoice-compare"><span>비용 차이</span><strong id="quote-detail-difference-value">비교 조건 확인 필요</strong></div><p class="invoice-pending" id="quote-detail-status">실제 공급가와 비용 조건 확인이 필요합니다.</p>';
  return `<section class="invoice-block r1-buyer-lines"><h2>구매 내역</h2><div role="table" aria-label="계란별 구매 내역">${buyRows}</div><div class="invoice-total"><span>월 구매비용 합계</span><strong>${stats.buyer===null?'입력 필요':w(stats.buyer)}</strong></div></section><section class="invoice-block delivery-detail-card"><h2>납품지별 배정</h2>${bySite||'<p class="invoice-pending">등록된 납품지가 없습니다.</p>'}</section><section class="invoice-block invoice-terms"><h2>납품 조건</h2>${terms||'<p class="invoice-pending">설정된 납품 조건이 없습니다.</p>'}</section><section class="invoice-block invoice-comparison"><h2>비용 비교</h2>${comparison}</section>`;
@@ -1613,6 +1618,7 @@ $('to-result').onclick=()=>{if(!guardPendingEdits('result')){if(simpleMode){orde
 
 
 function fromHash(event){
+ if(event?.state?.memberView&&document.querySelector('#member-view [data-customer-screen="order-detail"]'))return;
  if(event?.defaultPrevented||document.querySelector('dialog[open]'))return;
  if(!simpleMode&&!member()){
   const url=new URL(location.href);
@@ -1720,7 +1726,7 @@ window.OrderEmailLifecycle=Object.freeze((()=>{
 
 if(simpleMode){
  simpleUI=createSimpleQuoteUI({onAuthRequest,bridge:{
-  document,periodOptions:environment?.periodOptions,sharedCountLimit:environment?.sharedCountLimit,addSite:member()?addSite:null,
+  document,addSite:member()?addSite:null,
   businessName:id=>locationById(id)?.name||savedBusinessBridge.nameFor(id),
   expandKnownSites:value=>savedBusinessBridge.expandKnownSites(value),getState:()=>S,write(value){const next=projectSimpleQuote(value);if(JSON.stringify(next)===JSON.stringify(S.simpleQuote))return storageTail;S.simpleQuote=next;inlineDraft=true;return save(S,{publish:false});},commit(value,options){return save({...S,simpleQuote:projectSimpleQuote(value)},options);},guard:guardPendingEdits,openStage(q){if(changeOpen(q)&&q)navigateRegularStage(q);},error:err,refresh:render,notify:refreshCompletionBadges,signature:()=>JSON.stringify(projectSimpleInput(S)),revision:()=>{reconcileQuoteInput();return quoteInputRevision;}}});
  window.OrderSimpleQuoteReview=Object.freeze({inspect:()=>({...simpleUI.inspect(),input:projectSimpleInput(S),verdict:inspectSimpleQuote(S),revision:storageRevision,inputRevision:quoteInputRevision,document:buildQuoteDocumentModel({state:S,snapshot:quoteService.snapshot(),inputRevision:quoteInputRevision,observedAt:Date.now()})}),resumeAuth:value=>simpleUI.resumeAuth(value)});

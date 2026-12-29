@@ -283,4 +283,18 @@ export const managementCss = `
 .obm-panel .account-preview :is(span,p){font-size:12px;color:var(--panel-muted,#596577);line-height:20px}
 .obm-panel .account-preview p{display:flex;align-items:center;gap:8px;margin:8px 0}
 .obm-panel .obm-panel-content:has(.mgmt-summary)>.btn{width:100%;min-height:48px;font-size:16px;background:#222832;color:white}
+/* Match the reviewed account panels without changing invalid fields or menu navigation. */
+:is(#order-single,body[data-member-tools]) :is(
+  [data-obm-page="profile"] .obm-heading,
+  .mgmt-page .mgmt-row>summary,
+  .opening-date-sheet .wheel-column,
+  .saved-quote-panel :is(.sq-archive,.sq-search,.sq-ticket,.sq-all-close,.oq-pass-close,.oq-pass-flip),
+  .mgmt-business :is([data-action="research-business-address-search"],[data-action="business-body-cancel"])
+):focus-visible:not(:where([aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){
+  @media(forced-colors:none){outline:0}
+  @media(forced-colors:active){
+    outline:2px solid Highlight;outline-offset:var(--order-system-focus-offset,2px);
+    &:where(.sq-search,summary){--order-system-focus-offset:-2px}
+  }
+}
 `;

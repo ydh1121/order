@@ -31,8 +31,32 @@ test('0583 migration retains invalid historical count without claiming default1 
  for(const raw of ['1','12','500']){const next=upgradeSimpleQuote({...legacy(),siteCount:raw});assert.deepEqual([next.siteCount,next.siteCountConfirmed,next.legacySiteCount],[raw,true,null]);}
 });
 test('0583 current count cannot persist blank zero negative or overlimit transient raw',()=>{
- for(const siteCount of ['', '0', '-1', '01', '501'])assert.throws(()=>projectSimpleQuote({...blankSimpleQuote(),siteCount}),/SITE_COUNT_RANGE/);
+ for(const siteCount of ['', '0', '-1', '01', '100000', '01000', '1,000'])assert.throws(()=>projectSimpleQuote({...blankSimpleQuote(),siteCount}),/SITE_COUNT_RANGE/);
+ for(const siteCount of ['501','99999']){
+  const shared={...blankSimpleQuote(),siteCount};
+  assert.deepEqual(projectSimpleQuote(shared),shared);
+  assert.throws(()=>projectSimpleQuote({...shared,regionsDiffer:true}),/SITE_COUNT_RANGE/);
+ }
+ assert.throws(()=>projectSimpleQuote({...blankSimpleQuote(),sites:Array(501).fill(null)}),/ARRAY/);
  assert.equal(projectSimpleQuote({...blankSimpleQuote(),siteCount:'500'}).siteCount,'500');
+});
+test('simple order choices are a raw request, never a delivery schedule',()=>{
+ const flex=['DAILY','TWO_THREE_DAYS','WEEK','FORTNIGHT','MONTH'];
+ for(const orderKind of ['FLEX','FIXED']){
+  for(const flexBasis of flex){
+   const simpleQuote={...blankSimpleQuote(),orderKind,flexBasis};
+   if(orderKind==='FIXED'&&flex.indexOf(flexBasis)<2){
+    assert.throws(()=>projectSimpleQuote(simpleQuote),/ENUM/);continue;
+   }
+   assert.deepEqual(projectSimpleQuote(simpleQuote),simpleQuote);
+   const state={...current(),simpleQuote};
+   assert.deepEqual(projectSimpleInput(state).order,{kind:orderKind,flexBasis,preferredDate:''});
+   assert.equal(inspectSimpleQuote(state).proofBlocked,true);
+  }
+ }
+ const partial={...blankSimpleQuote(),orderKind:'FLEX'};
+ assert.equal(projectSimpleQuote(partial).flexBasis,'');
+ assert.equal(inspectSimpleQuote({...current(),simpleQuote:partial}).stages.q4.ready,false);
 });
 test('0583 legacy raw region text is preserved but cannot auto-select an official code',()=>{
  const state={...historic(),simpleQuote:upgradeSimpleQuote(legacy())};assert.equal(inspectSimpleQuote(state).stages.q3.ready,false);assert.equal(state.simpleQuote.sites[0].regionSelection,null);

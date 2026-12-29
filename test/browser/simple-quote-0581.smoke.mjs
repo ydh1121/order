@@ -216,7 +216,8 @@ try{
   const selected=await raw(p);
   await basis.hover();await p.mouse.wheel(0,100);await p.waitForTimeout(300);
   assert.equal(await raw(p),selected);assert.equal(await writes(p),n+1);
-  await basis.focus();await basis.hover();await p.mouse.wheel(0,100);await waitSimple(p,'flexBasis','WEEK');
+  assert.equal((await simple(p)).flexBasis,'DAILY');
+  await basis.focus();await basis.hover();await p.mouse.wheel(0,100);await waitSimple(p,'flexBasis','TWO_THREE_DAYS');
   assert.equal(await writes(p),n+2);
  },{width:1440});
  await check('SIMPLE_Q4_HEADING_TOGGLES_WITHOUT_SUBMITTING',async({p})=>{
@@ -246,10 +247,10 @@ try{
   assert.equal(await raw(p),empty);
   await p.locator('[data-simple-kind="FLEX"]').click();await waitSimple(p,'orderKind','FLEX');
   await toggle(null,false);
-  assert.equal(await basis.locator('[aria-selected=true]').count(),0);
-  await final.click();
-  assert.ok(await basis.evaluate(el=>document.activeElement===el&&el.getAttribute('aria-invalid')==='true'));
-  assert.match(await p.locator('#err-q4').textContent(),/주 단위 또는 월 단위/);
+  assert.equal(await basis.locator('[aria-selected=true]').getAttribute('data-simple-basis'),'DAILY');
+  assert.notEqual(await basis.getAttribute('aria-invalid'),'true');
+  assert.deepEqual(await basis.locator('[role=option]').allTextContents(),['매일','2 ~ 3일','1주 단위','2주 단위','월 단위']);
+  await toggle('Enter',true);
   assert.equal(await writes(p),n+1);
   await p.locator('[data-simple-basis="WEEK"]').click();await waitSimple(p,'flexBasis','WEEK');
   const selected=await raw(p);
@@ -261,12 +262,20 @@ try{
  });
  await check('SIMPLE_FLEX_INCOMPLETE_AND_CHECKPOINT_RETRY',async({p})=>{
   await known(p);await region(p);await order(p,'FLEX');
+  assert.equal((await simple(p)).flexBasis,'DAILY');
+  // A previously saved incomplete input stays pending until explicitly corrected.
+  const unfinished=await envelope(p);
+  unfinished.data.simpleQuote.flexBasis='';
+  await p.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:SIMPLE_KEY,raw:JSON.stringify(unfinished)});
+  await p.reload();await ready(p);
+  assert.equal(await raw(p),JSON.stringify(unfinished));
+  assert.equal(await writes(p),0);
   const checkpoint=p.locator('#save-checkpoint'),result=p.locator('#to-result');
   assert.equal(await checkpoint.isDisabled(),true);
   assert.equal(await result.innerText(),'미완료 항목 1개 확인');
   await result.click();
   assert.equal(await p.locator('#page-result.active').count(),0);
-  assert.match(await p.locator('#err-q4').textContent(),/주 단위 또는 월 단위를 선택해 주세요/);
+  assert.match(await p.locator('#err-q4').textContent(),/주문 주기를 선택해 주세요/);
   assert.equal(await p.locator('#section-q4').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
   assert.equal(await p.locator('#section-q4').getAttribute('data-open'),'true');
   const basis=p.locator('#simple-flex-basis [role=listbox]');
@@ -376,7 +385,14 @@ try{
   await field.focus();await p.keyboard.press('Tab');await ready(p);
   assert.equal(await raw(p),before);assert.equal(await writes(p),n);
   await field.fill('');assert.equal(await field.inputValue(),'');assert.equal(await raw(p),before);assert.equal(await writes(p),n);await field.fill('0');assert.equal(await raw(p),before);assert.equal(await writes(p),n);assert.notEqual((await inspect(p)).q3InputValid,true);
-  await field.fill('2');await field.press('Enter');await waitSimple(p,'siteCount','2');assert.equal((await simple(p)).siteCountConfirmed,true);assert.equal((await simple(p)).sites.length,2);
+  await field.fill('2');await field.press('Enter');await waitSimple(p,'siteCount','2');assert.equal((await simple(p)).siteCountConfirmed,true);assert.equal((await simple(p)).sites.length,0);
+  for(const count of ['501','99999']){
+   await field.fill(count);await field.press('Enter');await waitSimple(p,'siteCount',count);
+   const saved=await raw(p);await p.locator('#simple-regions-differ').click();await ready(p);
+   assert.equal(await p.locator('#simple-regions-differ').isChecked(),false);
+   assert.equal(await p.locator('#err-q3').innerText(),'지역별 입력은 500곳까지 가능해요.');
+   assert.equal((await simple(p)).sites.length,0);assert.equal(await raw(p),saved);
+  }
  });
  await check('S83_12_STABLE_SITE_IDENTITIES_DISTRICTS_AND_EXPLICIT_SHRINK',async({p})=>{
   await known(p);await region(p,{count:'2'});await p.locator('#simple-regions-differ').check();await ready(p);let sites=(await simple(p)).sites;assert.equal(sites.length,2);
@@ -488,7 +504,13 @@ try{
   }
  });
  await check('S83_16_INLINE_FLEX_WEEK_MONTH_FIXED_ONCE_RAW_INTENT',async({p,row})=>{
-  await known(p);await order(p,'FLEX','WEEK');assert.equal(await p.locator('#simple-order-dialog,#simple-order-edit').count(),0);await order(p,'FLEX','MONTH');assert.equal((await simple(p)).flexBasis,'MONTH');await order(p,'FIXED');assert.equal((await p.locator('#simple-consult-fixed').innerText()).trim(),'협의');await order(p,'ONCE');
+  await known(p);await order(p,'FLEX','WEEK');assert.equal(await p.locator('#simple-order-dialog,#simple-order-edit').count(),0);await order(p,'FLEX','MONTH');assert.equal((await simple(p)).flexBasis,'MONTH');await order(p,'FIXED');
+  assert.deepEqual(await p.locator('#simple-flex-basis [role=option]').allTextContents(),['1주 단위','2주 단위','월 단위']);
+  assert.equal((await simple(p)).flexBasis,'MONTH');
+  await p.locator('[data-simple-basis="FORTNIGHT"]').click();await waitSimple(p,'flexBasis','FORTNIGHT');
+  await order(p,'ONCE');assert.equal((await simple(p)).flexBasis,'');
+  await order(p,'FIXED');assert.equal((await simple(p)).flexBasis,'WEEK');
+  await order(p,'ONCE');
   const period=p.locator('#simple-flex-basis [role=listbox]');
   assert.equal(await period.getAttribute('aria-disabled'),'true');
   assert.equal(await period.getAttribute('aria-label'),'주문 주기 · 주기 없음');
@@ -556,6 +578,14 @@ try{
   assert.match(await moneyText(p.locator('#q2-total')),/136,000/);
   const corrected=await raw(p);await noFalseProof(p);await result.click();await p.locator('#page-result.active').waitFor();
   await p.locator('#receipt .oq-lock').waitFor();assert.equal(await p.locator('#result-detail-content').innerHTML(),'');assert.equal(await p.locator('#result-details').isVisible(),false);
+  assert.equal(await raw(p),corrected);
+  const consult=p.locator('#receipt .oq-lock[data-state=guest] [data-action=consult]');
+  await consult.click();
+  await p.locator('#guest-access[open] [data-auth-screen=login]').waitFor();
+  assert.equal(await p.locator('#result-action-notice[open]').count(),0);
+  await p.keyboard.press('Escape');
+  await p.locator('#guest-access[open]').waitFor({state:'hidden'});
+  await p.waitForFunction(()=>document.activeElement?.matches('#receipt [data-action=consult]'));
   assert.equal(await raw(p),corrected);
  });
 
