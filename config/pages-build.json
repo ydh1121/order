@@ -82,7 +82,7 @@
     {
       "source": "web/app.mjs",
       "output": "app.mjs",
-      "sha256": "0f082aafc9003380cc451d9363014359d1cecf1704c19a1ac9de023c79bcab86"
+      "sha256": "39fa74a78ae9640f562a5d3aefcd53c2f1d1ec2816407b227c1fdbea05f6d282"
     },
     {
       "source": "web/common-ui.mjs",
@@ -272,7 +272,7 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "290222b40a47f279f865e64fe7e37d21886fe563538631635d1367295b86174a"
+      "sha256": "d92c0574d2777a853bc0cd1c5d9becc2bfcc60db40aa8da581bd1bd0b8b1d0fc"
     },
     {
       "source": "web/introduction.css",
@@ -337,7 +337,7 @@
     {
       "source": "web/management.mjs",
       "output": "management.mjs",
-      "sha256": "db5ff1772c94ea14da61ea79aee4d91eaf92aa98561c0b4c145148742df46866"
+      "sha256": "490508e24a36780c7c0f9df2e7e329690069b84e2d3191d1863cbeae06634991"
     },
     {
       "source": "web/notification-preferences-ui.mjs",

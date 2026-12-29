@@ -243,6 +243,14 @@ export function mountManagementPanel({id,container,adapter,signal,onNavigate,pre
   return close;
 }
 
+const managementFocus = `:is(#order-single,body[data-member-tools]) :is(
+  [data-obm-page="profile"] .obm-heading,
+  .mgmt-page .mgmt-row>summary,
+  .opening-date-sheet .wheel-column,
+  .saved-quote-panel :is(.sq-archive,.sq-search,.sq-ticket,.sq-all-close,.oq-pass-close,.oq-pass-flip),
+  .mgmt-business :is([data-action="research-business-address-search"],[data-action="business-body-cancel"])
+):focus-visible:not(:where([aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *))`;
+
 export const managementCss = `
 .mgmt-page,.mgmt-summary{color:var(--text,#172433);min-width:0;font:400 15px/1.55 var(--font,Pretendard,sans-serif);letter-spacing:normal}
 .mgmt-page{box-sizing:border-box;width:min(100%,680px);margin-inline:auto;padding:20px 20px 48px}
@@ -284,17 +292,11 @@ export const managementCss = `
 .obm-panel .account-preview p{display:flex;align-items:center;gap:8px;margin:8px 0}
 .obm-panel .obm-panel-content:has(.mgmt-summary)>.btn{width:100%;min-height:48px;font-size:16px;background:#222832;color:white}
 /* Match the reviewed account panels without changing invalid fields or menu navigation. */
-:is(#order-single,body[data-member-tools]) :is(
-  [data-obm-page="profile"] .obm-heading,
-  .mgmt-page .mgmt-row>summary,
-  .opening-date-sheet .wheel-column,
-  .saved-quote-panel :is(.sq-archive,.sq-search,.sq-ticket,.sq-all-close,.oq-pass-close,.oq-pass-flip),
-  .mgmt-business :is([data-action="research-business-address-search"],[data-action="business-body-cancel"])
-):focus-visible:not(:where([aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){
-  @media(forced-colors:none){outline:0}
-  @media(forced-colors:active){
-    outline:2px solid Highlight;outline-offset:var(--order-system-focus-offset,2px);
-    &:where(.sq-search,summary){--order-system-focus-offset:-2px}
-  }
+@media(forced-colors:none){
+  ${managementFocus}{outline:0}
+}
+@media(forced-colors:active){
+  ${managementFocus}{outline:2px solid Highlight;outline-offset:2px}
+  ${managementFocus}:where(.sq-search,summary){outline-offset:-2px}
 }
 `;

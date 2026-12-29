@@ -103,22 +103,39 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         note.querySelector('p').textContent='고객센터 연락처가 아직 등록되지 않았어요.';
         modal.querySelector('[data-action=delivery-policy]').setAttribute('aria-expanded','false');
       };
-      if(state!=='home')return unavailable();
+      if(state!=='home'&&!(state==='contact'&&buyer()))return unavailable();
       if(previous)return;
       const company=modal.closest('.ob').querySelector('[data-company-open]');
       (quote.contains(modal)?quote:frame).dispatchEvent(new win.Event('order:leave'));
-      const {container,back,signal}=openPage();
-      let pending=false;
-      previous.restoreSupport=()=>{
-        if(!pending||!company.isConnected)return;
-        company.click();
-        unavailable();
-        opener.focus({preventScroll:true});
-      };
-      // The existing help home is read-only. No account or request transport is supplied.
-      mountServiceCenter(container,{screen:'help-center',state},{adapter:api,signal,back,
-        navigate(){pending=true;back.click();}
-      });
+      // Only the buyer's existing purchase projection. No submission or change transport.
+      const purchases={request:(path,body,signal)=>{
+        if(!buyer()||path!=='/purchases'||body!==null||signal.aborted)throw new win.DOMException('Closed','AbortError');
+        return adapter.request('/purchases',null,signal);
+      }};
+      function show(route,restoreParent){
+        const {container,back,signal}=openPage();
+        previous.restoreParent=restoreParent;
+        function navigate(next){
+          if(signal.aborted)return false;
+          const form=next.screen==='help-center'&&['issue','contact'].includes(next.state);
+          const calendar=next.screen==='delivery-schedule'&&next.state==='calendar';
+          const detail=next.screen==='order-detail'&&purchases.selectedPurchaseId;
+          if(!buyer()||!(form||calendar||detail)){
+            previous.restoreSupport=()=>{
+              if(!company.isConnected)return;
+              company.click();unavailable();opener.focus({preventScroll:true});
+            };
+            back.click();
+            return false;
+          }
+          win.history.pushState({memberView:true},'',win.location.href);
+          show(next,()=>buyer()?show(route,restoreParent):leavePage());
+        }
+        const options={adapter:purchases,signal,back,navigate};
+        if(route.screen==='help-center')mountServiceCenter(container,route,options);
+        else mountCustomerOperations(container,route,options);
+      }
+      show({screen:'help-center',state});
     }};
   function syncRole(){
     const active=member();
@@ -188,9 +205,9 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     control?.focus({preventScroll:true});
   }
   win.addEventListener('popstate',event=>{
-    if(event.state?.memberView&&previous?.restoreLedger){
+    if(event.state?.memberView&&previous?.restoreParent){
       event.stopImmediatePropagation();
-      return previous.restoreLedger();
+      return previous.restoreParent();
     }
     if(!previous||event.state?.businessRegistration||event.state?.memberView)return;
     event.stopImmediatePropagation();
@@ -213,6 +230,8 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   // Only an authenticated provider supplies the buyer's own projections.
   // Account data never goes in the URL, history entry or persistent storage.
   const context=win.ORDER_BRAND_ACCOUNT_CONTEXT,adapter=context?.memberAdapter,menu=brand?.__orderAccountMenu;
+  const buyer=()=>!!adapter&&member()&&context.authenticated===true&&win.ORDER_BRAND_ACCOUNT_CONTEXT?.memberAdapter===adapter&&
+    (!adapter.context||adapter.context.persona==='buyer'&&adapter.context.actor?.authenticated!==false);
   const style=doc.createElement('style');
   style.nonce=doc.querySelector('script[nonce],style[nonce]')?.nonce||'';
   style.textContent=sharedArrowCss+(menu&&adapter?memberFormCss+issuedPassCss+savedQuoteCss+managementCss+notificationCss+businessDirectoryCss+savedBusinessActionsCss+createCommonControlPaint(doc).switchCss:'');
@@ -242,8 +261,6 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
       }else if(screen==='notifications'){
         mountNotifications({...inbox,container,signal,mode:'full',selectedId});
       }else{
-        const buyer=()=>member()&&context.authenticated===true&&win.ORDER_BRAND_ACCOUNT_CONTEXT?.memberAdapter===adapter&&
-          (!adapter.context||adapter.context.persona==='buyer'&&adapter.context.actor?.authenticated!==false);
         function mountLedger({container,signal},resumeKey){
           let ledgerReturn;
           mountManagement({container,adapter,screen,signal,resumeKey,
@@ -256,7 +273,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
               // The order and line key stay with this buyer's ledger, never in history.
               const detail=open();
               win.history.pushState({memberView:true},'',win.location.href);
-              previous.restoreLedger=()=>{
+              previous.restoreParent=()=>{
                 if(!buyer())return leavePage();
                 mountLedger(open(),ledgerReturn.id===adapter.selectedPurchaseId?ledgerReturn.key:null);
               };

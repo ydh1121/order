@@ -1618,7 +1618,7 @@ $('to-result').onclick=()=>{if(!guardPendingEdits('result')){if(simpleMode){orde
 
 
 function fromHash(event){
- if(event?.state?.memberView&&document.querySelector('#member-view [data-customer-screen="order-detail"]'))return;
+ if(event?.state?.memberView&&document.querySelector('#member-view :is([data-customer-screen="order-detail"],[data-customer-screen="delivery-schedule"],[data-service-screen="help-center"])'))return;
  if(event?.defaultPrevented||document.querySelector('dialog[open]'))return;
  if(!simpleMode&&!member()){
   const url=new URL(location.href);
