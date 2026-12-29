@@ -529,20 +529,30 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
     return()=>{c.abort();index?.destroy();};
   }
 
+  function reportConsentError(root,target){
+    const feedback=root.querySelector('[data-consent-feedback]');
+    feedback.hidden=false;
+    feedback.textContent=target.name==='privacy-ack'?'개인정보 수집 및 이용 안내를 확인해 주세요.':'필수 약관에 동의해 주세요.';
+    target.focus({preventScroll:true});
+    target.closest('label').scrollIntoView({block:'nearest',behavior:'instant'});
+  }
   function bindPrivacy(root,signal,{checked=false,returnAction}={}){
     const required=root.querySelector('[name=required-consent]'),terms=root.querySelector('[data-action=open-terms]');
     const row=root.ownerDocument.createElement('label');
     row.className='check-row access-check privacy-ack';
     row.innerHTML=`<input type="checkbox" name="privacy-ack" autocomplete="off" required aria-errormessage="access-consent-error">${mark}<span>[필수] 개인정보 수집 및 이용 안내를 확인했습니다</span>`;
     const check=row.querySelector('input'),detail=terms.cloneNode(true);
+    const feedback=root.querySelector('[data-consent-feedback]');
+    required.setAttribute('aria-errormessage',feedback.id);
+    check.setAttribute('aria-errormessage',feedback.id);
     detail.dataset.action='read-privacy';detail.dataset.section='privacy.4.2';
     detail.setAttribute('aria-label','개인정보 수집 및 이용 안내 보기');
     function sync(){
       if(required.checked)terms.after(row,detail);
       else {check.checked=false;check.removeAttribute('aria-invalid');row.remove();detail.remove();}
     }
-    required.addEventListener('change',sync,{signal});
-    check.addEventListener('change',()=>check.removeAttribute('aria-invalid'),{signal});
+    required.addEventListener('change',()=>{feedback.hidden=true;sync();},{signal});
+    check.addEventListener('change',()=>{feedback.hidden=true;check.removeAttribute('aria-invalid');},{signal});
     check.checked=Boolean(checked);sync();
     if(returnAction==='read-privacy')(required.checked?detail:terms).focus({preventScroll:true});
   }
@@ -682,7 +692,7 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
         setFieldError(email,validEmail(email.value)?'':'이메일 양식을 확인해 주세요');
     },{signal});
   }
-  return {login,signup,terms,bindTerms,bindNotice,answerNotice,offerNotice,bindPrivacy,recovery,bindRecovery,newPassword,otp,bindOtp,bindPasswordRules,ruleSpans,meetsPasswordRule,bindSignupEditing};
+  return {login,signup,terms,bindTerms,bindNotice,answerNotice,offerNotice,bindPrivacy,reportConsentError,recovery,bindRecovery,newPassword,otp,bindOtp,bindPasswordRules,ruleSpans,meetsPasswordRule,bindSignupEditing};
 }
 
 const views=createAccountViews({field,button,social,mark,arrow:`<span class="t-learn-chevron" aria-hidden="true">${chevron}</span>`,
@@ -785,10 +795,7 @@ export function createAccountAccess(root,{signIn,policies}={}){
     }
     if(signup&&(!required.checked||!privacy?.checked)){
       const target=required.checked&&privacy?privacy:required;
-      find('[data-consent-feedback]').hidden=false;
-      find('[data-consent-feedback]').textContent=required.checked?'개인정보 수집 및 이용 안내를 확인해 주세요.':'필수 약관에 동의해 주세요.';
-      target.focus({preventScroll:true});
-      target.closest('label').scrollIntoView({block:'nearest',behavior:'instant'});
+      views.reportConsentError(root,target);
       return;
     }
     if(signup&&views.offerNotice(root))return;
@@ -894,7 +901,6 @@ export function createAccountAccess(root,{signIn,policies}={}){
     if(now()==='terms')return;
     notice('');
     if(target.type==='checkbox')target.removeAttribute('aria-invalid');
-    if(target.name==='required-consent'||target.name==='privacy-ack')find('[data-consent-feedback]').hidden=true;
   }
   function edit({target,isComposing}){
     if(!target.matches('.access-field input')||isComposing||composing)return;
