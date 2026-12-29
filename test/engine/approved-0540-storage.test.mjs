@@ -17,7 +17,7 @@ const selected=(period='매주',date='2026-11-05')=>({...createApprovedCadence(p
 const approvedRepeat=()=>({period:'매주',frequency:'약4회',date:'',dateMode:'custom',weeklyCheck:true,weekdays:{'1:화':true,'1:월':true},weekdayOrder:['1:화','1:월'],weekOpen:0,semantics:'cadence-v3',legacyReviewRequired:false,cadence:selected(),monthlyMemory:{quantity:'100',period:'협의',frequency:'',preferredDate:'2026-11-06'},quantityEditVersion:'0540'});
 const plain=value=>JSON.parse(JSON.stringify(value));
 const source=await readFile(new URL('../../web/common-ui.mjs',import.meta.url),'utf8');
-const expression=parse(source,{ecmaVersion:'latest',sourceType:'module'}).body.find(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'&&node.expression.left.property?.name==='OrderRepeatContract');
+const expression=parse(source,{ecmaVersion:'latest',sourceType:'module'}).body.find(item=>item.declaration?.id?.name==='installRegularQuoteUI').declaration.body.body.find(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'&&node.expression.left.property?.name==='OrderRepeatContract');
 function owner(){const context=vm.createContext({window:{},createCadence,createApprovedCadence,inspectCadence,structuredClone});vm.runInContext(source.slice(expression.start,expression.end),context);return context.window.OrderRepeatContract;}
 
 test('C54-22 schema7 keeps approved cadence, selection order, monthly restoration memory and twelve digits exactly',async()=>{

@@ -170,8 +170,11 @@ try{
   await sheet.locator('[data-action=submit-signup]').click();
   await invalidMark(notice);
   await consent.uncheck();
-  assert.equal(await notice.isVisible(),false);
+  assert.equal(await notice.count(),0);
+  await consent.check();
   assert.equal(await notice.isChecked(),false);
+  await consent.uncheck();
+  assert.equal(await notice.count(),0);
   const terms=sheet.locator('[data-action=open-terms]');
   await terms.click();
   assert.ok(await sheet.locator('.terms-page button.primary').isDisabled());
@@ -202,7 +205,7 @@ try{
   assert.equal(await page.locator('[data-line-qty]').inputValue(),'2');assert.match(await page.locator('#q2-total').innerText(),(approved0540?/16,000/:/13,333/),'50 eggs retain exact proportional cost with HALF_UP whole-won display');
   await page.reload();await stage('q2');assert.equal(await page.locator('[data-line-qty]').inputValue(),'2');assert.equal((await persisted()).lines[0].qty,'50');
   await chooseQuantityUnit(page.locator('[data-line-qty-unit]'),'each');assert.equal((await persisted()).lines[0].qty,'50');await page.locator('[data-line-qty]').fill('3600');await chooseQuantityUnit(page.locator('[data-line-qty-unit]'),'tray');assert.equal((await persisted()).lines[0].qty,'3600');assert.equal(await page.locator('[data-line-qty]').inputValue(),'120');
-  await page.locator('#q2-next').click();await page.locator('#add-site').click();await page.locator('#site-editor-dialog[open]').waitFor();
+  await page.locator('#section-q3 > .accordion-trigger[data-open=q3]').click();await page.locator('#add-site').click();await page.locator('#site-editor-dialog[open]').waitFor();
  });
  await check('P02_PHONE_KEYBOARD_02_EXPLICIT_3',async()=>{
   await page.locator('#site-name').fill('합성 QA 사업장 A');
@@ -312,7 +315,11 @@ try{
     const row=page.locator(`[data-allocation="${allocation.id}"]`);
     const quantities=await row.locator('.allocation-quantity .saved-quantity-tag').allTextContents();
     assert.deepEqual(quantities,q3Quantities[index].split(' · '),'the Q4 tags match every Q3 quantity, in order');
-    await assertActionSpacing(row);
+    const target=row.locator('[data-delete-allocation]');
+    assert.equal(await target.innerText(),'해제');
+    const area=await target.boundingBox(),copy=await row.locator('.allocation-summary-copy').boundingBox();
+    assert.ok(area.width>=44&&area.height>=44&&area.x-copy.x-copy.width>=7.5,'unlink retains its 44px target and 8px gap from the summary');
+    assert.ok(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'delivery row fits its content width');
    }
    await page.locator('#allocations-delivery').screenshot({path:join(evidence,`q4-saved-rows-${width}.png`)});
   }
@@ -330,24 +337,36 @@ try{
    const x=box.x+box.width/2,y=box.y+box.height/2;
    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:5});await page.mouse.up();
   }
-  for(const [name,selector] of [['q1','[data-edit="qa-line"]'],['q3','[data-site-edit="qa-site"]'],['q4','[data-q4-row-edit="qa-allocation"]']]){
+  for(const [name,selector] of [['q1','[data-edit="qa-line"]'],['q3','[data-site-edit="qa-site"]'],['q4','[data-q4-edit-line="qa-line"]']]){
    await stage(name);
    if(name!=='q1'){
     const toggle=name==='q3'?page.locator('#q3-site-qa-site > .accordion-trigger'):page.locator('[data-q4-body-toggle="qa-line"]');
-    if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+    if(name==='q4'){
+     if(await toggle.getAttribute('aria-expanded')==='true')await toggle.click();
+     await swipe(toggle,-50,2);
+     assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+    }else if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
    }
    const primary=page.locator(selector);
    if(name==='q4'){
     const commands=page.locator('.q4-item-controls button');
     assert.deepEqual(await commands.allTextContents(),['수정하기','납품 사업장 변경']);
     for(const action of await commands.all())assert.ok((await action.boundingBox()).height>=44);
+    const summary=page.locator('[data-allocation="qa-allocation"] .allocation-summary');
+    assert.equal(await summary.getAttribute('data-saved-open'),'true');
+    await summary.locator('.allocation-summary-copy').click();
+    assert.equal(await page.locator('dialog[open]').count(),0,'the site summary is read-only');
+    await summary.locator('[data-delete-allocation]').click();
+    await page.locator('#q4-delete-confirm[open]').waitFor();
+    await page.locator('#q4-delete-cancel').click();await closed('q4-delete-confirm');
+   }else{
+    const row=primary.locator('xpath=ancestor::*[@data-saved-row][1]');
+    await swipe(primary,-50,2);
+    assert.equal(await row.getAttribute('data-saved-open'),'true');
+    assert.equal(await page.locator('dialog[open]').count(),0);
+    await swipe(primary,50,2);
+    assert.equal(await row.getAttribute('data-saved-open'),'false');
    }
-   const row=primary.locator('xpath=ancestor::*[@data-saved-row][1]');
-   await swipe(primary,-50,2);
-   assert.equal(await row.getAttribute('data-saved-open'),'true');
-   assert.equal(await page.locator('dialog[open]').count(),0);
-   await swipe(primary,50,2);
-   assert.equal(await row.getAttribute('data-saved-open'),'false');
    await primary.click();
    const dialog={q1:'sku-dialog',q3:'site-editor-dialog',q4:'q4-regular-dialog'}[name];
    await page.locator('#'+dialog+'[open]').waitFor();

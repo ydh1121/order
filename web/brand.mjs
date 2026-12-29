@@ -6,7 +6,7 @@ import {mountBrandAccountMenu,brandAccountMenuCss} from './brand-account-menu.mj
  * A URL, storage partition or result state never grants a member menu. */
 export const orderBrandHeaderCss=String.raw`
 /* The storefront and result use the same word, period and original Jelly. */
-.order-product-brand.obm-brand{box-sizing:border-box;width:100%;min-width:0;height:78px;margin:0;padding:0;gap:8px;flex:1;--obm-mark-offset-y:-4px;font:800 26px/1 var(--font,Pretendard,sans-serif);color:#191f28}
+.order-product-brand.obm-brand{box-sizing:border-box;width:100%;min-width:0;height:78px;margin:0;padding:0;gap:8px;flex:1;--obm-mark-offset-y:-4px;font:900 25px/1 var(--font,Pretendard,sans-serif);color:#191f28}
 .order-product-brand.obm-brand>.brand-word{position:relative;top:-3.484375px;display:block;box-sizing:border-box;flex:none;width:71px;height:25px;margin:0;font:inherit;line-height:25px;letter-spacing:0;text-align:left}
 .order-product-brand.obm-brand[data-authenticated=false]{gap:0}
 .order-product-brand.obm-brand[data-authenticated=false]>.brand-word{margin-inline-end:9px}

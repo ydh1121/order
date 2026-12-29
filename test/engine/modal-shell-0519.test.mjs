@@ -7,7 +7,7 @@ import {parse} from 'acorn';
 // Evaluate the production owner with controlled DOM/animation doubles. These
 // prove lifecycle and concurrency behavior, not browser geometry or OS painting.
 const source=await readFile(new URL('../../web/common-ui.mjs',import.meta.url),'utf8');
-const node=parse(source,{ecmaVersion:'latest',sourceType:'module'}).body.find(n=>n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.property?.name==='OrderModalShell');
+const node=parse(source,{ecmaVersion:'latest',sourceType:'module'}).body.find(item=>item.declaration?.id?.name==='installRegularQuoteUI').declaration.body.body.find(n=>n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.property?.name==='OrderModalShell');
 const script=source.slice(node.start,node.end);
 function style(){const values=new Map();return {getPropertyValue:k=>values.get(k)?.[0]||'',getPropertyPriority:k=>values.get(k)?.[1]||'',setProperty:(k,v,p='')=>values.set(k,[v,p]),removeProperty:k=>values.delete(k)};}
 function element(){const classes=new Set(),listeners=new Map(),attrs=new Map();return {style:style(),dataset:{},isConnected:true,tabIndex:0,setAttribute:(k,v)=>attrs.set(k,String(v)),getAttribute:k=>attrs.get(k)??null,
@@ -22,7 +22,7 @@ function harness({reduced=false,mobile=false,withHistory=false}={}){
  const historyStack=[{state:{route:'form',untouched:'keep'},url:'https://order.test/#/form'}],historyQueue=[];let historyIndex=0,historyBacks=0;
  if(withHistory){window.location={href:historyStack[0].url};window.history={get state(){return historyStack[historyIndex].state;},pushState(state,unused,url){historyStack.splice(++historyIndex);historyStack.push({state:structuredClone(state),url});window.location.href=url;},replaceState(state,unused,url){historyStack[historyIndex]={state:structuredClone(state),url};window.location.href=url;},back(){historyBacks++;historyQueue.push(-1);},forward(){historyQueue.push(1);}};}
  window.scrollTo=value=>scrolls.push(value);
- const context={window,document,innerHeight:800,scrollX:4,scrollY:360,matchMedia:q=>({matches:q.includes('reduced-motion')?reduced:!mobile}),
+ const context={environment:null,window,document,innerHeight:800,scrollX:4,scrollY:360,matchMedia:q=>({matches:q.includes('reduced-motion')?reduced:!mobile}),
  requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),
  getComputedStyle:(el,pseudo)=>({backgroundColor:pseudo?'rgba(17, 30, 46, 0.48)':'rgb(255, 255, 255)',opacity:'1',visibility:'visible',fontSize:'16px',getPropertyValue:k=>({'--ui-motion':'250ms','--ui-ease':'ease-out','--ui-modal-fade-open':'200ms','--ui-modal-fade-close':'150ms','--ui-modal-backdrop':'rgba(17,30,46,.48)'}[k]||el.style.getPropertyValue(k))})};
  function animate(el,keyframes,options){let resolve,reject;const a={el,keyframes,options,cancelled:false,finished:new Promise((yes,no)=>{resolve=yes;reject=no;}),finish(){resolve();},cancel(){a.cancelled=true;reject(new Error('cancelled'));}};animations.push(a);return a;}

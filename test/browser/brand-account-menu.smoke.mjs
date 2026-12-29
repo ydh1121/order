@@ -251,6 +251,14 @@ try{
 
  await check('mobile canonical page retains native keyboard scrolling',async()=>{
   await page.setViewportSize({width:375,height:420});await fresh();
+  // This fixture replaces the entry script. Use the product's initial slide,
+  // including its own artwork, for the short-viewport scrolling check.
+  await page.evaluate(async()=>{
+    const {introMarkup}=await import('/intro-pagination.mjs');
+    const art=document.getElementById('intro-art').content.querySelector('img').outerHTML;
+    document.getElementById('order-app-page').innerHTML=introMarkup({art});
+  });
+  await page.locator('#page-home.active .ob-main.step-1').waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight>innerHeight),true,'actual canonical page overflows the short viewport');
   await page.keyboard.press('End');await page.waitForFunction(()=>scrollY>0);
   assert.notEqual(await page.locator('html').evaluate(el=>getComputedStyle(el).overflowY),'hidden');

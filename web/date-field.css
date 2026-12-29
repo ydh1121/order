@@ -9,7 +9,7 @@
 :is(.q4-regular-dialog,.simple-inline-order) .order-date-anchor[data-readonly="true"]{background:var(--ui-disabled-bg);border-color:var(--ui-disabled-border)}
 :is(.q4-regular-dialog,.simple-inline-order) .order-date-anchor[data-readonly="true"] .qa-date-segments input[data-order-date-part],:is(.q4-regular-dialog,.simple-inline-order) .order-date-anchor[data-readonly="true"] .qa-date-segments>span{color:var(--ui-disabled-color);-webkit-text-fill-color:var(--ui-disabled-color);opacity:1;cursor:default}
 :is(.q4-regular-dialog,.simple-inline-order) .order-date-anchor[data-date-error="true"]{border-color:var(--ui-danger)}
-:is(.q4-regular-dialog,.simple-inline-order) .order-date-anchor[data-date-error="true"] .qa-date-segments input[data-order-date-part]:enabled{color:var(--ui-danger);-webkit-text-fill-color:var(--ui-danger);caret-color:var(--ui-danger)}
+:is(.q4-regular-dialog,.simple-inline-order) .order-date-anchor[data-date-error="true"] .qa-date-segments input[data-order-date-part][aria-invalid=true]:enabled{color:var(--ui-danger);-webkit-text-fill-color:var(--ui-danger);caret-color:var(--ui-danger)}
 :is(.q4-regular-dialog,.simple-inline-order) .order-date-anchor[data-date-error="true"] .qa-date-segments input[data-order-date-part]:enabled::placeholder{color:var(--ui-danger);-webkit-text-fill-color:var(--ui-danger)}
 :is(.q4-regular-dialog,.simple-inline-order) .order-date-anchor .qa-calendar-trigger{width:44px;min-width:44px;height:44px;min-height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--ui-primary);padding:0;flex:none}
 :is(.q4-regular-dialog,.simple-inline-order) .order-date-anchor .qa-calendar-trigger:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}

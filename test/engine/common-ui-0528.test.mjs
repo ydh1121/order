@@ -6,7 +6,7 @@ import {parse} from 'acorn';
 
 const source=await readFile(new URL('../../web/common-ui.mjs',import.meta.url),'utf8');
 const ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});
-const assignment=name=>{const node=ast.body.find(n=>n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.property?.name===name);return source.slice(node.start,node.end);};
+const assignment=name=>{const node=ast.body.find(item=>item.declaration?.id?.name==='installRegularQuoteUI').declaration.body.body.find(n=>n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.property?.name===name);return source.slice(node.start,node.end);};
 const harness=()=>{
  const context={window:{},CODE1_UI:{accordion:({content})=>`<button type="button" data-ui-subaccordion>복제할 항목</button>${content}`},document:{createElement:()=>({dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v;}})}};
  vm.runInNewContext(assignment('OrderIcons'),context);context.OrderIcons=context.window.OrderIcons;

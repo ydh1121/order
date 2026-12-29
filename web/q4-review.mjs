@@ -9,7 +9,17 @@ import {nearestMonthly,validateApprovedStart} from './order-date.mjs';
 import {dateModeOptions,inspectOneTimeDate,oneTimeDateValue,oneTimeDateParts} from './q4-date.mjs';
 import {APPROVED_PERIODS,cadenceForPeriod,weeklyEstimate,availableCadences,quantityIssue,fixedFrequencyPresentation,editQuantityCadence,selectCadence,weekdayState} from './approved-schedule.mjs';
 import {fromRatio,toJSON,compare} from '../src/engine/calculation/exact.mjs';
-export function createQ4Review({bridge}){
+export function createQ4Review({bridge,environment=null}){
+const document=environment?.document??globalThis.document;
+const window=environment?.window??globalThis.window;
+const history=environment?.history??globalThis.history;
+const setTimeout=environment?.setTimeout??globalThis.setTimeout.bind(globalThis);
+const clearTimeout=environment?.clearTimeout??globalThis.clearTimeout.bind(globalThis);
+const requestAnimationFrame=environment?.requestAnimationFrame??globalThis.requestAnimationFrame.bind(globalThis);
+const cancelAnimationFrame=environment?.cancelAnimationFrame??globalThis.cancelAnimationFrame.bind(globalThis);
+const ResizeObserver=environment?.ResizeObserver??globalThis.ResizeObserver;
+const matchMedia=environment?.matchMedia??globalThis.matchMedia.bind(globalThis);
+
 // Preserved UX shell and interactions; monthly quantities use the shared engine.
 // The regular-state bridge remains the sole persistence owner.
 const iconChevron=window.OrderAccordionView.chevron;
@@ -44,7 +54,7 @@ const isValid=v=>/^\d+$/.test(String(v??''))&&Number(v)>=1&&String(v).length<=12
 function fields(i){const m=siteMode(i);return m==='ONCE'?['once']:['monthly','base',...(state.variable[i]?['min','max']:[])];}
 function status(i,acceptProposal=false){const v=state.values[i]||{},keys=fields(i),present=keys.filter(k=>String(v[k]??'')!=='').length,allocation=regularContext.allocations[i];
  const issues=bridge.inspect(serializedAllocations(true)),blocked=issues.some(issue=>issue.stage==='q4'&&issue.lineId===regularContext.line.id&&(!issue.siteId||issue.siteId===allocation.locationId));
- const all=!numericComposing.size&&![...approvedDateBindings.values()].some(binding=>binding.inspect().valid===false)&&!blocked;
+ const all=monthlyOverflow(i)===null&&!numericComposing.size&&![...approvedDateBindings.values()].some(binding=>binding.inspect().valid===false)&&!blocked;
  if(state.attempted&&!all)return 'error';if(all)return !acceptProposal&&monthlyPending(i)?'partial':'complete';if(present||state.variable[i]||(isIndividual()&&appliesSiteHoliday(i)&&state.siteHolidays[i].days.length)||(isIndividual()&&siteMode(i)==='FIXED'&&state.siteRepeat?.[i]?.weeklyCheck))return 'partial';return 'empty';}
 
 function checkbox(id,label,checked,attrs='',multiline=false){
@@ -475,7 +485,10 @@ function onceQuantityData(){const indexes=Array.from({length:state.count},(_,i)=
  const total=complete?indexes.reduce((sum,i)=>sum+Number(state.values[i].once),0):null;
  return {indexes,complete,total,value:total===null?'—':total.toLocaleString('ko-KR')+' '+unit(),siteCount:indexes.length+'개'};}
 
-function resultSection(){const hasRecurring=state.mode==='MIXED'?state.siteModes.some(m=>m!=='ONCE'):state.mode!=='ONCE';
+function resultSection(){
+ // A pending assignment has no confirmed monthly quantity to compare with.
+ // Retain the original projection for the customer's existing allocation.
+ const hasRecurring=regularContext?.allocations.some((row,i)=>siteMode(i)!=='ONCE'&&row.monthlyPlanQty);
  const hasOnce=state.mode==='MIXED'?state.siteModes.some(m=>m==='ONCE'):state.mode==='ONCE';
  if(!hasRecurring&&!hasOnce)return '';
  const mode=hasRecurring&&hasOnce?'both':hasRecurring?'monthly':'once';
@@ -731,7 +744,7 @@ $('q4-regular-dialog').addEventListener('click',e=>{
  if(e.target.closest('[data-copy-cancel]')){closeCopy();return;}
  if(e.target.closest('[data-copy-apply]')){applyCopy();return;}
  const closureDay=e.target.closest('[data-closed-day]');if(closureDay){const d=closureDay.dataset.closedDay;state.holidayNone=false;state.holidayIrregular=false;state.holidayDays=state.holidayDays.includes(d)?state.holidayDays.filter(v=>v!==d):[...state.holidayDays,d];document.querySelectorAll('[data-closed-day]').forEach(b=>b.setAttribute('aria-pressed',String(state.holidayDays.includes(b.dataset.closedDay))));const n=$('qa-holiday-none'),ir=$('qa-holiday-irregular');if(n){n.checked=false;q4CheckboxPrevious.set(n,false);}if(ir){ir.checked=false;q4CheckboxPrevious.set(ir,false);}refreshHolidayStatus();return;}
- if(e.target.closest('[data-global-holiday-done]')){if(!holidayComplete()){exposeHolidayInvalid();return;}state.advancedOpen=false;navigateAfterAccordionLayout([setOpen('qa-holiday',false)],()=>document.querySelector('[data-section="results"]'),{result:true});return;}
+ if(e.target.closest('[data-global-holiday-done]')){if(!holidayComplete()){exposeHolidayInvalid();return;}state.advancedOpen=false;navigateAfterAccordionLayout([setOpen('qa-holiday',false)],()=>document.querySelector('[data-section="results"]')||$('q4-regular-save'),{result:true});return;}
  const holidayDone=e.target.closest('[data-site-holiday-done]');if(holidayDone){completeSiteHoliday(Number(holidayDone.dataset.siteHolidayDone));return;}
  const next=e.target.closest('[data-next]');if(next){nextSite(Number(next.dataset.next));return;}
  const choice=e.target.closest('[data-choice]');if(choice){const k=choice.dataset.choice,v=choice.dataset.value;if(k==='delivery'){state.methodPending=false;state.mode=v;state.drop=null;render();}if(k==='process'){state.process=v;document.querySelectorAll('[data-choice="process"]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.value===v)));}return;}
@@ -772,7 +785,9 @@ function applyQuantityInput(i,key,raw,{phase='input',direct=true,input=null,comp
  let before=cadenceEdit?quantityCadenceSnapshot(i):null,restored=false,historyConflict=false;
  if(transaction&&cadenceEdit){const expected=undo?transaction.after:transaction.before,next=undo?transaction.before:transaction.after;if(quantityCadenceFingerprint(before)===quantityCadenceFingerprint(expected)){restoreQuantityCadence(i,next);restored=true;repeatChanged=true;}else historyConflict=true;}
  if(acceptedEdit&&!restored&&!historyConflict&&state.count>1&&!isIndividual()){materializeCommonSettings();structureChanged=true;before=quantityCadenceSnapshot(i);}
- if(key==='monthly'){monthlyEditor?.set(monthlyLocation(i),value,{composing:false,complete:direct});value=monthlyRow(i)?.quantity.raw??value;state.values[i].monthly=value;syncMonthlyFields();}
+ // Preserve a single site's invalid draft for correction. For shared supply,
+ // complete direct edits against the remaining quantity after the other sites.
+ if(key==='monthly'){monthlyEditor?.set(monthlyLocation(i),value,{composing:false,complete:direct&&state.count>1});value=monthlyRow(i)?.quantity.raw??value;state.values[i].monthly=value;syncMonthlyFields();}
  else if(key==='base'&&siteMode(i)==='FLEX'){const result=orderQuantityInput({mode:'FLEX',monthlyPlan:monthlyRow(i)?.quantity.raw||'',quantity:value,asOfLocalDate:state.asOfLocalDate,phase,direct,composing:false});value=result.quantity;state.values[i][key]=value;}
  else state.values[i][key]=value;
  if(acceptedEdit&&!restored&&!historyConflict){const r=activeRepeat(i),result=editQuantityCadence({repeat:OrderRepeatContract.snapshot(r),monthly:state.values[i].monthly,quantity:state.values[i].base,field:key,value,asOfLocalDate:state.asOfLocalDate});Object.assign(r,result.repeat);if(!result.repeat.cadenceSelection)delete r.cadenceSelection;if(!result.repeat.monthlyMemory)delete r.monthlyMemory;state.values[i].base=result.quantity;state.quantityAdjusted[i]=result.adjusted;if(r.period==='매월'){delete state.preferredDates[preferredKey(i)];syncPreferredRule(isIndividual()?i:null);}value=state.values[i][key];repeatChanged=true;}
@@ -830,7 +845,7 @@ function initializeFromRegular(context){
  const first=context.allocations[0],count=context.allocations.length;
  // FLEX supplies the provisional fields for a new, single-site assignment.
  state.methodPending=count===1&&first.mode==='FLEX'&&first.modeExplicit===false&&first.q4Review?.version!=='0460'&&
-  !bridge.committed.allocations.some(a=>a.id===first.id);
+  (context.previewMissing||!bridge.committed.allocations.some(a=>a.id===first.id));
  const {profile,modes:restoredModes,sites:restoredSites,common}=restoredDeliverySettings(context.allocations,{holidayFromAllocation:allocationHoliday,repeatFromAllocation:allocationRepeat});
  const baseDate=datePolicy.today();
  Object.assign(state,{count,mode:profile,asOfLocalDate:localDateISO(),pack:String(context.line.pack),stage:'INPUT',attempted:Boolean(context.exposeMissing),parentOpen:true,siteOpen:Math.max(0,context.selectedIndex),advancedOpen:false,weekOpen:1,copySource:null,copyTargets:[],copyFields:null,drop:null,dialogClosed:true,calendarOpen:false,estimate:null,
@@ -846,7 +861,7 @@ function initializeFromRegular(context){
  const h=common.holiday,r=normalizeSavedRepeat(common.repeat,first);
  Object.assign(state,{contact:common.contact,process:common.process,quality:common.quality,period:r.period,frequency:r.frequency,date:r.date,dateMode:r.dateMode,semantics:r.semantics,weekdayOrder:clone(r.weekdayOrder||[]),monthlyMemory:r.monthlyMemory?clone(r.monthlyMemory):undefined,quantityEditVersion:r.quantityEditVersion,cadenceSelection:r.cadenceSelection,legacyReviewRequired:!!r.legacyReviewRequired,legacyOriginal:r.legacyOriginal,cadence:r.cadence?clone(r.cadence):undefined,weeklyCheck:r.weeklyCheck,weekdays:r.weekdays,weekOpen:r.weekOpen||0,
   holidayDays:[...h.days],holidayNone:h.none,holidayIrregular:h.irregular,holiday:{closed:'',conflict:h.conflict,weekend:h.weekend,holiday:h.holiday,subholiday:h.subholiday},request:h.request});
- monthlyEditor=createMonthlyAllocationDraft(context,{readCurrentContext:()=>bridge.allocationContext?.(context.line.id)||context});syncMonthlyFields();
+ monthlyEditor=createMonthlyAllocationDraft(context,{readCurrentContext:()=>bridge.allocationContext?.(context.line.id)||context});if(context.previewMissing&&state.methodPending&&!first.monthlyPlanQty)monthlyEditor.set(first.locationId,'');syncMonthlyFields();
  returnFocus=document.activeElement;render();dirtyBaseline=dirtyFingerprint();openProductModal();fitAllResultNumbers();
 }
 function serializedAllocations(forReview=false){const patches=regularContext.allocations.map((original,i)=>{
@@ -969,7 +984,13 @@ function invalidateResultFonts(){document.querySelectorAll('#q4-regular-dialog .
 if(document.fonts){document.fonts.ready.then(invalidateResultFonts);document.fonts.addEventListener('loadingdone',invalidateResultFonts);}
 function setRegularGutter(){window.OrderModalShell.sync();}
 function endRegularClose(){monthlyEditor?.cancel();monthlyEditor=null;cancelAnimationFrame(popupBadgeFrame);popupBadgeFrame=0;resultObserver?.disconnect();bridge.closed();regularContext=null;}
-window.OrderQ4Review=Object.freeze({open:initializeFromRegular,close:closeProductModal,complete:disposeProductModal,validate:validateForSave,commitError:showCommitError,
+window.OrderQ4Review=Object.freeze({destroy(){
+      commitEpoch++;commitAttempt++;q4ValidationEpoch++;q4CancelNavigation();
+      destroyApprovedDateFields();q4Numeric.destroy();monthlyEditor?.cancel();monthlyEditor=null;
+      resultObserver?.disconnect();cancelAnimationFrame(popupBadgeFrame);popupBadgeFrame=0;
+      const dialog=$('q4-regular-dialog');if(dialog?.open)window.OrderModalShell.close(dialog,{immediate:true});
+      regularContext=null;
+    },open:initializeFromRegular,close:closeProductModal,complete:disposeProductModal,validate:validateForSave,commitError:showCommitError,
  get allocation(){return monthlyEditor?clone({evaluation:monthlyEditor.evaluate(),rows:monthlyEditor.rows,revision:monthlyEditor.session?.revision}):null;},get draft(){return regularContext?clone(state):null;},get serialized(){return regularContext?serializedAllocations():null;},get context(){return regularContext?clone(regularContext):null;}});
 // Global/single-site holiday view uses the same group-owned feedback as the preserved per-site view.
 function refreshHolidayStatus(){const p=$('qa-holiday')||$('qa-holiday-direct');if(!p)return;const st=holidayStatus();p.dataset.state=st;p.dataset.complete=String(st==='complete');p.dataset.error=String(st==='error');
@@ -999,7 +1020,18 @@ function quantityFeedbackVisible(i,key){
  }
  return false;
 }
-function q4QuantityMessage(i,key){const v=state.values[i]||{},suffix=unit();
+function monthlyOverflow(i){
+ if(!monthlyEditor||siteMode(i)==='ONCE'||!state.quantityTouched?.has(i+':monthly'))return null;
+ const raw=state.values[i]?.monthly;
+ if(!raw||!/^\d+$/.test(raw))return null;
+ const limit=monthlyEditor.inputLimit(monthlyLocation(i));
+ return limit.valid&&limit.max!==null&&BigInt(raw)>BigInt(limit.max)?limit.max:null;
+}
+function q4QuantityMessage(i,key){
+ if(key==='monthly'){
+  const max=monthlyOverflow(i);
+  if(max!==null)return '이 사업장에는 월 '+formatNumericText(max,{grouped:true})+unit()+'까지 입력할 수 있어요. 전체 구매량은 현재 구매량과 가격에서 변경해 주세요.';
+ }const v=state.values[i]||{},suffix=unit();
  if(key==='once')return !isValid(v.once)?`1${suffix} 이상 입력해 주세요.`:'';
  if(key==='monthly'){if(v.monthly==='')return '월 주문 수량을 입력해 주세요.';if(!isValid(v.monthly))return `월 수량은 1${suffix} 이상이어야 합니다.`;return q4QuantityInvalid(i,key)?'이 사업장 수량을 확인해 주세요.':'';}
  const issue=quantityIssue({monthly:v.monthly,quantity:v.base,min:v.min,max:v.max,variable:state.variable[i],unit:suffix});
@@ -1007,7 +1039,7 @@ function q4QuantityMessage(i,key){const v=state.values[i]||{},suffix=unit();
  if(key==='base'&&siteMode(i)==='FLEX'&&q4QuantityInvalid(i,key))return '회당 수량을 확인해 주세요.';
  return '';
 }
-function q4QuantityInvalid(i,key){const v=state.values[i]||{};if(key==='monthly'){const evaluation=monthlyEditor?.evaluate(),row=evaluation?.normalized?.sites?.find(x=>x.locationId===monthlyLocation(i));return !row||!['VALID'].includes(row.status)||evaluation.status==='INVALID'||evaluation.status==='POLICY_UNRESOLVED';}
+function q4QuantityInvalid(i,key){const v=state.values[i]||{};if(key==='monthly'){if(monthlyOverflow(i)!==null)return true;const evaluation=monthlyEditor?.evaluate(),row=evaluation?.normalized?.sites?.find(x=>x.locationId===monthlyLocation(i));return !row||!['VALID'].includes(row.status)||evaluation.status==='INVALID'||evaluation.status==='POLICY_UNRESOLVED';}
  if(!isValid(v[key]))return true;if(siteMode(i)==='ONCE')return false;
  if(key==='base'){if(isValid(v.monthly)&&BigInt(v.base)>BigInt(v.monthly))return true;if(siteMode(i)==='FLEX'){const checked=orderQuantityInput({mode:'FLEX',monthlyPlan:monthlyRow(i)?.quantity.raw||'',quantity:v.base,asOfLocalDate:state.asOfLocalDate,phase:'commit',direct:false});if(!checked.valid||checked.changed)return true;}return false;}
  if(!state.variable[i])return false;

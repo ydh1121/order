@@ -109,7 +109,7 @@ async function matched0528(base,phase){
 
 async function transactions0528(base){
  await scenario(base,'C28_05_Q1_SIMPLE_NEW_CANCEL_AND_EDIT_DIRTY_PROTECTION',async({p,row})=>{
-  const before=await envelope(p);await stage(p,'q1');assert.equal(await p.locator('#add-line svg').count(),approved0540?0:1);assert.equal((await p.locator('#add-line').innerText()).trim(),approved0540?'+계란 추가':'계란 추가');
+  const before=await envelope(p);await stage(p,'q1');assert.equal(await p.locator('#add-line svg').count(),approved0540?0:1);assert.equal((await p.locator('#add-line').innerText()).trim(),'계란 추가');
   for(const exit of ['cancel','escape','close']){await p.locator('#add-line').click();await p.locator('#sku-dialog[open]').waitFor();await p.locator('#picks-housing button').first().click();if(exit==='cancel')await p.locator('#cancel-sku').click();else if(exit==='escape')await p.keyboard.press('Escape');else await p.evaluate(()=>OrderModalShell.requestClose(document.getElementById('sku-dialog'),'close')); await p.waitForFunction(()=>!document.getElementById('sku-dialog').open);assert.equal(await p.locator('#order-discard-dialog[open]').count(),0);assert.deepEqual(await envelope(p),before);assert.equal(await writes(p),0);}
   await p.locator('[data-edit="qa-line"]').click();await p.locator('#picks-housing button').first().click();await p.locator('#cancel-sku').click();await guard(p);assert.equal(await writes(p),0);row.exitPaths=['cancel button','Escape','common shell explicit close API'];await discard(p,'sku-dialog');
  },{data:quantityFixture0528('N05')});

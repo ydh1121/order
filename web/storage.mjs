@@ -155,6 +155,13 @@ function decode(rawValue){
 function resolveDefault(options,key,getter){if(Object.hasOwn(options,key))return options[key];try{return getter();}catch{return null;}}
 /** Injected Storage and LockManager allow isolated tests without any product QA hook. */
 export function createBrowserStorage(options={}){
+ if(options.partition!==undefined){
+  const {partition,keyPrefix}=options;
+  if(!/^[a-f0-9]{64}$/.test(partition)||typeof keyPrefix!=='string'||!keyPrefix)throw TypeError('Private quote scope unavailable');
+  const mode=options.key==='order_simple_prework_0581'?'simple':'detailed';
+  const privateKey=keyPrefix+partition+'_'+mode;
+  options={...options,key:privateKey,lockName:privateKey,migrateLegacy:false};
+ }
  const local=resolveDefault(options,'localStorage',()=>globalThis.localStorage),session=resolveDefault(options,'sessionStorage',()=>globalThis.sessionStorage),locks=resolveDefault(options,'locks',()=>globalThis.navigator?.locks),crypto=resolveDefault(options,'crypto',()=>globalThis.crypto);
  const key=options.key??STORAGE_KEY,lockName=options.lockName??STORAGE_LOCK,now=options.now??Date.now,migrateSession=options.migrateLegacy??true;
  if(typeof key!=='string'||!key||typeof lockName!=='string'||!lockName||typeof now!=='function'||typeof migrateSession!=='boolean')throw TypeError('STORAGE_CONFIG');

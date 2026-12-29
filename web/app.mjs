@@ -18,18 +18,36 @@ import {calendarForecast} from '../src/engine/calculation/calendar-forecast.mjs'
 import {compare,fromRatio,multiply} from '../src/engine/calculation/exact.mjs';
 import {quantityUnit,quantityDisplayUnit,quantityInputText,quantityDisplayNote,numericInput,moneyDisplay,quantityLabel,validMonthlyQuantity,monthlyQuantityText,convertMonthlyUnit,currentPurchaseCost,totalPurchaseCost,exactDisplay,baseQuantity,quantityFactor,monthlyPlanSnapshot} from './quantity-contract.mjs';
 
-import {CODE1_UI,CODE1_ORDER_VALIDATION,CODE1_ORDER_ERRORS} from './common-ui.mjs';
+import {installRegularQuoteUI,CODE1_UI,CODE1_ORDER_VALIDATION,CODE1_ORDER_ERRORS} from './common-ui.mjs';
 import {regionSelection,listRegionRoots,listRegionLeaves} from './region-reference.mjs';
 import {addressFields,addressStatus,addressLines} from './address-contract.mjs';
 import {createAddressEditor} from './address-ui.mjs';
-import {mountQuoteModePresentation,paintOneTimeOrders,focusQuoteStage,simpleSkuAction,showAddressReselection,focusQuotePhoneField,siteHeading,deliveryActions,deliverySubtitle,deliverySummary,bindSimplePriceViewport} from './quote-controls.mjs';
-import {blankSimpleQuote,projectSimpleQuote,upgradeSimpleQuote,projectSimpleInput,inspectSimpleQuote} from './simple-quote-contract.mjs';
+import {mountQuoteLock,quoteLockMarkup,mountQuoteModePresentation,paintOneTimeOrders,focusQuoteStage,simpleSkuAction,showAddressReselection,focusQuotePhoneField,siteHeading,deliveryActions,deliverySubtitle,deliverySummary,bindSimplePriceViewport} from './quote-controls.mjs';
+import {blankSimpleQuote,projectSimpleQuote,upgradeSimpleQuote,
+projectSimpleInput,inspectSimpleQuote as inspectSimpleDraft} from './simple-quote-contract.mjs';
+import {evaluateDate} from './order-date.mjs';
+import {dateModeOptions} from './q4-date.mjs';
 import {bindQuoteModeSwitch} from './quote-mode-switch.mjs';
 import {createSimpleQuoteUI} from './simple-quote-ui.mjs';
 import {buildQuoteDocumentModel} from './quote-document.mjs';
-export function createOrderApp({quoteProvider=null,issuedQuotes=null,quoteMode='detailed',onAuthRequest=null,onModeRequest=null}={}){
+export function createOrderApp({quoteProvider=null,issuedQuotes=null,quoteMode='detailed',onAuthRequest=null,onModeRequest=null,environment=null}={}){
+installRegularQuoteUI(environment);
+const document=environment?.document??globalThis.document;
+const window=environment?.window??globalThis.window;
+const history=environment?.history??globalThis.history;
+const location=environment?.location??globalThis.location;
+const setTimeout=environment?.setTimeout??globalThis.setTimeout.bind(globalThis);
+const clearTimeout=environment?.clearTimeout??globalThis.clearTimeout.bind(globalThis);
+const requestAnimationFrame=environment?.requestAnimationFrame??globalThis.requestAnimationFrame.bind(globalThis);
+const queueMicrotask=environment?.queueMicrotask??globalThis.queueMicrotask.bind(globalThis);
+const IntersectionObserver=environment?.IntersectionObserver??globalThis.IntersectionObserver;
+const MutationObserver=environment?.MutationObserver??globalThis.MutationObserver;
+const matchMedia=environment?.matchMedia??globalThis.matchMedia.bind(globalThis);
+
 const simpleMode=quoteMode==='simple';
-const member=()=>document.querySelector('header.header .brand')?.__orderAccountMenu?.inspect().authenticated===true;
+const member=()=>environment?.isMember?environment.isMember()===true:document.querySelector('header.header .brand')?.__orderAccountMenu?.inspect().authenticated===true;
+const unverifiedDraft=site=>environment?.unverifiedDraft?.(site)===true;
+const locksUnissued=()=>typeof environment?.readQuotePreview==='function';
 let q4ReviewUI=null,simpleUI=null;
 let simpleConsultationGeneration=0,skuConsultationAdvance=false;
 const simpleUnknown=()=>simpleMode&&S.simpleQuote.specUnknown;
@@ -81,19 +99,19 @@ function siteAssignmentSummary(){
 }
 
 // One durable owner; screen navigation never writes product data.
-const storage=createBrowserStorage(simpleMode?{key:'order_simple_prework_0581',lockName:'order-simple-prework-0581',migrateLegacy:false}:{}),storageHydration=simpleMode||member()?storage.load():null;
+const storage=createBrowserStorage({...environment?.storageOptions,...(simpleMode?{key:'order_simple_prework_0581',lockName:'order-simple-prework-0581',migrateLegacy:false}:{})}),storageHydration=simpleMode||member()?storage.load():null;
 let storageRevision=null,storageToken=null,storageReady=false,storagePending=0,storageFailure=null;
 let storageEpoch=0,uncertainWrite=null;
 let storageTail=Promise.resolve(),lastCommitted=structuredClone(S),inlineDraft=false,storageMessage='';
 let checkpointAttempt=null,checkpointReceipt=null,checkpointFeedbackTimer=null;
 $('app').inert=true;
-const storageText=result=>result.uncertain?'저장 결과를 확인하지 못했습니다. 다시 저장하거나 새로고침 후 확인해 주세요.':result.status==='CONFLICT'?'다른 탭에서 입력이 변경되었습니다. 새로고침 후 다시 확인해 주세요.':result.status==='CORRUPT'||result.status==='UNSUPPORTED'?'저장된 입력을 불러올 수 없습니다. 입력을 초기화한 후 다시 시도해 주세요.':'입력을 저장하지 못했습니다. 다시 시도해 주세요.';
+const storageText=result=>result.uncertain?'저장 결과를 확인하지 못했습니다. 다시 저장하거나 새로고침 후 확인해 주세요.':result.status==='CONFLICT'?'저장된 내용이 달라졌어요. 입력한 내용을 확인해 주세요.':result.status==='CORRUPT'||result.status==='UNSUPPORTED'?'저장된 입력을 불러올 수 없습니다. 입력을 초기화한 후 다시 시도해 주세요.':'입력을 저장하지 못했습니다. 다시 시도해 주세요.';
 function storageFeedback(result,id='form-error'){
  if(result.status==='CANCELLED')return;
  const node=$(id)||$('form-error');storageMessage=storageText(result);node.textContent=storageMessage;node.hidden=false;node.classList.remove('ui-feedback-sr');node.setAttribute('role','alert');
  $('retry-input-save').hidden=!inlineDraft||result.status==='CONFLICT';
 }
-function storagePaint(){reconcileQuoteInput();document.documentElement.dataset.storagePending=String(storagePending>0);$('save-checkpoint').disabled=!storageReady||!!checkpointAttempt?.pending;if(storageReady)refreshCompletionBadges();}
+function storagePaint(){if(environment?.disposed)return;reconcileQuoteInput();document.documentElement.dataset.storagePending=String(storagePending>0);$('save-checkpoint').disabled=!storageReady||!!checkpointAttempt?.pending;if(storageReady)refreshCompletionBadges();}
 function save(candidate=S,{publish=true,canCommit=()=>true,errorId='form-error',transactionId=ident('save'),receiptReplay=false}={}){
  if(transactionId!==checkpointAttempt?.transactionId)clearCheckpointStatus();
  const snapshot=structuredClone(candidate),epoch=storageEpoch,allowed=()=>epoch===storageEpoch&&canCommit();storagePending++;storagePaint();
@@ -155,16 +173,23 @@ $('save-checkpoint').onclick=async()=>{
  }else if(result.status==='CANCELLED')clearCheckpointStatus();
  else{paintCheckpointButton('idle');status.classList.remove('ui-feedback-sr');status.hidden=false;status.textContent=storageText(result);status.dataset.state=result.status==='CONFLICT'?'conflict':'failed';delete status.dataset.revision;delete status.dataset.transaction;}
 };
-mountQuoteModePresentation(document.body,window);
+
+if(!environment)mountQuoteModePresentation(document.body,window);
 bindQuoteModeSwitch({
+ menuTrigger:environment?.menuTrigger,
  simple:simpleMode,dialog:$('quote-mode-dialog'),trigger:$('quote-mode-switch'),shell:window.OrderModalShell,
  source:bodyCheckpoint,guard:opener=>{
   if(!guardPendingEdits('mode-switch'))return false;
   if(!simpleMode||member())return true;
-  onAuthRequest?.({opener,afterLogin:()=>$('quote-mode-switch').click()});
+  if(environment?.requestDetailedLogin)environment.requestDetailedLogin();
+  else onAuthRequest?.({opener,afterLogin:()=>$('quote-mode-switch').click()});
   return false;
- },detailedStore:()=>createBrowserStorage(),
+ },detailedStore:()=>{
+  const local=createBrowserStorage(environment?.storageOptions);
+  return environment?.draftSync?.destinationStore(local)??local;
+ },
  saveCurrent:async canCommit=>{
+  async function checkpoint(){
   const candidate=bodyCheckpoint(),signature=checkpointSignature(candidate);
   if(checkpointSignature(lastCommitted)===signature){
    const latest=await storage.inspectCurrent();
@@ -172,9 +197,13 @@ bindQuoteModeSwitch({
    return latest.revision===storageRevision&&latest.versionToken===storageToken?{ok:true}:{ok:false,status:'CONFLICT'};
   }
   return save(candidate,{publish:false,canCommit:()=>canCommit()&&checkpointSignature(bodyCheckpoint())===signature,errorId:'quote-mode-error'});
+  }
+  const result=await checkpoint();
+  if(!result.ok||!canCommit()||!environment?.draftSync)return result;
+  return environment?.draftSync.flush({isCurrent:canCommit});
  },
- navigate:toSimple=>{if(onModeRequest)return onModeRequest(toSimple);const target=new URL(location.href);if(toSimple)target.searchParams.set('mode','simple');else target.searchParams.delete('mode');target.hash='/form';location.assign(target.href);},
- preference:{get:()=>{try{return location.protocol!=='file:'&&localStorage.getItem('order_quote_mode_notice_v1')==='dismissed';}catch{return false;}},set:()=>{try{if(location.protocol!=='file:')localStorage.setItem('order_quote_mode_notice_v1','dismissed');}catch{}}}
+ navigate:toSimple=>{if(onModeRequest)return onModeRequest(toSimple);const target=new URL(location.href);if(toSimple)target.searchParams.set('mode','simple');else target.searchParams.delete('mode');target.searchParams.set('step','q1');target.hash='/form';location.assign(target.href);},
+ preference:{get:()=>{try{return location.protocol!=='file:'&&(environment?.localStorage??window.localStorage).getItem(environment?.modeNoticeKey??'order_quote_mode_notice_v1')==='dismissed';}catch{return false;}},set:()=>{try{if(location.protocol!=='file:')(environment?.localStorage??window.localStorage).setItem(environment?.modeNoticeKey??'order_quote_mode_notice_v1','dismissed');}catch{}}}
 });
 // Explicit reset is a revisioned tombstone, never removeItem plus legacy fallback.
 let resetAttempt=null;
@@ -252,11 +281,13 @@ function explainResultAction(action){
   resume();
  }});
 }
-const resultScreen=mountQuoteResult($('receipt'),{
+const resultHost=$('receipt');
+const resultScreen=mountQuoteResult(resultHost,{
+ brand:!environment?.externalHeader,onLock:status=>showLockedResult(status),
  jelly:code1Jelly,magneticAction:mountMagneticAction,brandFactory:OrderProductBrand,
  get brandAccount(){return window.ORDER_BRAND_ACCOUNT_CONTEXT||{};},
- get guide(){try{return isolatedResult() || localStorage.getItem(guideKey)!=='seen';}catch{return true;}},
- onGuideSeen(){if(!isolatedResult()){try{localStorage.setItem(guideKey,'seen');}catch{}}},
+ get guide(){try{return isolatedResult() || (environment?.localStorage??window.localStorage).getItem(guideKey)!=='seen';}catch{return true;}},
+ onGuideSeen(){if(!isolatedResult()){try{(environment?.localStorage??window.localStorage).setItem(guideKey,'seen');}catch{}}},
  onDetail:async()=>issuedId()?readIssuedResult(issuedId()):projectProductResult(quoteService.snapshot()),
  onAction(action){
    if(action==='signup'){onAuthRequest?.();return;}
@@ -270,9 +301,15 @@ const resultScreen=mountQuoteResult($('receipt'),{
      // Server-scoped quote history retains the issued conditions when the browser has no original input draft.
      privateProduct.navigate(action,issuedId());return;
    }
-   if(issuedId()){const url=new URL(location.href);url.searchParams.delete('quote');history.replaceState(history.state,'',url);}
+   const leaving=issuedId();
+   if(leaving&&!environment){const url=new URL(location.href);url.searchParams.delete('quote');history.replaceState(history.state,'',url);}
    show('form');
-   if(action==='new')moveToInputStage('q1');
+   if(action==='new'){
+     moveToInputStage('q1');
+     const hasInput=S.lines.length||S.locations.length||S.allocations.length||editing.housing||editing.size||editing.pack
+       ||(simpleMode&&JSON.stringify(S.simpleQuote)!==JSON.stringify(blankSimpleQuote()));
+     if(hasInput)$('reset-input').click();
+   }
  }
 });
 async function readIssuedResult(id){
@@ -280,16 +317,20 @@ async function readIssuedResult(id){
  if(!response.ok)throw Object.assign(new Error('QUOTE_READ_FAILED'),{status:response.status});
  const data=await response.json();
  if(data.id!==id)throw Error('QUOTE_MISMATCH');
- return projectIssuedQuoteResult(data);
+ const view=projectIssuedQuoteResult(data);
+ if(view.state==='unavailable'&&data.status==='ISSUED'&&Date.parse(data.issuedAt)<Date.parse(data.expiresAt)
+    &&data.response?.status==='OK'&&data.response.completion==='COMPLETE'&&Array.isArray(data.response.quotes)&&!data.response.quotes.length)return {state:'no-offer'};
+ return view.state==='expired'&&data.historyGraph?{...view,historyGraph:data.historyGraph}:view;
 }
 async function loadIssuedResult(id){
  issuedRequest?.abort();const request=new AbortController();issuedRequest=request;
+ if(environment&&!member()){showLockedResult(401);return;}
  resultScreen.show({state:'pending'});
  try{const model=await readIssuedResult(id);if(!request.signal.aborted)resultScreen.show(model);}
- catch(error){if(!request.signal.aborted){if([401,403].includes(error.status))resultScreen.gate();else resultScreen.show({state:'unavailable'});}}
+ catch(error){if(!request.signal.aborted){if([401,403].includes(error.status))showLockedResult(error.status);else resultScreen.show({state:'unavailable'});}}
 }
 function paintQuoteResult(){
- if(issuedId()||current!=='result')return;
+ if(issuedId()||current!=='result'||locksUnissued())return;
  const model=projectProductResult(quoteSnapshot);
  if(model.state==='unverified')clearInvoice();
  else{
@@ -302,10 +343,28 @@ function paintQuoteResult(){
 function clearInvoice(){
  $('result-details').hidden=true;$('result-details').open=false;$('result-detail-content').replaceChildren();
 }
-function clearPrivateResult(){issuedRequest?.abort();issuedRequest=null;clearInvoice();resultScreen.clear();}
+let lockedPreviewRequest=null;
+function showLockedResult(status,submit=false){
+ lockedPreviewRequest?.abort();
+ const request=new AbortController();lockedPreviewRequest=request;
+ resultScreen.clear();
+ const guest=status===401||!member();
+ const render=preview=>quoteLockMarkup(guest?'guest':'unverified',preview);
+ const update=mountQuoteLock(resultHost,render(null),action=>{
+   if(action==='consult'){
+     if(privateProduct)privateProduct.navigate(action,issuedId());
+     else explainResultAction(action);
+   }else onAuthRequest?.(action);
+ });
+ const read=environment?.readQuotePreview;
+ if(read)Promise.resolve(read({quoteId:issuedId(),state:S,submit,signal:request.signal})).then(preview=>{
+   if(!request.signal.aborted&&current==='result'&&preview)update(render(preview));
+ }).catch(()=>{});
+}
+function clearPrivateResult(){lockedPreviewRequest?.abort();lockedPreviewRequest=null;issuedRequest?.abort();issuedRequest=null;clearInvoice();resultScreen.clear();}
 window.addEventListener('pagehide',()=>{quoteService.detach();clearPrivateResult();});
 document.addEventListener('visibilitychange',()=>{
- if(current!=='result'||!issuedId())return;
+ if(current!=='result')return;if(!issuedId()){if(!document.hidden&&locksUnissued())showLockedResult();return;}
  if(document.hidden)clearPrivateResult();else void loadIssuedResult(issuedId());
 });
 window.addEventListener('pageshow',e=>{if(!e.persisted||current!=='result')return;if(issuedId())void loadIssuedResult(issuedId());else fromHash();});
@@ -329,28 +388,42 @@ function legacyErrorState(id,message,missingChoices=message?.includes('난각번
   target.setAttribute('aria-invalid','true');target.setAttribute('aria-describedby',id);
   const controls=id==='err-q1'?[...target.querySelectorAll('[data-pick]')]:[target];
   if(id==='err-q1')target.previousElementSibling?.setAttribute('data-order-invalid','true');
-  for(const control of controls){control.setAttribute('aria-invalid','true');control.setAttribute('aria-describedby',id);if(!matchMedia('(prefers-reduced-motion: reduce)').matches){control.classList.remove('legacy-error-shake');void control.offsetWidth;control.classList.add('legacy-error-shake');control.addEventListener('animationend',()=>control.classList.remove('legacy-error-shake'),{once:true});}}
+  for(const control of controls){control.setAttribute('aria-invalid','true');control.setAttribute('aria-describedby',id);if(id!=='err-q2'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){control.classList.remove('legacy-error-shake');void control.offsetWidth;control.classList.add('legacy-error-shake');control.addEventListener('animationend',()=>control.classList.remove('legacy-error-shake'),{once:true});}}
  }
 }
 const err=(id,message,missingChoices=false)=>{
  const node=$(id);if(!node)return;
  if(id==='err-q1')node.toggleAttribute('data-missing-choices',!!message&&missingChoices);
+ if(id==='err-q2')node.classList.toggle('ui-feedback-sr',!simpleMode);
  node.textContent=message||'';node.hidden=!message;legacyErrorState(id,message,missingChoices);
+ if(id==='err-q2')refreshCompletionBadges();
 };
-function missingSpecification(){
- err('err-q1','난각번호·계란 크기·포장을 모두 선택해 주세요.',true);
+function missingSpecification(message='난각번호·계란 크기·포장을 모두 선택해 주세요.'){
+ err('err-q1',message,true);
  const first=$('sku-editor').querySelector('.picks[aria-invalid=true] [data-pick]');
  first?.focus({preventScroll:true});first?.scrollIntoView({block:'nearest',behavior:'instant'});
  return !!first;
 }
 const lineById=id=>S.lines.find(x=>String(x.id)===String(id));
 const orderVerdict=(scope='full',target=null,confirmation=null)=>simpleMode?simpleVerdict():q4ReviewVerdict(S,confirmation);
+function inspectSimpleQuote(state){
+ const verdict=inspectSimpleDraft(state),{q4}=verdict.stages,simple=state.simpleQuote;
+ // Empty is optional. An existing date can expire between save and restore.
+ if(q4.ready&&simple.preferredDate){
+  const mode=simple.orderKind==='ONCE'?'ONCE':'FIXED';
+  if(!evaluateDate({date:simple.preferredDate,now:new Date(),...dateModeOptions(mode).policyOptions}).selectable){
+   q4.issues.push('PREFERRED_DATE_INVALID');q4.ready=false;
+  }
+ }
+ verdict.readyToAdvance=verdict.readyToAdvance&&q4.ready;
+ return verdict;
+}
 function simpleVerdict(){
  const v=inspectSimpleQuote(S);
- const messages={q1:'계란 규격을 선택해 주세요.',q2:'월 구매량을 확인해 주세요.',q3:'사업장 수와 지역을 확인해 주세요.',q4:'주문 방식을 선택해 주세요.'};
- const details={CURRENT_PRICE_REQUIRED:'현재 구매가격을 확인해 주세요.',REGION_REQUIRED:'납품받을 지역을 선택해 주세요.',SITE_COUNT_REQUIRED:'사업장 수를 확인해 주세요.',FLEX_BASIS_REQUIRED:'주 단위 또는 월 단위를 선택해 주세요.'};
+ const messages={q1:'계란 규격을 선택해 주세요.',q2:'월 구매량을 확인해 주세요.',q3:'사업장 수와 지역을 확인해 주세요.',q4:'주문 유형을 선택해주세요'};
+ const details={PREFERRED_DATE_INVALID:'납품 희망 시기를 확인해 주세요.',CURRENT_PRICE_REQUIRED:'현재 구매가격을 확인해 주세요.',REGION_REQUIRED:'납품받을 지역을 선택해 주세요.',SITE_COUNT_REQUIRED:'사업장 수를 확인해 주세요.',FLEX_BASIS_REQUIRED:'주 단위 또는 월 단위를 선택해 주세요.'};
  return {valid:v.readyToAdvance,confirmations:[],fieldErrors:Object.entries(v.stages).flatMap(([stage,value])=>value.issues.map(code=>({
-  stage,fieldKey:code==='CURRENT_PRICE_REQUIRED'?'price':stage==='q2'?'qty':stage,issueId:`simple:${stage}:${code}`,lineId:stage==='q2'?S.lines[0]?.id:undefined,message:details[code]||messages[stage]
+  stage,fieldKey:code==='CURRENT_PRICE_REQUIRED'?'price':code==='PREFERRED_DATE_INVALID'?'preferredDate':stage==='q2'?'qty':stage,issueId:`simple:${stage}:${code}`,lineId:stage==='q2'?S.lines[0]?.id:undefined,message:details[code]||messages[stage]
  })))};
 }
 const buyerTotal=()=>simpleUnknown()?null:totalPurchaseCost(S.lines);
@@ -361,7 +434,7 @@ let routeAnimation=null;
 function show(page,record=true,{emailProofs=null}={}){
  if(page!=='home'&&!simpleMode&&!member())return false;
  if(page!==current&&!guardPendingEdits('page'))return false;
- if(page==='result'&&!issuedId()&&!complete(emailProofs)){page='form';err('form-error','구매조건을 먼저 모두 입력해 주세요.');}
+ if(page==='result'&&!issuedId()&&!complete(emailProofs)){if(simpleMode&&current==='form'){requestValidationFeedback('result');return false;}page='form';err('form-error','구매조건을 먼저 모두 입력해 주세요.');}
  const prior=current,previous=$('page-'+prior),dest=$('page-'+page);
  if(prior==='form'&&page!=='form')settleQ2Costs();
  if(prior==='result'&&page!=='result'){quoteService.detach();clearPrivateResult();}
@@ -374,6 +447,9 @@ function show(page,record=true,{emailProofs=null}={}){
  if(page==='result' && issuedId()){
   clearInvoice();
   $('email-notice').hidden=true;void loadIssuedResult(issuedId());
+ }else if(page==='result' && locksUnissued()){
+  $('result-details').hidden=true;$('result-details').open=false;$('result-detail-content').replaceChildren();
+  $('email-notice').hidden=true;showLockedResult(undefined,prior==='form');
  }else if(page==='result'){
   $('result-details').hidden=false;
   const input=reconcileQuoteInput();
@@ -381,7 +457,10 @@ function show(page,record=true,{emailProofs=null}={}){
   if(prior!==page||quoteSnapshot?.inputRevision!==quoteInputRevision||['IDLE','STALE','DETACHED'].includes(quoteSnapshot?.status))quoteService.start({input,inputRevision:quoteInputRevision});
   else paintQuoteResult();
  }
- if(page==='form')render();
+ if(page==='form'){
+   render();
+   if(record&&prior==='result')environment?.notify?.({page,step:S.open,resultReturn:true});
+ }
  const showDestination=()=>{if(seq!==pageSeq)return;
   if(previous&&previous!==dest)cleanup(previous);
   dest.classList.add('active');dest.classList.remove('leaving');dest.inert=false;dest.removeAttribute('aria-hidden');dest.style.opacity='';
@@ -403,11 +482,11 @@ function show(page,record=true,{emailProofs=null}={}){
 }
 function skuDraftActive(){return editorMode==='edit'||editorMode==='new'}
 function complete(emailProofs=null){const v=simpleMode?simpleVerdict():q4ReviewVerdict(S,null,emailProofs);return q2Numeric.inspect().valid&&!storagePending&&!storageFailure&&!inlineDraft&&simpleUI?.inspect().q3InputValid!==false&&v.valid&&!v.confirmations.length&&!skuDraftActive()&&!siteFocusDirty()&&!siteEditingDirty()&&!q4DraftActive()&&!simpleUI?.hasDraft()}
-function changeOpen(target,persist=true){if(target!==S.open&&!guardPendingEdits(target==='q2'?'q2-repair':'step'))return false;S.open=target;render();return true;}
+function changeOpen(target,persist=true){if(target!==S.open&&!guardPendingEdits(target==='q2'?'q2-repair':'step'))return false;S.open=target;render();environment?.notify?.({mode:quoteMode,page:current,step:S.open});return true;}
 function pickGroup(id,field,values){
  const widths={'왕란':24,'특란':22,'대란':20,'중란':18,'소란':16};
  $(id).innerHTML=values.map(t=>{
-  const egg=field==='size'?`<span class="q1-egg-space" aria-hidden="true"><svg class="q1-egg" style="--egg-width:${widths[t]}px" viewBox="0 0 30 36" focusable="false"><path d="M15 3C9 3 4.6 11.5 4.6 20.7C4.6 28.7 9.3 33 15 33S25.4 28.7 25.4 20.7C25.4 11.5 21 3 15 3Z"/></svg></span>`:'';
+  const egg=field==='size'?`<span class="q1-egg-space" aria-hidden="true"><svg class="q1-egg" style="--egg-width:${widths[t]}px" viewBox="0 0 30 36" focusable="false"><defs><clipPath id="order-egg-inner-${widths[t]}"><path d="M15 3C9 3 4.6 11.5 4.6 20.7C4.6 28.7 9.3 33 15 33S25.4 28.7 25.4 20.7C25.4 11.5 21 3 15 3Z"/></clipPath></defs><path class="egg-shape" d="M15 3C9 3 4.6 11.5 4.6 20.7C4.6 28.7 9.3 33 15 33S25.4 28.7 25.4 20.7C25.4 11.5 21 3 15 3Z" vector-effect="non-scaling-stroke" clip-path="url(#order-egg-inner-${widths[t]})"/></svg></span>`:'';
   return `<button type="button" class="pick ui-choice ${field==='size'?'ui-choice--tile':'ui-choice--pill'}" data-pick="${field}" data-value="${esc(t)}" aria-pressed="${String(editing[field]===t)}">${egg}<span>${esc(t)}${field==='pack'?'구':''}</span></button>`;
  }).join('');
 }
@@ -462,7 +541,8 @@ function orderValidationProjection(scope='full'){
   if(!['numeric','simple-count','simple-order'].includes(owner)||visibleErrors.some(issue=>issue.stage===stage))continue;
   visibleErrors.push({stage,fieldKey:stage,issueId:'simple:editing:'+stage,blocker:true,message:'입력한 내용을 확인해 주세요.'});
  }
- const exposedErrors=orderErrorExposure?visibleErrors:[];
+ const exposedErrors=orderErrorExposure?visibleErrors:visibleErrors.filter(issue=>
+  issue.stage==='q4'?environment?.showMissingOrder:issue.stage==='q2'&&!$('err-q2').hidden&&(!simpleMode||issue.message===$('err-q2').textContent));
  const stored=storedStageCompletion(verdict),stageStates=Object.fromEntries(['q1','q2','q3','q4'].map(stage=>{
   const editing=editingScopes.some(x=>x.stages.includes(stage)),awaiting=pendingIssues.some(x=>x.stage===stage),confirmation=verdict.confirmations.some(x=>(x.stage||'q4')===stage);
   return [stage,{valid:!issues.some(x=>x.stage===stage),storedComplete:stored[stage],complete:stored[stage]&&!editing&&!awaiting&&!confirmation&&!storagePending&&!storageFailure&&!inlineDraft,editing,awaiting,confirmation,errorExposed:exposedErrors.some(x=>x.stage===stage)}];
@@ -503,6 +583,7 @@ function renderOrderPageFeedback({shake=false}={}){
 // One native input animation per field. Formatting, composition and selection stay with their existing controllers.
 const entryMotion=new Map(),entryComposition=new WeakSet();
 function animateEntry(input,deleting){
+ if(environment?.handlesEntryMotion)return;
  if(document.hidden||!input?.matches?.('input:not([type=checkbox]):not([type=radio])')||!input.closest('#page-form,#site-editor-dialog,#address-editor-dialog,#q4-regular-dialog')||!input.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  entryMotion.get(input)?.cancel();
  const animation=input.animate([{translate:'0 0'},{translate:deleting?'0 1.25px':'0 -1.25px',offset:.38},{translate:'0 0'}],{duration:210,easing:'cubic-bezier(.22,1,.36,1)'});
@@ -524,7 +605,7 @@ function orderShake(target){
 function navigateOrderIssue(issue,{animate=true}={}){
  if(issue?.stage==='q1'&&editorMode==='initial'&&!S.lines.length&&!selected(editing)&&!(simpleMode&&editing.specUnknown)){
   if(S.open!=='q1'&&!changeOpen('q1'))return false;
-  return missingSpecification();
+  return missingSpecification(issue.message);
  }
  if(!issue)return false;if(OrderSiteContract.isAwaiting(issue)){window.OrderEmailLifecycle?.retry();return false;}
  if(simpleMode){
@@ -533,7 +614,7 @@ function navigateOrderIssue(issue,{animate=true}={}){
    :issue.stage==='q2'?$(issue.fieldKey+'-'+issue.lineId)
    :issue.issueId==='simple:q3:REGION_REQUIRED'?simpleUI.revealRegions()||$('simple-site-count')
    :issue.stage==='q3'?$('simple-site-count')
-   :issue.issueId==='simple:q4:FLEX_BASIS_REQUIRED'?document.querySelector('#simple-flex-basis [role=listbox]')
+   :issue.fieldKey==='preferredDate'?document.querySelector('#simple-preferred-date [data-order-date-part=day]'):issue.issueId==='simple:q4:FLEX_BASIS_REQUIRED'?document.querySelector('#simple-flex-basis [role=listbox]')
    :document.querySelector('#simple-order-kinds [role=listbox]');
   err('err-'+issue.stage,issue.message||'입력을 확인해 주세요.');target?.focus({preventScroll:true});target?.scrollIntoView({block:'nearest',behavior:'instant'});if(animate)orderShake(target);return !!target;
  }
@@ -572,7 +653,14 @@ function paintStageCompletion(projection=orderValidationProjection()){
   const state=projection.stageStates[q],section=btn.closest('.t-acc'),isComplete=state.complete,hasError=state.errorExposed;
   section.dataset.complete=String(isComplete);section.dataset.storedComplete=String(state.storedComplete);section.dataset.editing=String(state.editing);section.dataset.awaiting=String(state.awaiting);section.dataset.confirmation=String(state.confirmation);section.dataset.valid=String(state.valid);
   section.dataset.orderErrorStage=String(hasError);section.dataset.error=String(hasError);
-  const icon=btn.querySelector(':scope > .stage-check');if(icon){icon.classList.add('ui-completion');icon.dataset.state=hasError?'invalid':isComplete?'saved-valid':'empty';}
+  const icon=btn.querySelector(':scope > .stage-check');if(icon){icon.classList.add('ui-completion');
+   const retaining=inlineDraft&&storagePending&&!storageFailure&&
+     state.storedComplete&&state.valid&&!state.editing&&!state.awaiting&&!state.confirmation&&
+     ['saved-valid','draft-valid'].includes(icon.dataset.state);
+   const preview=q==='q3'&&!state.editing&&!orderErrorExposure&&projection.stageStates.q2.complete&&
+     S.locations.length>0&&S.locations.every(unverifiedDraft);
+   const ink=hasError?'invalid':isComplete?'saved-valid':(retaining||preview)?'draft-valid':'empty';
+   if(icon.dataset.state!==ink)icon.dataset.state=ink;}
   btn.classList.toggle('is-done',isComplete);section.dataset.status=hasError?'error':S.open===q?'active':isComplete?'done':'pending';
  }
 }
@@ -626,7 +714,7 @@ function openSkuDialog(trigger){
  dialog.setAttribute('aria-label',editorMode==='edit'?'계란 정보 수정':'계란 추가 선택');
  dialog.removeAttribute('aria-labelledby');dialog.removeAttribute('aria-describedby');
  showQ1Modal(dialog);syncQ1ModalScrollLock();
- requestAnimationFrame(()=>{const target=simpleMode&&editing.specUnknown?$('simple-known-edit'):$('picks-housing').querySelector('button[aria-pressed="true"]')||$('picks-housing').querySelector('button');target?.focus({preventScroll:true});});
+ if(!environment||environment.canFocus())requestAnimationFrame(()=>{if(environment&&!environment.canFocus())return;const target=simpleMode&&editing.specUnknown?$('simple-known-edit'):$('picks-housing').querySelector('button[aria-pressed="true"]')||$('picks-housing').querySelector('button');target?.focus({preventScroll:true});});
 }
 function closeSkuDialog(after){
  const dialog=$('sku-dialog');
@@ -803,7 +891,7 @@ function paintQ2Costs(editing=false){
  });
  const paint=(output,area,cost)=>{
   if(!output||!area)return;
-  let counter=q2CostCounters.get(output);if(!counter){counter=createSpinningCounter(output);q2CostCounters.set(output,counter);}
+  let counter=q2CostCounters.get(output);if(!counter){counter=createSpinningCounter(output,{view:environment?.window});q2CostCounters.set(output,counter);}
   if(cost===null){counter.hide();area.hidden=true;area.dataset.costVisible='false';return;}
   area.hidden=false;area.dataset.costVisible='true';counter.set(w(cost),{editing,visible:current==='form'&&$('page-form').classList.contains('active')&&S.open==='q2'});
  };
@@ -870,7 +958,7 @@ function paintPageFieldIssues(issues,{shake=false,projection=orderValidationProj
  // Q3 summary fields consume the SAME exposed verdict as the CTA/editor.
  for(const site of S.locations){const root=$('q3-site-'+site.id);if(!root)continue;const own=issues.filter(i=>i.stage==='q3'&&i.siteId===site.id),bad=own.length>0;
   const editing=scopes.some(x=>x.owner==='site'&&x.siteId===site.id),complete=siteValid(site)&&!editing;root.dataset.editing=String(editing);root.dataset.error=String(bad);root.dataset.orderErrorStage=String(bad);root.dataset.complete=String(complete);root.dataset.state=bad?'error':complete?'complete':'empty';
-  const check=root.querySelector(':scope > .accordion-trigger > .ui-completion');if(check)check.dataset.state=bad?'invalid':complete?'saved-valid':'empty';
+  const check=root.querySelector(':scope > .accordion-trigger > .ui-completion');if(check)check.dataset.state=bad?'invalid':complete?'saved-valid':!editing&&!orderErrorExposure&&unverifiedDraft(site)?'draft-valid':'empty';
   const fields=new Set(own.map(i=>i.fieldKey||String(i.field||'').split(':').at(-1)));
   for(const group of root.querySelectorAll('[data-q3-summary-field]')){const invalid=fields.has(group.dataset.q3SummaryField);group.dataset.orderInvalid=String(invalid);group.setAttribute('aria-invalid',String(invalid));}
   for(const group of root.querySelectorAll('[data-q3-summary-value],[data-q3-summary-label]')){const key=group.dataset.q3SummaryValue||group.dataset.q3SummaryLabel;group.dataset.orderInvalid=String(fields.has(key));}
@@ -886,11 +974,12 @@ function paintPageFieldIssues(issues,{shake=false,projection=orderValidationProj
 
 function updateLineSpend(){const l=lineById(S.current);$('line-total').textContent=l&&lineSubtotal(l)!==null?w(lineSubtotal(l)):'—';}
 // Owns Q3 and Q4 only. v0.15R1 Q1/Q2 layout code remains from baseline.
-let siteDirectory=null;
+let siteDirectory=environment?.siteDirectory??null;
 let siteEditing=null;let siteEditOriginal=null;let siteDraftBaseline=null;let siteEditGeneration=0;let primarySiteId=null;let focusedDetailDraft=null;let siteManagementOpen=false;let connectingLineId=null;let editingAllocationId=null;let deliveryDraft=null;
 const q3Expanded=new Map();let q3EditorReturn=null,q3EditorSelector='#add-site',q4AssignmentDraft=null;const addressTrace=[];
 const addressMarkup=site=>addressLines(site).map(line=>`<span>${esc(line)}</span>`).join('');
 const addressEditor=createAddressEditor({
+ document,service:environment?.addressService,
  getParent:()=>siteEditing&&$('site-editor-dialog').open&&!$('site-editor-dialog').classList.contains('is-closing')?{siteId:siteEditing.id,generation:siteEditGeneration,site:siteEditing}:null,
  onInvalid:control=>orderShake(control),
  onConfirm:({siteId,generation,address})=>{
@@ -922,7 +1011,7 @@ function deliveryQuantityMarkup(line,allocation,review=false){
  const monthlyLabel=monthly.status==='VALID'?tag(`월 ${showComma(monthly.qty)}${suffix}`):review?null:'월 수량 —';
  return review?{monthly:monthlyLabel,perDelivery}:`${monthlyLabel} · ${perDelivery}`;
 }
-function renderAddress(){
+function renderAddress(){if(simpleMode){simpleUI.render();return;}
  const host=$('q3-sites');if(!host)return;const ids=new Set(S.locations.map(s=>s.id));for(const id of q3Expanded.keys())if(!ids.has(id))q3Expanded.delete(id);
  host.innerHTML=S.locations.map(site=>{
   const savedItems=S.allocations.filter(a=>a.locationId===site.id&&a.modeExplicit===true&&a.q4Review?.version==='0460');
@@ -934,6 +1023,11 @@ function renderAddress(){
   const items=itemCount?`<section class="q3-products-frame" aria-label="납품받을 품목"><h4 class="q3-delivered-title"><span>납품받을 품목</span><span class="q3-product-count">${itemCount}종</span></h4>${savedItems.map(a=>{const line=lineById(a.lineId);return `<div class="q3-delivered-item" data-saved-row data-q3-item="${esc(a.id)}"><div class="q3-item-copy"><strong>${esc(itemIdentity(line))}</strong><span>${esc(deliveryLabel(a))}</span><span data-q3-summary-fields="monthly qty min max">${deliveryQuantityMarkup(line,a)}</span></div>${savedRowActions(itemIdentity(line),'q3-q4-edit','q3-unlink',a.id,'수정','해제')}</div>`;}).join('')}</section>`:'';
   return CODE1_UI.accordion({id:'q3-site-'+site.id,label:siteHeading(siteName(site),itemCount,esc),content:`<div class="q3-information-group"><div class="q3-address-row" data-saved-row><div><h4 class="q3-information-title q3-info-label" data-q3-summary-label="address">사업장 소재지</h4>${address}</div>${actions}</div>${contacts}</div>${items}`,complete:siteValid(site),expanded:q3Expanded.get(site.id)||false,extraClass:'q3-site-accordion'});
  }).join('');$('q3-empty').hidden=S.locations.length>0;
+ if(!orderErrorExposure&&environment?.unverifiedDraft)for(const row of S.locations){
+   if(!unverifiedDraft(row)||siteEditing?.id===row.id)continue;
+   const check=$('q3-site-'+row.id)?.querySelector(':scope > .accordion-trigger > .ui-completion');
+   if(check)check.dataset.state='draft-valid';
+ }
  if(!simpleMode)$('q3-next').hidden=!S.locations.length;
 }
 
@@ -965,10 +1059,7 @@ function renderDelivery(){
   const content=rows.map(a=>{
   const name=siteName(locationById(a.locationId));
   const saved=a.modeExplicit||a.q4Review?.version==='0460';
-  // Keep a saved row tappable and swipeable as well as the visible line editor.
-  const actions=saved
-   ?savedRowActions(name,'q4-row-edit','delete-allocation',a.id,'수정','해제','q4-allocation-item-actions')
-   :'<span class="q4-site-unlink code1-text-actions">'+CODE1_UI.textAction('해제','delete-allocation',esc(a.id),false,esc(name+' 연결 해제'))+'</span>';
+  const actions='<span class="q4-site-unlink code1-text-actions">'+CODE1_UI.textAction('해제','delete-allocation',esc(a.id),saved,esc(name+' 연결 해제'))+'</span>';
   const fields=saved?deliveryQuantityMarkup(l,a,true):{monthly:null,perDelivery:null};
   return `<div class="allocation-item q4-body-site" data-allocation="${esc(a.id)}"><div class="allocation-summary"${saved?' data-saved-row':''}><div class="allocation-summary-copy"><h4 class="q4-body-site-title">${esc(name)}</h4>${addressLines(locationById(a.locationId)).length?`<span class="q4-body-site-detail ui-location-lines">${addressMarkup(locationById(a.locationId))}</span>`:''}</div>${actions}${deliverySummary(saved?esc(deliveryLabel(a)):null,fields)}</div></div>`;
   }).join('')||'';
@@ -1001,7 +1092,7 @@ function renderInvoice(){
  $('result-detail-content').innerHTML=invoiceDetails(stats)+status;
 }
 
-function errorAt(q,msg){changeOpen(q);err('err-'+q,msg)}
+function errorAt(q,msg){changeOpen(q);err('err-'+q,msg,q==='q1'&&editorMode==='initial'&&!S.lines.length)}
 let skuSaving=false;
 async function upsertSku(confirmed=false){
  if(skuSaving)return;
@@ -1091,7 +1182,7 @@ $('q2-lines').addEventListener('change',event=>{
  inlineDraft=true;void save(S,{publish:false});updateQ2Unit(line);refreshCompletionBadges();
 });
 if (simpleMode) bindSimplePriceViewport($('q2-lines'), window);
-const q2UnitMenu=bindQuantityMenu($('q2-lines'));
+const q2UnitMenu=bindQuantityMenu($('q2-lines'),environment);
 function q2NumericOptions(input){
  // A durable reset replaces S before the old rendered controls are removed.
  // Those controls can still be inspected while completion state is refreshed.
@@ -1122,11 +1213,11 @@ $('q2-lines').addEventListener('input',event=>{
 
 $('q1-next').onclick=()=>{if(!guardPendingEdits('q1-next'))return;const bad=(simpleMode?simpleVerdict():CODE1_ORDER_VALIDATION.validateOrderDraft(S,{scope:'full'})).fieldErrors.find(x=>x.stage==='q1');if(bad){errorAt('q1',bad.message);return;}err('err-q1','');if(changeOpen('q2'))navigateRegularStage('q2');};
 let regularStageEpoch=0;
-function cancelRegularStageNavigation(){regularStageEpoch++;}
+function cancelRegularStageNavigation(){regularStageEpoch++;}if(environment)window.addEventListener('focusin',cancelRegularStageNavigation,{capture:true});
 // A user who already focused a field during expansion owns that focus.
 $('page-form').addEventListener('focusin',cancelRegularStageNavigation);
 window.addEventListener('wheel',cancelRegularStageNavigation,{passive:true});window.addEventListener('touchstart',cancelRegularStageNavigation,{passive:true});window.addEventListener('pointerdown',cancelRegularStageNavigation,{passive:true});
-function navigateRegularStage(q){const seq=++regularStageEpoch;requestAnimationFrame(()=>{const animations=[...document.querySelectorAll('#page-form .t-acc-panel')].flatMap(e=>e.getAnimations());Promise.allSettled(animations.map(a=>a.finished)).then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))).then(()=>{if(seq!==regularStageEpoch||$('q4-regular-dialog').open)return;const target=q?document.querySelector(`#section-${q}>.accordion-trigger`):$('to-result');if(!target)return;target.scrollIntoView({block:'nearest',behavior:'instant'});focusQuoteStage(target);});});}
+function navigateRegularStage(q){const seq=++regularStageEpoch,focusAtRequest=environment?document.body.ownerDocument.activeElement:null;requestAnimationFrame(()=>{const animations=[...document.querySelectorAll('#page-form .t-acc-panel')].flatMap(e=>e.getAnimations());Promise.allSettled(animations.map(a=>a.finished)).then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))).then(()=>{if(seq!==regularStageEpoch||$('q4-regular-dialog').open)return;if(environment){for(let boundary=document.body;boundary;boundary=boundary.parentElement)if(boundary.hidden||boundary.inert)return;const owner=document.body.ownerDocument;const collapsed=owner.activeElement===owner.body&&focusAtRequest?.closest('[inert]');if(current!=='form'||document.querySelector('dialog[open]')||owner.activeElement!==focusAtRequest&&!collapsed)return;}const target=q?document.querySelector(`#section-${q}>.accordion-trigger`):$('to-result');if(!target)return;target.scrollIntoView({block:'nearest',behavior:'instant'});if(environment?.canFocus?.()!==false)focusQuoteStage(target);});});}
 function backToSpec(){if(guardPendingEdits('q2-back'))moveToInputStage('q1');}
 function bindSavedRowActions(root){
  let gesture=null,opened=null,suppressClick=null;
@@ -1183,12 +1274,12 @@ function bindSavedRowActions(root){
  });
  // The discovery hint runs only once in a touch session and only when a row is in view.
  if(!matchMedia('(pointer: coarse)').matches||matchMedia('(prefers-reduced-motion: reduce)').matches||!window.IntersectionObserver)return;
- try{if(sessionStorage.getItem('order_saved_row_hint_v1'))return;}catch{}
+ try{if((environment?.sessionStorage??window.sessionStorage).getItem('order_saved_row_hint_v1'))return;}catch{}
  const visible=new IntersectionObserver(entries=>{
   const row=entries.find(entry=>entry.isIntersecting&&entry.intersectionRatio>=.7&&!entry.target.closest('[inert]'))?.target;
   if(!row)return;
   visible.disconnect();changes.disconnect();
-  try{sessionStorage.setItem('order_saved_row_hint_v1','seen');}catch{}
+  try{(environment?.sessionStorage??window.sessionStorage).setItem('order_saved_row_hint_v1','seen');}catch{}
   row.classList.add('saved-row-hint');
  },{threshold:.7});
  const observeRows=()=>{visible.disconnect();root.querySelectorAll('[data-saved-row]').forEach(row=>visible.observe(row));};
@@ -1196,14 +1287,14 @@ function bindSavedRowActions(root){
  changes.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['inert']});observeRows();
 }
 bindSavedRowActions($('page-form'));
-
+const releaseClosedRows=mountClosedQuoteRows($('page-form'));
 $('added-lines').addEventListener('click',e=>{
  const b=e.target.closest('[data-edit],[data-remove]');if(!b)return;
  if(b.dataset.remove){openSkuDeleteDialog(b.dataset.remove,b);return;}
  const l=lineById(b.dataset.edit);if(!l||!guardPendingEdits('sku-edit'))return;skuEditSnapshot={current:S.current,open:S.open,error:$('err-q1').textContent};skuRestoreCurrent=S.current;editing={...l,...(simpleMode?{specUnknown:S.simpleQuote.specUnknown,consultationInterest:S.simpleQuote.consultationInterest}:{})};S.current=l.id;addingSku=false;editorMode='edit';skuConfirmationPending=false;changeOpen('q1',false);openSkuDialog(b);
 });
 const beginAdditionalSku=()=>{if(!guardPendingEdits('sku-add'))return;if(simpleMode)return;const fromButton=document.activeElement;skuEditSnapshot={current:S.current,open:S.open,error:$('err-q1').textContent};skuRestoreCurrent=S.current;editing=empty();addingSku=true;S.current=null;editorMode='new';skuConfirmationPending=false;changeOpen('q1',false);openSkuDialog(fromButton);};
-$('add-line').innerHTML='<span class="ui-text-plus" aria-hidden="true">+</span><span>계란 추가</span>';$('reset-input').innerHTML=OrderIcons.svg('eraser')+'<span>입력 초기화</span>';
+$('add-line').textContent='계란 추가';$('reset-input').innerHTML=OrderIcons.svg('eraser')+'<span>입력 초기화</span>';
 $('add-line').onclick=beginAdditionalSku;
 $('cancel-sku').onclick=()=>OrderModalShell.requestClose($('sku-dialog'),'cancel');
 $('sku-confirm-back').onclick=backFromSkuConfirmation;
@@ -1238,7 +1329,7 @@ function q3PaintAddress(){
  const trigger=$('q3-address-slot'),hasAddress=!!String(siteEditing?.road||'').trim();
  trigger.innerHTML=hasAddress?`${OrderIcons.svg('search')}<span class="ui-location-lines">${addressMarkup(siteEditing)}</span>`:`${OrderIcons.svg('search')}<span>소재지 검색</span>`;
  trigger.classList.toggle('ui-field-trigger--multiline',hasAddress);trigger.setAttribute('aria-label',hasAddress?'사업장 소재지 변경: '+addressLines(siteEditing).join(', '):'소재지 검색');
- showAddressReselection(trigger,addressStatus(siteEditing).issue);
+ showAddressReselection(trigger,addressStatus(siteEditing).issue,siteEditing?.road);
 }
 function q3PaintErrors(issues,{focus=true}={}){
  issues=issues.filter(i=>!OrderSiteContract.isAwaiting(i));const dialog=$('site-editor-dialog');dialog.querySelectorAll('[data-q3-field]').forEach(g=>{const issue=issues.find(i=>i.key===g.dataset.q3Field),input=$(q3FieldId(g.dataset.q3Field));g.dataset.error=String(!!issue);input?.setAttribute('aria-invalid',String(!!issue));if(g.dataset.q3Field.endsWith('Phone'))OrderPhone.instance(input)?.setInvalid(!!issue);
@@ -1259,7 +1350,7 @@ function q3MountEditor(trigger){
 }
 function addSite(){if(!guardPendingEdits('site-add'))return;siteEditOriginal=null;siteEditing=blankSite();q3MountEditor(document.activeElement);}
 function editSite(id){if(!guardPendingEdits('site-edit'))return;const site=locationById(id);if(!site)return;siteEditOriginal=id;siteEditing=JSON.parse(JSON.stringify(site));q3MountEditor(document.activeElement);}
-function closeSiteEditor(){addressEditor.invalidate();siteEditGeneration++;OrderEmailUI.instance($('site-email'))?.cancel();siteEditing=null;siteEditOriginal=null;q3SaveRevision++;q3SaveBusy=false;$('save-site').disabled=false;OrderModalShell.close($('site-editor-dialog'),{after:()=>{renderAddress();renderDelivery();refreshCompletionBadges();if(q4AssignmentDraft)paintQ4Assignment();}});}
+function closeSiteEditor(){addressEditor.invalidate();siteEditGeneration++;OrderEmailUI.instance($('site-email'))?.cancel();siteEditing=null;siteEditOriginal=null;q3SaveRevision++;q3SaveBusy=false;$('save-site').disabled=false;OrderModalShell.close($('site-editor-dialog'),{after:()=>{renderAddress();if(!simpleMode)renderDelivery();refreshCompletionBadges();if(q4AssignmentDraft)paintQ4Assignment();}});}
 let q3SaveRevision=0,q3SaveBusy=false;
 function q3SyncSaveAction(){const button=$('save-site');if(!siteEditing){button.disabled=false;return;}const value=$('site-email').value,parsed=OrderEmail.parse(value),proof=OrderEmailUI.instance($('site-email'))?.proof?.()||OrderEmailDomain.status(value),checking=$('site-email').dataset.domainState==='CHECKING';
  const draft=!addressStatus(siteEditing).valid||parsed.valid&&!OrderEmailDomain.isSuccess(proof)&&!OrderEmailDomain.isHard(proof);
@@ -1291,12 +1382,20 @@ async function saveSite(){
     $('section-q3').dispatchEvent(new window.Event('order-q3-account-ready'));
   }
   const candidate={...S,locations:index<0?[...S.locations,data]:S.locations.map(x=>x.id===data.id?data:x)};
+  if(simpleMode){
+    const next=appendSimpleSite(S.simpleQuote,data,resolveSiteRegion(data,listRegionRoots,listRegionLeaves,regionSelection),()=>ident('simple-site'));
+    if(!next){$('site-editor-error').textContent='지역별 입력은 500곳까지 가능해요.';return false;}
+    candidate.simpleQuote=projectSimpleQuote(next);
+  }
   const result=await save(candidate,{errorId:'site-editor-error',canCommit:current});
-  if(!result.ok)return false;q3Expanded.set(data.id,true);closeSiteEditor();renderDelivery();return true;
+  if(!result.ok)return false;q3Expanded.set(data.id,true);closeSiteEditor();if(!simpleMode)renderDelivery();return true;
  }finally{if(revision===q3SaveRevision){q3SaveBusy=false;q3SyncSaveAction();}}
 }
 $('add-site').onclick=addSite;$('save-site').onclick=saveSite;$('cancel-site').onclick=()=>OrderModalShell.requestClose($('site-editor-dialog'),'cancel');$('site-editor-close').onclick=()=>OrderModalShell.requestClose($('site-editor-dialog'),'close');
-$('q3-address-slot').onclick=()=>{if(siteEditing&&!q3SaveBusy)addressEditor.open($('q3-address-slot'));};
+$('q3-address-slot').onclick=()=>{
+      if(!siteEditing||q3SaveBusy||!addressEditor.open($('q3-address-slot')))return;
+      environment?.onAddressOpen?.(siteEditing,addressStatus(siteEditing));
+};
 OrderModalShell.bind($('site-editor-dialog'),closeSiteEditor,{editable:true,discardCopy:()=>siteEditOriginal?null:{title:'입력을 취소할까요?',description:'입력한 내용이 저장되지 않습니다.',confirmLabel:'입력 취소'},isDirty:()=>{q3ReadInputs();return !!siteEditing&&JSON.stringify(siteEditing)!==siteDraftBaseline;},onExitIntent:()=>{q3SaveRevision++;q3SaveBusy=false;OrderEmailUI.instance($('site-email'))?.cancelPending();q3SyncSaveAction();}});
 $('site-editor-dialog').addEventListener('input',e=>{if(!e.target.matches('input'))return;q3ReadInputs();const g=e.target.closest('[data-q3-field]');if(g?.dataset.error==='true'){const issue=OrderSiteContract.issues(siteEditing,{address:false}).find(i=>i.key===g.dataset.q3Field);if(!issue){g.dataset.error='false';e.target.removeAttribute('aria-invalid');g.querySelector('.ui-field-error').hidden=true;}}});
 $('site-editor').addEventListener('click',focusQuotePhoneField);
@@ -1387,7 +1486,7 @@ $('q4-assignment-next').onclick=()=>{const c=q4AssignmentDraft;if(!c||c.transiti
  OrderModalShell.close($('q4-assignment-dialog'),{immediate:true,after:()=>beginQ4Context(c.lineId,allocations,allocations[0].id,c.trigger,true)});
 };
 $('q4-assignment-clear').onclick=()=>{const c=q4AssignmentDraft;if(!c)return;openSiteActionConfirm({kind:'line-unlink',id:c.lineId,trigger:$('q4-assignment-clear')});};
-$('allocations-delivery').addEventListener('click',e=>{const select=e.target.closest('[data-q4-select-sites]');if(select){openQ4Assignment(select.dataset.q4SelectSites,select);return;}const toggle=e.target.closest('[data-q4-body-toggle]');if(toggle){q4BodySetExpanded(toggle.closest('.q4-body-item'),toggle.getAttribute('aria-expanded')!=='true');return;}const b=e.target.closest('[data-edit-allocation],[data-q4-row-edit]');if(b){q4BodySetExpanded(b.closest('.q4-body-item'),true);openRegularQ4(b.dataset.q4RowEdit||b.dataset.editAllocation,b);return;}const del=e.target.closest('[data-delete-allocation]');if(del&&allocationById(del.dataset.deleteAllocation)){q4DeleteCandidateId=del.dataset.deleteAllocation;q4DeleteReturn=del;const line=allocationById(q4DeleteCandidateId);$('q4-delete-context').textContent=itemIdentity(lineById(line.lineId))+' · '+siteName(locationById(line.locationId));showQ1Modal($('q4-delete-confirm'));}});
+$('allocations-delivery').addEventListener('click',e=>{const select=e.target.closest('[data-q4-select-sites]');if(select){openQ4Assignment(select.dataset.q4SelectSites,select);return;}const toggle=e.target.closest('[data-q4-body-toggle]');if(toggle){q4BodySetExpanded(toggle.closest('.q4-body-item'),toggle.getAttribute('aria-expanded')!=='true');return;}const b=e.target.closest('[data-edit-allocation]');if(b){q4BodySetExpanded(b.closest('.q4-body-item'),true);openRegularQ4(b.dataset.editAllocation,b);return;}const del=e.target.closest('[data-delete-allocation]');if(del&&allocationById(del.dataset.deleteAllocation)){q4DeleteCandidateId=del.dataset.deleteAllocation;q4DeleteReturn=del;const line=allocationById(q4DeleteCandidateId);$('q4-delete-context').textContent=itemIdentity(lineById(line.lineId))+' · '+siteName(locationById(line.locationId));showQ1Modal($('q4-delete-confirm'));}});
 
 // MSG0325: regular page allocation editor. The separate planning QA HTML is never embedded.
 let q4DeleteCandidateId=null,q4DeleteReturn=null;
@@ -1536,10 +1635,10 @@ function q4ReviewVerdict(source=S,confirmation=null,emailProofs=null){return COD
 function q4ReviewOpen(id,trigger){if(deliveryDraft||q4AssignmentDraft)return false;const a=allocationById(id);if(!a)return false;return beginQ4Context(a.lineId,S.allocations.filter(x=>x.lineId===a.lineId),id,trigger,false);}
 function beginQ4Context(lineId,allocations,id,trigger,selectionPending=false){
  const line=lineById(lineId);if(!line||!allocations.length)return false;const locations=allocations.map(a=>locationById(a.locationId));if(locations.some(x=>!x))return false;
- const selector=trigger?.dataset.q3Q4Edit?`[data-q3-q4-edit="${CSS.escape(id)}"]`:trigger?.dataset.q4SelectSites?`[data-q4-select-sites="${CSS.escape(lineId)}"]`:trigger?.dataset.q4RowEdit?`[data-q4-row-edit="${CSS.escape(id)}"]`:`[data-q4-edit-line="${CSS.escape(lineId)}"]`;
+ const selector=trigger?.dataset.q3Q4Edit?`[data-q3-q4-edit="${CSS.escape(id)}"]`:trigger?.dataset.q4SelectSites?`[data-q4-select-sites="${CSS.escape(lineId)}"]`:`[data-q4-edit-line="${CSS.escape(lineId)}"]`;
  q4ReviewContext={openingAllocations:q4ReviewClone(allocations),id,lineId,ids:allocations.map(a=>a.id),selectionPending,signature:JSON.stringify([line,S.allocations.filter(a=>a.lineId===lineId),S.locations]),returnSelector:selector,trigger,scrollY:scrollY};
  deliveryDraft=q4ReviewClone(allocations.find(a=>a.id===id)||allocations[0]);editingAllocationId=id;
- q4ReviewUI.open({exposeMissing:orderErrorExposure,revision:S.allocationRevision||0,line:q4ReviewClone(line),allocations:q4ReviewClone(allocations),locations:q4ReviewClone(locations),selectedIndex:Math.max(0,allocations.findIndex(a=>a.id===id)),returnSelector:selector});$('q4-regular-dialog').dataset.entryOrigin=trigger?.dataset.q3Q4Edit?'q3':'q4';$('q4-regular-save').textContent=trigger?.dataset.q3Q4Edit?'적용':'저장';refreshCompletionBadges();return true;
+ q4ReviewUI.open({previewMissing:environment?.showMissingOrder,exposeMissing:environment?.showMissingOrder||orderErrorExposure,revision:S.allocationRevision||0,line:q4ReviewClone(line),allocations:q4ReviewClone(allocations),locations:q4ReviewClone(locations),selectedIndex:Math.max(0,allocations.findIndex(a=>a.id===id)),returnSelector:selector});$('q4-regular-dialog').dataset.entryOrigin=trigger?.dataset.q3Q4Edit?'q3':'q4';$('q4-regular-save').textContent=trigger?.dataset.q3Q4Edit?'적용':'저장';refreshCompletionBadges();return true;
 }
 function q4ReviewClosed(){q4ReviewContext=null;deliveryDraft=null;editingAllocationId=null;q4ReviewPending=null;q4ValidationAttempted=false;q4SiteDemandDraft=null;q4OnceDraft=null;if(q4OnceConfirmDialog.open)OrderModalShell.close(q4OnceConfirmDialog,{immediate:true});err('err-q4','');renderDelivery();renderAddress();refreshCompletionBadges();}
 async function q4ReviewCommit(patches,confirmedFingerprint=null,canCommit=()=>true){
@@ -1603,7 +1702,7 @@ window.OrderModalShell.bind(q4OnceConfirmDialog,()=> $('q4-once-return').click()
    Proof is session-memory evidence, never a persisted PASS string. */
 window.OrderEmailLifecycle=Object.freeze((()=>{
  const jobs=new Map();let timer=0,paintQueued=false,stopped=false,booted=false,lastRetry=0;
- function domains(){return new Set(S.locations.map(site=>OrderEmail.parse(site.email)).filter(p=>p.valid).map(p=>p.domain));}
+ function domains(){return new Set(S.locations.filter(site=>!unverifiedDraft(site)).map(site=>OrderEmail.parse(site.email)).filter(p=>p.valid).map(p=>p.domain));}
  function paint(){if(paintQueued||!booted)return;paintQueued=true;queueMicrotask(()=>{paintQueued=false;paintStageCompletion();updateResultCTA();renderOrderPageFeedback();if(q4AssignmentDraft)paintQ4Assignment();if(siteEditing){q3SyncSaveAction();if($('site-editor-dialog').querySelector('[data-error="true"]'))q3PaintErrors(OrderSiteContract.issues(siteEditing,{address:false}),{focus:false});}});}
  function schedule(){clearTimeout(timer);timer=0;if(stopped||[...jobs.values()].filter(j=>j.running).length>=2)return;const active=domains();let next=Infinity;for(const [domain,j]of jobs){if(!active.has(domain)){jobs.delete(domain);continue;}if(!j.running&&j.attempts<3)next=Math.min(next,j.at);}
   if(Number.isFinite(next))timer=setTimeout(pump,Math.max(100,next-Date.now()));}
@@ -1620,7 +1719,10 @@ window.OrderEmailLifecycle=Object.freeze((()=>{
 })());
 
 if(simpleMode){
- simpleUI=createSimpleQuoteUI({onAuthRequest,bridge:{getState:()=>S,write(value){const next=projectSimpleQuote(value);if(JSON.stringify(next)===JSON.stringify(S.simpleQuote))return storageTail;S.simpleQuote=next;inlineDraft=true;return save(S,{publish:false});},commit(value,options){return save({...S,simpleQuote:projectSimpleQuote(value)},options);},guard:guardPendingEdits,openStage(q){if(changeOpen(q)&&q)navigateRegularStage(q);},error:err,refresh:render,notify:refreshCompletionBadges,signature:()=>JSON.stringify(projectSimpleInput(S)),revision:()=>{reconcileQuoteInput();return quoteInputRevision;}}});
+ simpleUI=createSimpleQuoteUI({onAuthRequest,bridge:{
+  document,periodOptions:environment?.periodOptions,sharedCountLimit:environment?.sharedCountLimit,addSite,
+  businessName:id=>locationById(id)?.name||savedBusinessBridge.nameFor(id),
+  expandKnownSites:value=>savedBusinessBridge.expandKnownSites(value),getState:()=>S,write(value){const next=projectSimpleQuote(value);if(JSON.stringify(next)===JSON.stringify(S.simpleQuote))return storageTail;S.simpleQuote=next;inlineDraft=true;return save(S,{publish:false});},commit(value,options){return save({...S,simpleQuote:projectSimpleQuote(value)},options);},guard:guardPendingEdits,openStage(q){if(changeOpen(q)&&q)navigateRegularStage(q);},error:err,refresh:render,notify:refreshCompletionBadges,signature:()=>JSON.stringify(projectSimpleInput(S)),revision:()=>{reconcileQuoteInput();return quoteInputRevision;}}});
  window.OrderSimpleQuoteReview=Object.freeze({inspect:()=>({...simpleUI.inspect(),input:projectSimpleInput(S),verdict:inspectSimpleQuote(S),revision:storageRevision,inputRevision:quoteInputRevision,document:buildQuoteDocumentModel({state:S,snapshot:quoteService.snapshot(),inputRevision:quoteInputRevision,observedAt:Date.now()})}),resumeAuth:value=>simpleUI.resumeAuth(value)});
 }
 const quoteDocument=()=>buildQuoteDocumentModel({state:S,snapshot:quoteService.snapshot(),inputRevision:quoteInputRevision,observedAt:Date.now()});
@@ -1629,16 +1731,18 @@ function openRequestedInput(){
  if(current!=='form')return;
  const url=new URL(location.href),step=url.searchParams.get('step');
  // Legacy review links return to the restored form.
- if(step==='review'||step==='q2'){
+ if(step==='review'||step==='q2'||step==='q1'){
   url.searchParams.delete('step');history.replaceState(history.state,'',url.href);
  }
+ // A confirmed mode change starts at the first question. A reload keeps its saved stage.
+ if(step==='q1'){moveToInputStage('q1');return;}
  if(step==='q2'){
   if(!guardPendingEdits('q2-repair'))return;
   const issue=orderVerdict().fieldErrors.find(error=>error.stage==='q1');
   if(issue){errorAt('q1',issue.message);navigateRegularStage('q1');return;}
   moveToInputStage('q2');return;
  }
- if(document.activeElement===document.body&&!document.querySelector('dialog[open]')){
+ if(environment?.canFocus?.()!==false&&document.activeElement===document.body&&!document.querySelector('dialog[open]')){
   const header=document.querySelector('#page-form .accordion-trigger[aria-expanded="true"]');
   if(header)focusQuoteStage(header);
  }
@@ -1653,10 +1757,10 @@ window.OrderValidationState=Object.freeze({snapshot:()=>JSON.parse(JSON.stringif
   return;
  }
  const restored=await storageHydration;storageRevision=restored.revision;storageToken=restored.versionToken;document.documentElement.dataset.storageStatus=restored.status;if(restored.ok&&restored.data){S=ensureMigration(restored.data);lastCommitted=structuredClone(S);editorMode=S.lines.length?null:'initial';if(editorMode==='initial'&&S.bodyCheckpoint)editing={...empty(),...S.bodyCheckpoint.q1Selection};}else if(!restored.ok)storageFailure=restored;storageReady=true;$('app').inert=false;render();fromHash();if(storageFailure)storageFeedback(storageFailure);OrderEmailLifecycle.boot();document.documentElement.dataset.storageReady='true';storagePaint();openRequestedInput();
+
  const account=window.ORDER_BRAND_ACCOUNT_CONTEXT,adapter=account?.memberAdapter;
- if(!simpleMode&&member()&&adapter?.roleRequest&&account.openBusiness){
+ if(!environment&&!simpleMode&&member()&&adapter?.roleRequest&&account.openBusiness){
   siteDirectory=adapter.mountSiteDirectory?.(document);
-  const savedBusinessBridge=createSavedBusinessBridge({getState:()=>S,guard:guardPendingEdits,save,render,blankSite,addressFields,addressStatus});
   mountBusinessSelection({savedBusinessBridge},{document,window,member:true,simple:false,
    manageHref:location.href,openBusinessDirectory:account.openBusiness,requestAnimationFrame:fn=>requestAnimationFrame(fn),
    async readBusinesses(){
@@ -1667,5 +1771,147 @@ window.OrderValidationState=Object.freeze({snapshot:()=>JSON.parse(JSON.stringif
   });
  }
 };
-return Object.freeze({regularBridge:window.OrderRegularQ4Bridge,quoteService,simpleReview:window.OrderSimpleQuoteReview,quoteDocument,connectQ4(controller){if(q4ReviewUI)throw Error('Q4_ALREADY_CONNECTED');q4ReviewUI=controller;},boot:window.__orderReviewBoot,openDetailed,showHome:()=>show('home')});
+
+const quoteDraftBridge=Object.freeze({
+ snapshot:()=>projectStoredPayload(bodyCheckpoint()),project:projectStoredPayload,
+ hasInput:value=>!!value.simpleQuote&&JSON.stringify(projectSimpleQuote(value.simpleQuote))!==JSON.stringify(blankSimpleQuote()),
+ canSave:()=>storageReady&&!storagePending&&!storageFailure&&!siteEditing&&!skuDraftActive()&&!deliveryDraft&&!q4AssignmentDraft&&!simpleUI?.hasDraft()&&!document.querySelector('dialog[open]'),
+ async restore(value,{isCurrent=()=>true}={}){
+  if(!isCurrent()||document.querySelector('dialog[open]')||!guardPendingEdits('server-draft-load'))return {ok:false,status:'EDIT_PENDING'};
+  const before=checkpointSignature(bodyCheckpoint()),candidate=ensureMigration(projectStoredPayload(value));
+  const result=await save(candidate,{errorId:'form-error',canCommit:()=>isCurrent()&&checkpointSignature(bodyCheckpoint())===before});
+  if(result.ok){editing=empty();editorMode=S.lines.length?null:'initial';if(editorMode==='initial'&&S.bodyCheckpoint)editing={...empty(),...S.bodyCheckpoint.q1Selection};simpleUI?.resetLocal();render();}
+  return result;
+ }
+});
+const originalQuoteSave=save;save=(...args)=>originalQuoteSave(...args).then(result=>{if(result.ok)document.dispatchEvent(new CustomEvent('order-quote-committed'));return result;});
+const savedBusinessBridge=createSavedBusinessBridge({
+ getState:()=>S,guard:guardPendingEdits,save,render,blankSite,addressFields,addressStatus,projectSimpleQuote,
+ resetSimple:()=>simpleUI?.resetLocal(),hasDraft:()=>simpleUI?.hasDraft()||simpleUI?.inspect().regions.some(r=>r.editing||r.composing),
+ refreshLabels:()=>simpleUI?.refreshLabels(),simpleMode,regionSelection,
+ resolveSiteRegion:profile=>resolveSiteRegion(profile,listRegionRoots,listRegionLeaves,regionSelection)
+});
+
+let disposed=false;
+environment?.connectEditor?.({
+ document,window,quoteMode,simpleMode,guardPendingEdits,blank,empty,blankSite,blankAllocation,regionSelection,
+ get state(){return S;},get page(){return current;},get siteEditing(){return siteEditing;},get simpleUI(){return simpleUI;},
+ addressFields,quoteDraftBridge,show,q4BodyExpanded,changeOpen,err,$,q3ReadInputs,q3PaintAddress,q3SyncSaveAction,
+ addSite,editSite,q3PaintErrors,openRegularQ4,simpleVerdict,orderVerdict,errorAt
+});
+const modalShell=window.OrderModalShell;
+function prepareNavigation(){
+  return !disposed&&!storagePending&&!document.querySelector('dialog[open]');
+}
+// A user checkpoint must pass the same checks as a new comparison. Draft
+// synchronization and mode changes still retain partial, recoverable input.
+function allowCheckpoint(){
+  if(!simpleMode||complete())return true;
+  if(guardPendingEdits('save-checkpoint'))requestValidationFeedback('save-checkpoint');
+  return false;
+}
+async function flushDraft(){
+  if(disposed||!storageReady||!guardPendingEdits('save-draft'))return {ok:false,status:'EDIT_PENDING'};
+  return save(bodyCheckpoint(),{errorId:'form-error',canCommit:()=>!disposed});
+}
+const editor=Object.freeze({
+  snapshot:()=>projectStoredPayload(bodyCheckpoint()),
+  inspect:()=>disposed?{mode:quoteMode,disposed:true}:({mode:quoteMode,page:current,step:S.open,ready:storageReady,pending:storagePending,
+    storageStatus:storageFailure?.status??'READY',validation:orderValidationProjection()}),
+  canLeave:()=>!disposed&&guardPendingEdits('route'),
+  prepareNavigation:prepareNavigation,
+  async save(){
+    if(disposed||!storageReady)return {ok:false,status:'EDIT_PENDING'};
+    if(!allowCheckpoint())return {ok:false,status:'INCOMPLETE_QUOTE'};
+    return flushDraft();
+  },
+  flushDraft:flushDraft,
+  navigate({step=null,page='form'}={}){
+    if(disposed||!['home','form','result'].includes(page))return false;
+    if(!prepareNavigation())return false;
+    if(step==='review')step=simpleMode?'q2':'q4';
+    if(!show(page,false))return false;
+    if(page==='form'&&['q1','q2','q3','q4'].includes(step)){
+      if(!changeOpen(step))return false;navigateRegularStage(step);
+    }
+    environment?.notify?.({mode:quoteMode,page:current,step:S.open});return true;
+  },
+  dispose(){
+    if(disposed)return;disposed=true;
+    releaseClosedRows();
+    pageSeq++;regularStageEpoch++;storageEpoch++;siteEditGeneration++;q3SaveRevision++;skuSaveRevision++;
+    routeAnimation?.cancel();routeAnimation=null;
+    issuedRequest?.abort();emailGateAttempt?.controller.abort();quoteService.detach();
+    addressEditor.invalidate();simpleUI?.destroy?.();q2Numeric.destroy();q2UnitMenu.close();
+    for(const counter of q2CostCounters.values())counter.destroy();q2CostCounters.clear();
+    q4ReviewUI?.destroy?.();resultScreen.clear();resultStyle.remove();
+    modalShell.destroy();
+    environment?.dispose?.();
+  }
+});
+
+return Object.freeze({editor,quoteDraftBridge,savedBusinessBridge,regularBridge:window.OrderRegularQ4Bridge,quoteService,simpleReview:window.OrderSimpleQuoteReview,quoteDocument,connectQ4(controller){if(q4ReviewUI)throw Error('Q4_ALREADY_CONNECTED');q4ReviewUI=controller;},boot:window.__orderReviewBoot,openDetailed,showHome:()=>show('home')});
+}
+
+/** A closed regular header reveals its existing, scoped actions. The existing
+ * delete/unlink buttons still own their confirmations and stored transactions. */
+function mountClosedQuoteRows(root){
+  const win=root.ownerDocument.defaultView,controller=new win.AbortController(),signal=controller.signal;
+  let gesture=null,suppress=null;const revealed=new Set();
+  const closeRows=except=>{for(const row of revealed){if(row===except)continue;row.dataset.savedOpen='false';row.querySelector('[data-saved-actions-toggle]')?.setAttribute('aria-expanded','false');revealed.delete(row);}};
+  const headerFor=target=>target.closest('.q3-site-accordion>.accordion-trigger[aria-expanded=false],.q4-body-toggle[aria-expanded=false]');
+  root.addEventListener('pointerdown',event=>{
+    suppress=null;closeRows(event.target.closest('[data-saved-row]'));if(event.button!==0||event.isPrimary===false)return;
+    const header=headerFor(event.target);if(!header)return;
+    gesture={header,id:event.pointerId,x:event.clientX,y:event.clientY};
+  },{signal});
+  root.addEventListener('pointermove',event=>{
+    if(!gesture||event.pointerId!==gesture.id)return;
+    const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
+    if(Math.abs(dy)>9&&Math.abs(dy)>=Math.abs(dx)){gesture=null;return;}
+    if(dx < -10&&Math.abs(dx)>Math.abs(dy)*1.4)event.preventDefault();
+  },{signal,passive:false});
+  root.addEventListener('pointercancel',()=>{gesture=null;},{signal});
+  root.addEventListener('pointerup',event=>{
+    if(!gesture||event.pointerId!==gesture.id)return;
+    const {header,x,y}=gesture;gesture=null;
+    const dx=event.clientX-x,dy=event.clientY-y;
+    if(dx > -36||Math.abs(dx)<Math.abs(dy)*1.4)return;
+    const id=header.id,card=header.closest('.q3-site-accordion,.q4-body-item'),cardId=card?.id,line=card?.dataset.q4BodyLine;
+    header.click();
+    const current=cardId?root.querySelector('[id="'+win.CSS.escape(cardId)+'"]'):line?root.querySelector('[data-q4-body-line="'+win.CSS.escape(line)+'"]'):card;
+    const currentHeader=id?root.querySelector('[id="'+win.CSS.escape(id)+'"]'):current?.querySelector('.accordion-trigger,.q4-body-toggle');
+    if(!current||currentHeader?.getAttribute('aria-expanded')!=='true')return;
+    suppress=currentHeader;let firstAction=null;
+    for(const row of current.querySelectorAll('[data-saved-row]')){
+      const unlink=row.querySelector('.q4-site-unlink [data-delete-allocation]');
+      if(unlink){row.dataset.savedOpen='true';revealed.add(row);firstAction??=unlink;continue;}
+      const toggle=row.querySelector('[data-saved-actions-toggle]'),action=row.querySelector('.saved-row-actions>.code1-text-action:nth-child(2)');
+      if(!toggle||!action)continue;
+      row.dataset.savedOpen='true';toggle.setAttribute('aria-expanded','true');revealed.add(row);firstAction??=action;
+    }
+    firstAction?.focus({preventScroll:true});event.preventDefault();
+  },{signal});
+  root.addEventListener('click',event=>{
+    if(suppress&&event.detail>0&&suppress.contains(event.target)){event.preventDefault();event.stopImmediatePropagation();suppress=null;}
+  },{signal,capture:true});
+  root.addEventListener('keydown',event=>{if(event.key==='Escape'&&revealed.size){closeRows();event.preventDefault();}},{signal});
+  return ()=>{gesture=null;suppress=null;closeRows();controller.abort();};
+}
+
+// A fresh form has one empty slot. Further additions retain existing selections
+// and convert a scalar count to individual rows only within the existing limit.
+function appendSimpleSite(value,site,selection,makeId){
+  const count=Number(value.siteCount);
+  const empty=count===1&&!value.sites.length&&!value.sharedRegion&&!value.sharedRegionSelection;
+  if(!empty&&count>=500)return null;
+  const sites=[];
+  for(let i=0;!empty&&i<count;i++){
+    const row=value.sites[i];
+    sites.push(value.regionsDiffer&&row?row:{id:row?.id||makeId(),region:value.sharedRegion,regionSelection:value.sharedRegionSelection});
+  }
+  const region=selection?[selection.rootLabel,selection.leafLabel].filter(Boolean).join(' '):'';
+  sites.push({id:site.id,region,regionSelection:selection});
+  return {...value,siteCount:String(sites.length),siteCountConfirmed:true,legacySiteCount:null,regionsDiffer:sites.length>1,
+    sharedRegion:sites[0].region,sharedRegionSelection:sites[0].regionSelection,sites};
 }

@@ -49,6 +49,10 @@ html:has([data-member-tools] #page-form.active) { scroll-padding-bottom: calc(96
 }
 
 #q2-lines [data-q2-once]{display:inline-flex;margin-inline-start:8px;padding:2px 6px;border-radius:6px;color:#2344ae;background:#e9efff;font-size:var(--type-meta);white-space:nowrap}
+#site-editor [data-q3-field=address]:has(#q3-view-map:not([hidden])){grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#site-editor [data-q3-field=address]>:is(button,p){grid-column:1/-1}
+#q3-view-map{font-size:var(--type-small);font-weight:600;color:var(--blue);padding-block:4px;text-underline-offset:3px}
+#q3-view-map[aria-disabled=true]{color:var(--text-secondary)}
 #q3-address-slot [data-address-reselect]{color:var(--ui-danger);font-size:var(--type-small);font-weight:500;line-height:1.5;word-break:keep-all}
 @media(forced-colors:none){
   #site-editor #q3-address-slot[aria-invalid=true]:focus{outline-color:var(--ui-danger)}
