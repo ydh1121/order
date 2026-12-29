@@ -17,13 +17,20 @@
   width: 44px;
   height: 44px;
   margin-left: -6px;
+  @media (min-width:481px) { margin-left: -8px }
   padding: 0;
   border: 0;
   background: none;
   color: #617387;
 }
-#member-view { padding: 0 }
-#member-view > [data-app-back] { margin-left: 18px }
+#member-view {
+  padding: 0;
+  --customer-inset: 26px;
+  @media (min-width:481px) { --customer-inset:24px; }
+}
+#member-view > [data-app-back] {
+  margin-inline-start: calc(var(--customer-inset) - 8px);
+}
 #member-view:has(.research-notifications-navigation:not([hidden])) > [data-app-back] { display: none }
 #business-verification .business-page { padding-top: 28px }
 #business-verification h1 {
@@ -134,14 +141,61 @@
 @media (min-width:481px) and (pointer:fine) {
   #business-verification :is(input,.business-number-mask) { font-size: 15px }
 }
+/* Business classification */
+.business-page .business-combobox { position: relative; min-width: 0 }
+.business-page .business-options:not([hidden]) {
+  display: grid;
+  position: absolute;
+  z-index: 3;
+  inset-inline: 0;
+  top: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: 1px solid #e5e8eb;
+  background: white;
+  border-radius: 12px;
+  padding: 4px;
+}
+.business-page .business-options.opens-above:not([hidden]) { top: auto; bottom: 100% }
+.business-page .business-options button {
+  min-height: 36px;
+  text-align: left;
+  padding: 4px 10px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+.business-page .business-options [aria-selected=true] { color: #315de6; font-weight: 650 }
+.business-page .business-options {
+  transform-origin: top left;
+  opacity: 0;
+  transform: scale(.99);
+  pointer-events: none;
+}
+.business-page .business-options[data-origin^=bottom] { transform-origin: bottom left }
+.business-page .business-options.is-open { opacity: 1; transform: scale(1); pointer-events: auto }
+@media (prefers-reduced-motion:no-preference) {
+  .business-page .business-options {
+    transition: transform 150ms cubic-bezier(.22,1,.36,1),opacity 150ms cubic-bezier(.22,1,.36,1);
+  }
+  .business-page .business-options.is-open { transition-duration: 250ms }
+  @starting-style { .business-page .business-options.is-open { opacity: 0; transform: scale(.97) } }
+}
+@media (forced-colors:active) {
+  .opening-date-sheet .wheel-column [aria-selected=true] { outline: 2px solid Highlight; outline-offset: -2px }
+}
+/* End business classification */
 #business-verification .opening-date-sheet {
   width: min(100%,540px);
   max-height: min(90svh,540px,var(--sheet-visible-height));
   padding: 0 24px env(safe-area-inset-bottom,0px);
   overflow-y: auto;
 }
+#business-verification .opening-date-sheet .company-handle button { height: 32px }
 #business-verification .opening-date-sheet h2 {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   text-align: center;
   font: 650 20px/28px var(--font);
   letter-spacing: -.035em;
@@ -165,7 +219,6 @@
   perspective: 900px;
   mask-image: linear-gradient(transparent,#000 36% 64%,transparent);
 }
-#business-verification .wheel-column:focus-visible { outline: auto; outline-offset: -2px }
 #business-verification .wheel-column button {
   position: absolute;
   left: 0;
@@ -186,8 +239,8 @@
 @media (hover:hover) and (pointer:fine) {
   #business-verification .btn.secondary:hover { background: #e7ecf3 }
   #business-verification .btn.primary:hover { background: var(--action-hover-blue,#284fbd) }
-  :is(#business-verification,#member-view) [data-app-back]:hover { color: var(--business-blue) }
 }
+:is(#business-verification,#member-view) [data-app-back]:hover { color: var(--business-blue) }
 @media (prefers-reduced-motion:no-preference) {
   #business-verification .input-shell { transition: border-color .28s ease-out }
   #business-verification .float-caption {
@@ -199,5 +252,4 @@
 @media (forced-colors:active) {
   #business-verification .input-shell { border-color: CanvasText }
   #business-verification .input-shell:focus-within { outline: 2px solid Highlight }
-  #business-verification .wheel-column [aria-selected=true] { outline: 2px solid Highlight; outline-offset: -2px }
 }

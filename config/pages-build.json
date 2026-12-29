@@ -22,22 +22,22 @@
     {
       "source": "web/account-controls.css",
       "output": "account-controls.css",
-      "sha256": "303f1df1f330e979b4f1ebd0e4d743a964a7c99c5f53edd812bc7f9ce7f00cbd"
+      "sha256": "7ec193530cf4b5ac597b53e6c5ed6fbd8d869c03784b576c101226abb2f98ed1"
     },
     {
       "source": "web/quote-controls.mjs",
       "output": "quote-controls.mjs",
-      "sha256": "58f03493e06c410fac33b4aa2b8304a394e05604a2165447307cb2ee7bc3e494"
+      "sha256": "769ecae248b5d04bc70fbb3b6a638033dc811d36961e13f5ab90072c6fe6970d"
     },
     {
       "source": "web/account-access.css",
       "output": "account-access.css",
-      "sha256": "48d6429f5aeae4249e3f0600301aef0117fc177cc0f303048fb33024fef3c15d"
+      "sha256": "5b0be6f14f7875f720a8c674021fe5f1cd0ba145cae20ae5294a497439da4cde"
     },
     {
       "source": "web/account-access.mjs",
       "output": "account-access.mjs",
-      "sha256": "caa6d87530c9e0742838db60a4f58c18b9065c24f3f87ded4594378849d40e1f"
+      "sha256": "c7a0e38894a9103445464b8b8e231cdd1c1758bb99c7dae2a436c1542ac958cd"
     },
     {
       "source": "web/quote-controls.css",
@@ -52,12 +52,12 @@
     {
       "source": "web/business-verification.css",
       "output": "business-verification.css",
-      "sha256": "4c4feae89c936033cc1049e953537d1d6a3a1953e4c1ec36d44c1f543d924522"
+      "sha256": "d355db73d0185627f5d6abfc41a36d691c26f77cd721aac16ecf5e3e8cca2e81"
     },
     {
       "source": "web/business-verification.mjs",
       "output": "business-verification.mjs",
-      "sha256": "916383512efd55665648b567f6c219ea4eb75bb14d96066042a36d6c014e39a8"
+      "sha256": "a029ac9c7111b6e2c0ea1e02cab53b914e2cb4fc6b760aa22475a6e3cd6fcfaf"
     },
     {
       "source": "web/address-contract.mjs",
@@ -82,7 +82,7 @@
     {
       "source": "web/app.mjs",
       "output": "app.mjs",
-      "sha256": "f34a60dcb61f44fa97af40b2ab018a4e24c634de27089bfd76f707ef2bcddeff"
+      "sha256": "e32cdc31d1f6d121a813c9b0613ab561d7425a75ebb68eb8870d4dfb3f6b3add"
     },
     {
       "source": "web/common-ui.mjs",
@@ -92,7 +92,7 @@
     {
       "source": "web/contact-ui.mjs",
       "output": "contact-ui.mjs",
-      "sha256": "03a494a6cd9d0f8495af92fbc277496f1f1ff7f5147e9f8369904e3c09a33e7c"
+      "sha256": "faa3b8932ba02a43f9329fd985f61ed9df87e93a899e2b367e5b815104281f38"
     },
     {
       "source": "web/index.html",
@@ -182,17 +182,17 @@
     {
       "source": "web/simple-quote-contract.mjs",
       "output": "simple-quote-contract.mjs",
-      "sha256": "df919a23209af0f637a748a843c09ab602253ea291fc63ab864441ad1b850136"
+      "sha256": "f6b6eafc3f033dca44bbd58bdadb50f23424122708a70e4243bc0c31bbe422aa"
     },
     {
       "source": "web/calculator-period.mjs",
       "output": "calculator-period.mjs",
-      "sha256": "0008836ea00acf02ec86061fadf9492dd86514fc7cb7c45341288f7862caa316"
+      "sha256": "db7f3419cdca9b278dc9928eac430931796434defdecb9aa47ee399a1d2049f8"
     },
     {
       "source": "web/simple-quote-ui.mjs",
       "output": "simple-quote-ui.mjs",
-      "sha256": "9fc624f5f17d119fd9b5af26fd24c73fa3887cc4686d2f348ddfaf51c5dce97f"
+      "sha256": "98f43689cd2707f38ef2ac00cf53307dfcfe543e2bb38ed8297cafb6e729081f"
     },
     {
       "source": "web/quote-document.mjs",
@@ -262,7 +262,7 @@
     {
       "source": "web/brand-account-menu.mjs",
       "output": "brand-account-menu.mjs",
-      "sha256": "c8c14e6b83415d7275b7628859d181e7254609f9199e209c15bbcad14ae011fd"
+      "sha256": "798e01c8bf91dc0103cd1d0268eec3e8b6b1754b318a500fe2a79cd2a53cd668"
     },
     {
       "source": "web/intro-pagination.mjs",
@@ -272,12 +272,12 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "cbbcfd53bb82b1b2fe2b9c393f70b182cc873256472c567c9f887c5c0ee56951"
+      "sha256": "53df28919291dff00e505f9877d8a071e910fb3c940ef33b114da25678653252"
     },
     {
       "source": "web/introduction.css",
       "output": "introduction.css",
-      "sha256": "74437bd6f21ec675a0312cfb35335c4b62782693b9be5e6dc83f1705753bf1ad"
+      "sha256": "22cf1541965bcf5d7cf49894f6ecf87ae8bb092311ac0362aee2e3a5a35e78f0"
     },
     {
       "source": "web/assets/egg-cup.webp",
@@ -307,7 +307,7 @@
     {
       "source": "web/business-directory.mjs",
       "output": "business-directory.mjs",
-      "sha256": "ed3ce0298f577d842fde0e47cf2474a559eeeec886ad899f07f063c12e046be2"
+      "sha256": "c421d6e5e4f19268c9b4ba7f4df230c7fb0acc3ee851383d020e6b5157796b0e"
     },
     {
       "source": "web/issued-pass.mjs",
@@ -317,7 +317,7 @@
     {
       "source": "web/customer-operations.mjs",
       "output": "customer-operations.mjs",
-      "sha256": "2ec44d19b5e3868a01eda0c0165e178c73453650b265a1f9112e34dd19a854c3"
+      "sha256": "06acec0ebd04a6f5a1725f0fbbb34554972eca3a3803955c770fcadb50bf63e1"
     },
     {
       "source": "web/service-center.mjs",
@@ -327,27 +327,27 @@
     {
       "source": "web/passes.mjs",
       "output": "passes.mjs",
-      "sha256": "760561e1c1b57467c859a5db67738158368031a4f5e09fe7e48c5c15ec02fa6c"
+      "sha256": "68bf96b5625ab1d78d3481e5a74627d0b2aecb558232aa41950b66e0a1fb5ebd"
     },
     {
       "source": "web/account-panels.mjs",
       "output": "account-panels.mjs",
-      "sha256": "2afd6895c674172c564adfe60bf14f3bf973d9ea213b488424bcb6fe5c671115"
+      "sha256": "9779dfead69f562e4e0dbb8bb8686d211027af8d476f61a18dd3e6cc3903a2a3"
     },
     {
       "source": "web/management.mjs",
       "output": "management.mjs",
-      "sha256": "c0930bd129292afd6dcbe4a8179c68e23b006cc044de0794180bf6f1f8e4e0cb"
+      "sha256": "490508e24a36780c7c0f9df2e7e329690069b84e2d3191d1863cbeae06634991"
     },
     {
       "source": "web/notification-preferences-ui.mjs",
       "output": "notification-preferences-ui.mjs",
-      "sha256": "0facdc5a6360f98c76f2babe14d03bd94d94dc2fce0a74372a4e28e0b81b175b"
+      "sha256": "328d802e67173039c45f95f7d99f6e4822bd07a743ff4f3e1522d8b94a022055"
     },
     {
       "source": "web/notifications.mjs",
       "output": "notifications.mjs",
-      "sha256": "c696a3fc1f11db93257d3687f35d8bd3c00b48fa57cc3476de277cd7a4190e9f"
+      "sha256": "edcd64c9fc79e3ca7486904d645d9d60f685cafde0eb42342cf543823eee06a1"
     },
     {
       "source": "web/saved-quote-panel.mjs",

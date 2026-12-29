@@ -1,8 +1,12 @@
+const recurring=[['WEEK','1주 단위'],['FORTNIGHT','2주 단위'],['MONTH','월 단위']];
+export const calculatorPeriods={
+  choices:{FLEX:[['DAILY','매일'],['TWO_THREE_DAYS','2 ~ 3일'],...recurring],FIXED:recurring},
+  defaults:{FLEX:'DAILY',FIXED:'WEEK',ONCE:''}
+};
+
 // Simple quotes own one method and at most one matching cadence. The two
 // wheels only project that quote; no secondary draft or input mode is kept.
-export function bindCalculatorPeriod(methodHost,periodHost,kinds,commit,{
-  choices={FLEX:[['WEEK','1주 단위'],['MONTH','월 단위']]},defaults
-}={}){
+export function bindCalculatorPeriod(methodHost,periodHost,kinds,commit,{choices,defaults}=calculatorPeriods){
   const doc=methodHost.ownerDocument,win=doc.defaultView;
   let method='',basis='',disposed=false;
   const methods=column(methodHost,'주문 방식','simpleKind','주문 유형을 선택해주세요',next=>{

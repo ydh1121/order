@@ -99,7 +99,8 @@ window.OrderEmailUI=Object.freeze((()=>{
  const owners=new WeakMap();
  // Account sheets can use the same syntax and domain choices without any
  // account or domain requests, draft subscription or saved edit history.
- function mount(input,{suggestionsOnly=false}={}){if(owners.has(input))return owners.get(input);input.type='text';input.inputMode='email';if(!suggestionsOnly)input.autocomplete='email';input.setAttribute('spellcheck','false');input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-expanded','false');
+ function mount(input,{suggestionsOnly=false}={}){if(owners.has(input))return owners.get(input);input.type='text';input.inputMode='email';input.autocomplete='email';input.setAttribute('spellcheck','false');input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-expanded','false');
+ const account=!!input.closest('.auth-sheet');
  const wrap=document.createElement('div');wrap.className='ui-email-field';input.replaceWith(wrap);wrap.append(input);const list=document.createElement('div');list.id=input.id+'-suggestions';list.className='ui-email-suggestions';list.setAttribute('role','listbox');list.hidden=true;wrap.append(list);input.setAttribute('aria-controls',list.id);
  const status=document.createElement('span');status.className='ui-feedback-sr';status.setAttribute('role','status');status.setAttribute('aria-live','polite');wrap.append(status);
  let index=-1,sequence=0,timer=null,controller=null,composing=false,compositionMark=null,active=true,inflight=null,lastGood=input.value,currentProof=null,recoveryAttempts=0;
@@ -109,9 +110,9 @@ window.OrderEmailUI=Object.freeze((()=>{
  function remember(){if(history[historyAt]===lastGood)return;history=history.slice(0,historyAt+1);history.push(lastGood);if(history.length>100)history.shift();historyAt=history.length-1;}
  function close(){list.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');index=-1;}
  function suggest(){const choices=OrderEmail.suggestions(input.value);list.replaceChildren(...choices.map((value,i)=>{const b=document.createElement('button');b.type='button';b.id=list.id+'-'+i;b.setAttribute('role','option');b.setAttribute('aria-selected','false');b.textContent=value;b.dataset.emailSuggestion=value;return b;}));list.hidden=!choices.length;input.setAttribute('aria-expanded',String(choices.length>0));index=-1;}
- function paintStatus(){const parsed=OrderEmail.parse(input.value),state=input.dataset.domainState;input.setAttribute('aria-busy',String(state==='CHECKING'));status.textContent=!parsed.valid?'':state==='CHECKING'?'입력 내용을 확인하고 있습니다.':OrderEmailDomain.isSuccess({state})?'입력 내용을 확인했습니다.':OrderEmailDomain.isHard({state})?'이메일 주소를 확인해 주세요.':'현재 확인할 수 없습니다.';}
+ function paintStatus(){const parsed=OrderEmail.parse(input.value),state=input.dataset.domainState;input.setAttribute('aria-busy',String(state==='CHECKING'));status.textContent=!parsed.valid||(account&&state==='UNCHECKED')?'':state==='CHECKING'?'입력 내용을 확인하고 있습니다.':OrderEmailDomain.isSuccess({state})?'입력 내용을 확인했습니다.':OrderEmailDomain.isHard({state})?'이메일 주소를 확인해 주세요.':'현재 확인할 수 없습니다.';}
  function proof(){return active&&OrderEmailDomain.isCurrent(currentProof,input.value)?currentProof:null;}
- function emit(){paintStatus();input.dispatchEvent(new CustomEvent('order-email-state',{bubbles:true,detail:{value:input.value,state:input.dataset.domainState,proof:proof()??OrderEmailDomain.status(input.value)}}));}
+ function emit(){paintStatus();input.dispatchEvent(new CustomEvent('order-email-state',{bubbles:true,detail:{value:input.value,state:input.dataset.domainState,proof:suggestionsOnly?null:proof()??OrderEmailDomain.status(input.value)}}));}
  function cancelRequest(){clearTimeout(timer);timer=null;controller?.abort();controller=null;sequence++;inflight=null;currentProof=null;}
  async function check(force=false){if(suggestionsOnly)return {state:'UNCHECKED'};clearTimeout(timer);timer=null;const value=input.value,parsed=OrderEmail.parse(value);if(!active)return {state:'UNKNOWN',reason:'editor_closed'};if(inflight?.value===value)return inflight.promise;
   cancelRequest();const my=sequence;if(!parsed.valid){input.dataset.domainState=parsed.unsupported?'UNSUPPORTED_LOCAL':'INVALID_SYNTAX';emit();return {state:input.dataset.domainState,reason:parsed.reason};}
@@ -119,8 +120,12 @@ window.OrderEmailUI=Object.freeze((()=>{
   controller=new AbortController();input.dataset.domainState='CHECKING';emit();const task=OrderEmailDomain.validate(parsed.domain,{signal:controller.signal,force:force||old.state==='UNKNOWN',raw:value}).then(r=>{if(my!==sequence||!active||input.value!==value)return {...r,discarded:true};currentProof=r;input.dataset.domainState=r.state;emit();if(r.state==='UNKNOWN'&&recoveryAttempts<2){const delay=[1500,5000][recoveryAttempts++];timer=setTimeout(()=>{if(active&&input.value===value)check(true);},delay);}return r;}).finally(()=>{if(inflight?.promise===task)inflight=null;});inflight={value,promise:task};return task;
  }
  function changed({record=true}={}){cancelRequest();recoveryAttempts=0;lastGood=input.value;if(record&&!suggestionsOnly)remember();capture();
- if(suggestionsOnly){suggest();return;}
- input.dataset.domainState=OrderEmail.parse(input.value).valid?OrderEmailDomain.status(input.value).state:'UNCHECKED';suggest();emit();if(active&&!composing&&OrderEmail.parse(input.value).valid&&['UNCHECKED','UNKNOWN'].includes(input.dataset.domainState))timer=setTimeout(()=>check(),650);}
+ // Editing, including a paste or list selection, has one local state path.
+ // A local-only sheet must never reuse a domain verdict from another field.
+ const valid=OrderEmail.parse(input.value).valid;
+ input.dataset.domainState=valid&&!suggestionsOnly?OrderEmailDomain.status(input.value).state:'UNCHECKED';
+ suggest();emit();
+ if(!suggestionsOnly&&active&&!composing&&valid&&['UNCHECKED','UNKNOWN'].includes(input.dataset.domainState))timer=setTimeout(()=>check(),650);}
  function acceptedValue(value,m=mark){if(!OrderEmail.editAllowed(value)){restore(m);return false;}if(value!==lastGood){input.value=value;changed();}else capture();return true;}
  function insert(text){const m=capture(),next=input.value.slice(0,m.start)+String(text)+input.value.slice(m.end);if(!OrderEmail.editAllowed(next)){restore(m);return false;}input.setRangeText(String(text),m.start,m.end,'end');changed();return true;}
  const lifetime=new AbortController();

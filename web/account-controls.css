@@ -170,3 +170,116 @@
 }
 
 #business-verification .business-fields,.ds .business-page .business-fields{gap:12px}
+
+:is(#order-single,body[data-member-tools]) .obm-panel{
+  --panel-step:4px;--panel-gap:8px;--panel-label:16px;--panel-title:20px;--panel-caption:12px;
+  --panel-bg:#f5f7fa;--panel-muted:#596577;--panel-rule:#e7ebf1
+}
+:is(#order-single,body[data-member-tools]) .account-symbol{display:inline-block;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:inherit}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel{--workspace-ink-secondary:#333d4b;min-width:0}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel .account-identity{display:grid;gap:16px;padding:0;border:0}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel .account-avatar{display:grid;grid-template-columns:1fr 72px 1fr;margin:0;align-items:center;gap:8px}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-avatar .avatar-photo{grid-column:2;position:relative;width:72px;height:72px;padding:0;border-radius:50%;cursor:pointer}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-avatar .avatar-photo span{width:100%;height:100%;border-radius:50%;background:#edf1f7;color:#b2bfce}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-avatar .avatar-photo span svg{width:100%;height:100%}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-avatar .avatar-photo>svg{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;box-sizing:border-box;border:2px solid white;border-radius:50%;padding:4px;background:#424e62;color:white;pointer-events:none}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-avatar .avatar-photo:is(:hover,:focus-visible)>svg{background:#315de6}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-avatar .avatar-photo:focus-visible{outline:revert;outline-offset:revert}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-avatar button+button{grid-column:3;justify-self:end;justify-content:center;font-size:14px;min-height:44px;min-width:44px}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-avatar small{grid-column:1/-1;color:var(--panel-muted);font-size:12px}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel .account-identity:has(.avatar-photo){grid-template-columns:72px minmax(0,1fr);align-items:center;gap:4px 16px}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-identity .account-avatar{display:contents}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-identity .avatar-photo{grid-column:1;grid-row:1}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-identity .account-login-summary{grid-column:2;grid-row:1}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-identity .account-avatar button+button{grid-column:1;grid-row:2;justify-self:center}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel[data-research-account-panel="profile.account"]{--panel-bg:#f5f5f5}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel[data-research-account-panel="profile.account"]>.mf-actions{display:block;margin:16px 0 0;padding:0}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel .mf-actions:empty{display:none}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel [data-action=research-open-pin]{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;font-size:16px;padding:12px 16px;background:var(--panel-bg);border:0;border-radius:16px}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel [data-action=research-open-pin]::after{content:"";width:8px;height:8px;border:solid #66738b;border-width:2px 2px 0 0;transform:rotate(45deg)}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel [data-action=research-save-profile]{width:100%;min-height:48px}
+:is(#order-single,body[data-member-tools]) .account-avatar-note{display:block;margin:8px 0;color:var(--panel-muted);font-size:12px}
+:is(#order-single,body[data-member-tools]) .account-avatar-note:empty{display:none}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-login-summary{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:4px;margin:0;padding:0;border:0;background:none;text-align:left}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-login-summary dt{color:var(--panel-muted);font-size:var(--panel-caption);line-height:16px}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-login-summary dd{margin:0;min-width:0;text-align:left;overflow-wrap:anywhere;line-height:20px;font-size:var(--panel-label);font-weight:650;letter-spacing:-.04em}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-section-label{font-size:var(--panel-label);line-height:24px;font-weight:700;margin:0}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel .account-section-label{margin:20px 0 8px}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-personal-form{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0;padding:0}
+:is(#order-single,body[data-member-tools]) .account-personal-form .account-personal-section{min-width:0;padding:0;margin:0;border:0}
+:is(#order-single,body[data-member-tools]) .account-personal-form legend{display:block;margin:0 0 12px;padding:0;color:#202834;font-size:var(--panel-label);font-weight:700;line-height:24px}
+:is(#order-single,body[data-member-tools]) .account-personal-form .account-personal-section:first-child{padding-bottom:20px;border-bottom:1px solid var(--panel-rule);margin-bottom:20px}
+:is(#order-single,body[data-member-tools]) .account-personal-form .account-picture{margin:0 0 12px}
+:is(#order-single,body[data-member-tools]) .account-personal-form .field{margin:0}
+:where(body[data-member-tools]) .account-personal-form{--duration-quick:150ms;--duration-fast:250ms;--ease-smooth-out:cubic-bezier(.22,1,.36,1)}
+.ds :where(.account-personal-form) .sr-only{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;visibility:visible!important;opacity:1!important;pointer-events:none!important}
+.ds :where(.account-personal-form) .field.is-floating{position:relative;display:block;min-width:0;font-size:13px;gap:0}
+.ds :where(.account-personal-form) .field.is-floating .input-shell{position:relative;display:flex;min-height:64px;height:64px;border-width:1.5px;border-style:solid;border-color:transparent;border-radius:14px;background:var(--surface);overflow:hidden;box-sizing:border-box}
+.ds :where(.account-personal-form) .field.is-floating .input-shell>input,.ds :where(.account-personal-form) .field.is-floating .input-shell>textarea{width:100%;min-width:0;min-height:0;height:100%;padding:25px 38px 8px 14px;border:0;border-radius:0;outline:0;background:transparent;font-size:15px;font-weight:500;line-height:24px;color:var(--ink);box-shadow:none}
+.ds :where(.account-personal-form) .field.is-floating .input-shell:has(.field-icon)>input{padding-right:78px}
+.ds :where(.account-personal-form) .field.is-floating input::placeholder,.ds :where(.account-personal-form) .field.is-floating textarea::placeholder{opacity:0;transition:opacity var(--duration-quick)}
+.ds :where(.account-personal-form) .field.is-floating .float-caption{position:absolute;left:14px;right:38px;top:50%;transform:translateY(-50%);font-size:15px;font-weight:400;line-height:20px;color:#7c8795;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:top var(--duration-fast) var(--ease-smooth-out),transform var(--duration-fast) var(--ease-smooth-out),font-size var(--duration-fast) var(--ease-smooth-out),color var(--duration-quick)}
+.ds :where(.account-personal-form) .field.is-floating .input-shell:has(.field-icon) .float-caption{right:78px}
+.ds :where(.account-personal-form) .field.is-floating .float-name{display:none}
+.ds :where(.account-personal-form) .field.is-floating:is(.is-focused,.is-date.has-value) .float-caption,.ds :where(.account-personal-form) .field.is-floating:focus-within .float-caption,.ds :where(.account-personal-form) .field.is-floating:has(input:not([type=date]):not(:placeholder-shown),textarea:not(:placeholder-shown)) .float-caption{top:8px;transform:none;font-size:11px;line-height:16px;font-weight:500}
+.ds :where(.account-personal-form) .field.is-floating:is(.is-focused,.is-date.has-value) .float-hint,.ds :where(.account-personal-form) .field.is-floating:focus-within .float-hint,.ds :where(.account-personal-form) .field.is-floating:has(input:not([type=date]):not(:placeholder-shown),textarea:not(:placeholder-shown)) .float-hint{display:none}
+.ds :where(.account-personal-form) .field.is-floating:is(.is-focused,.is-date.has-value) .float-name,.ds :where(.account-personal-form) .field.is-floating:focus-within .float-name,.ds :where(.account-personal-form) .field.is-floating:has(input:not([type=date]):not(:placeholder-shown),textarea:not(:placeholder-shown)) .float-name{display:inline}
+.ds :where(.account-personal-form) .field.is-floating:focus-within input::placeholder,.ds :where(.account-personal-form) .field.is-floating:focus-within textarea::placeholder{opacity:.65}
+.ds :where(.account-personal-form) .field.is-floating:focus-within .input-shell{border-color:var(--blue);background:white;box-shadow:0 0 0 3px #315de610}
+.ds :where(.account-personal-form) .field.is-floating .float-name b{font-weight:500;color:var(--blue)}
+.ds :where(.account-personal-form) .field.is-floating .field-icon{position:absolute;right:0;top:6px;width:42px;height:50px}
+.ds :where(.account-personal-form) .field.is-floating .field-error-icon{position:absolute;right:12px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--danger);opacity:0;pointer-events:none}
+.ds :where(.account-personal-form) .field.is-floating .input-shell:has(.field-icon) .field-error-icon{right:48px}
+.ds :where(.account-personal-form) .field.is-floating.is-error .input-shell,.ds :where(.account-personal-form) .field.is-floating .input-shell.is-error{border-color:var(--danger);background:#fff8f8;box-shadow:none}
+.ds :where(.account-personal-form) .field.is-floating.is-error .field-error-icon{opacity:1}
+.ds :where(.account-personal-form) .field.is-floating.is-error .float-caption{color:var(--danger)}
+.ds :where(.account-personal-form) .field.is-floating>.field-help{display:block;margin-top:7px}
+.ds :where(.account-personal-form) .field.is-floating .input-shell.is-multiline{height:120px;align-items:flex-start}
+.ds :where(.account-personal-form) .field.is-floating .input-shell.is-multiline>textarea{resize:none}
+.ds :where(.account-personal-form) .field.is-floating:has(input:autofill) .float-caption{top:8px;transform:none;font-size:11px;line-height:16px}
+.ds :where(.account-personal-form) .field.is-floating:has(input:autofill) .float-hint{display:none}
+.ds :where(.account-personal-form) .field.is-floating:has(input:autofill) .float-name{display:inline}
+@supports not selector(:has(*)){
+ .ds :where(.account-personal-form) .field.is-floating.has-value .float-caption{top:8px;transform:none;font-size:11px;line-height:16px}
+ .ds :where(.account-personal-form) .field.is-floating.has-value .float-hint{display:none}
+ .ds :where(.account-personal-form) .field.is-floating.has-value .float-name{display:inline}
+}
+.ds :where(.account-personal-form) .inline-field-state { display:none; position:absolute; inset-inline:14px 38px; top:50%; transform:translateY(-50%); color:var(--danger); font:inherit; line-height:1.2; pointer-events:none; }
+.ds :where(.account-personal-form) .field.shows-message .inline-field-state { display:block; }
+.ds :where(.account-personal-form) .field.shows-message :is(input,textarea) { color:transparent; -webkit-text-fill-color:transparent; caret-color:var(--blue); }
+.ds :where(.account-personal-form) .field.shows-message .float-caption,.ds :where(.account-personal-form) .field.is-error [data-action=password-visibility] { visibility:hidden; }
+.ds :where(.account-personal-form) .field.is-error .input-shell:has(.field-icon) .field-error-icon { right:12px; }
+.ds :where(.account-personal-form) .field .float-hint { font-size:1rem; }
+.ds :where(.account-personal-form) .field.is-floating .input-shell:has(>.ui-phone-shell){--ui-border:#cbd5dc;--ui-control-radius:9px;--ui-control-height:2.875rem;--ui-danger:#d92d48;--ui-input-focus:var(--blue);--ui-phone-hyphen-size:1.125rem;--text-primary:var(--ink);--text-secondary:#56677b;--type-control:1rem;--pale:#eef3ff}
+.ds :where(.account-personal-form) .field.is-floating .input-shell>.ui-phone-shell{box-sizing:border-box;height:100%;min-height:0;padding:25px 14px 8px;border:0;border-radius:0;background:transparent}
+.ds :where(.account-personal-form) .field.is-floating .input-shell>.ui-phone-shell:focus-within{border:0;outline:0;box-shadow:none;background:transparent}
+.ds :where(.account-personal-form) .field.is-floating .input-shell>.ui-phone-shell>.ui-phone-part,.ds :where(.account-personal-form) .field.is-floating .input-shell>.ui-phone-shell>.ui-phone-part:focus-visible{height:100%;min-height:0;padding:0 .125rem}
+:is(#order-single,body[data-member-tools]) .account-personal-form .field input{font-size:var(--panel-label)}
+:is(#order-single,body[data-member-tools]) .account-personal-form .account-email-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:0 0 12px;padding:0 0 0 4px}
+:is(#order-single,body[data-member-tools]) .account-personal-form .account-login-summary dd{letter-spacing:0;line-height:24px;font-weight:500}
+:is(#order-single,body[data-member-tools]) .account-personal-form button.account-email-toggle{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;color:var(--panel-muted);border:0;border-radius:12px;background:transparent}
+:is(#order-single,body[data-member-tools]) .account-personal-form .account-email-toggle:is(:hover,:focus-visible){background:var(--panel-bg);color:#315de6}
+:is(#order-single,body[data-member-tools]) .account-personal-form .account-edit-actions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:24px}
+:is(#order-single,body[data-member-tools]) .account-personal-form .account-edit-actions button{min-height:48px;padding:8px 12px;font-size:16px;line-height:20px;word-break:keep-all}
+:is(#order-single,body[data-member-tools]) .account-personal-form .account-edit-actions button:disabled{background:#f2f4f6;color:#687483;opacity:1;cursor:default}
+:is(#order-single,body[data-member-tools]) .account-personal-form .account-edit-actions button.primary:disabled{background:#e8efff;color:#576d9f}
+:is(#order-single,body[data-member-tools]) .account-personal-form>p[role=status]{margin:12px 0 0;color:var(--panel-muted);line-height:20px;word-break:keep-all}
+:is(#order-single,body[data-member-tools]) .account-personal-form>p[role=status]:empty{display:none}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-methods{border-radius:16px;background:var(--panel-bg);padding:16px 12px 8px;margin-top:12px}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-methods .account-section-label{margin:0 4px 8px}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-connections{display:grid;gap:4px}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel .account-provider{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;margin:0;border:0;background:transparent;box-shadow:none}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-provider-logo{display:block;width:32px;height:32px;background-repeat:no-repeat;background-size:contain}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-provider-meta{display:grid;gap:4px;min-width:0}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-provider-meta strong{font-size:16px;line-height:20px}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-provider-meta :is(p,time){font-size:12px;line-height:16px;color:var(--panel-muted)}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-provider>:is(p,div:not(.account-provider-meta)){grid-column:1/-1;font-size:var(--panel-caption);padding:12px;background:var(--panel-bg);border-radius:12px}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-provider button[data-action=research-disconnect]{min-height:40px;padding:8px;white-space:nowrap;background:white;font-size:12px;border-radius:12px;border:0}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel .account-session-actions{margin:12px 0 0;padding:8px 0 0;border:0}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel [data-action=research-withdraw]{color:#626970;font-size:14px;border:0;background:transparent;text-decoration:none}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel [data-action=research-devices]{margin-top:12px}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-device{padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 12px;background:#f5f5f5;border-radius:16px}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-device .account-symbol{grid-row:1/3;width:24px;height:24px}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-device span{grid-area:1/3/3;color:#fff;background:#000;border-radius:16px;padding:4px 8px;font-size:12px;font-weight:650;white-space:nowrap}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-device small{grid-area:2/2}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-devices :is(p,small){font-size:12px;color:var(--panel-muted)}

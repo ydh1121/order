@@ -310,6 +310,7 @@ export function mountNotifications({container, adapter, signal, createCommonCont
 export const notificationCss = `
 .research-notifications{color:var(--obm-text,#191c20);min-width:0}
 .research-notifications[data-notifications-mode="full"]{max-width:720px;margin:0 auto;padding:20px 20px 40px}
+@media(min-width:481px){.research-notifications[data-notifications-mode="full"]{padding-inline:var(--customer-inset,20px)}}
 .research-notifications-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 20px}
 .research-notifications[data-notifications-mode="preview"] .research-notifications-heading{justify-content:flex-end;margin-bottom:4px}
 .research-notifications-heading[hidden]{display:none}

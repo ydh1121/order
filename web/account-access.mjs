@@ -1,4 +1,4 @@
-import {choiceCheck} from './quote-controls.mjs';
+import {choiceCheck,bindInputMotion} from './quote-controls.mjs';
 
 // The account sheet is local only. Keep edits in the current controls, never in
 // a session, quote draft, or service request. Only fixed labels become markup.
@@ -819,6 +819,7 @@ export function createAccountAccess(root,{signIn,policies}={}){
     if(opener){
       find('.access-body').hidden=true;
       find('[name=password]').type='password';
+      find('.password-eye').setAttribute('aria-label','비밀번호 표시');
       find('.password-eye').setAttribute('aria-pressed','false');
       session={checks:{},jump:opener.dataset.section,draft:{
         required:find('[name=required-consent]').checked,privacyAck:!!find('[name=privacy-ack]')?.checked,
@@ -880,6 +881,7 @@ export function createAccountAccess(root,{signIn,policies}={}){
     if(action==='password-visibility'){
       const password=find('[name=password]'),reveal=password.type==='password';
       password.type=reveal?'text':'password';
+      button.setAttribute('aria-label',password.type==='password'?'비밀번호 표시':'비밀번호 숨기기');
       button.setAttribute('aria-pressed',String(reveal));
       return;
     }
@@ -903,8 +905,9 @@ export function createAccountAccess(root,{signIn,policies}={}){
     notice('');
     if(target.type==='checkbox')target.removeAttribute('aria-invalid');
   }
-  function edit({target,isComposing}){
+  function edit({type,target,isComposing}){
     if(!target.matches('.access-field input')||isComposing||composing)return;
+    if(type==='input'&&target.name==='email')return;
     error(target);notice('');
   }
   function render(mode){
@@ -914,8 +917,10 @@ export function createAccountAccess(root,{signIn,policies}={}){
     const body=mode==='password'?views.recovery()+lookupPicker():mode==='signup'?views.signup():views.login();
     root.innerHTML=`<div class="access-body">${body}
       <p class="access-notice" role="status" aria-live="polite" hidden></p></div>`;
-    const choices=window.OrderEmailUI.mount(find('[name=email]'),{suggestionsOnly:true});
-    life.signal.addEventListener('abort',()=>choices.cancel(),{once:true});
+    const email=find('[name=email]');
+    const choices=window.OrderEmailUI.mount(email,{suggestionsOnly:true});
+    const motion=bindInputMotion(email);
+    life.signal.addEventListener('abort',()=>{motion.destroy();choices.cancel();},{once:true});
     if(mode==='password'){
       views.bindRecovery(root,life.signal);
       const picker=find('#access-lookup'),shell=window.OrderModalShell;
@@ -934,6 +939,7 @@ export function createAccountAccess(root,{signIn,policies}={}){
     }
     root.addEventListener('click',click,opts);
     root.addEventListener('input',edit,opts);
+    root.addEventListener('order-email-state',edit,opts);
     root.addEventListener('change',change,opts);
     root.addEventListener('compositionstart',()=>{composing=true;},opts);
     root.addEventListener('compositionend',event=>{composing=false;edit(event);},opts);
