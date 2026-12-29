@@ -82,7 +82,7 @@
     {
       "source": "web/app.mjs",
       "output": "app.mjs",
-      "sha256": "f748fcadecfa7d8e51fd0e219a8ac2beafcf137c40715a2be3a46a5daeb9f5bf"
+      "sha256": "962e5f1987543426a63ecaedf49fead23f11712071f661e8b7317852213a613e"
     },
     {
       "source": "web/common-ui.mjs",
@@ -157,7 +157,7 @@
     {
       "source": "web/date-field.css",
       "output": "date-field.css",
-      "sha256": "e6f65a5e713da62b21c935f06e9d323c50cb16f548b73a90b6dda69cfa26db4a"
+      "sha256": "c3a18fe1c21843a3b45d617e91812a43d3095d3ec7271376282c4043c48c4be2"
     },
     {
       "source": "web/quantity-menu.mjs",
@@ -232,7 +232,7 @@
     {
       "source": "web/brand.mjs",
       "output": "brand.mjs",
-      "sha256": "bcbd66860800076c9dd9a6b95ea7e70649c4777b7b746ef21552d79e669fc295"
+      "sha256": "3499a71de29863d73f61e029d629dd3bdb4b712750ef5dad190fa79faa19888e"
     },
     {
       "source": "web/code1-jelly.mjs",
@@ -277,7 +277,7 @@
     {
       "source": "web/introduction.css",
       "output": "introduction.css",
-      "sha256": "e2ed0a33758d94f71a266d40161c70c6902506c23b6da699db813c8c4a31b058"
+      "sha256": "ace45bcec11c15d67bfb230c2b8582073a38250f16ea1b42612ac21ac5783bf5"
     },
     {
       "source": "web/assets/egg-cup.webp",
@@ -297,7 +297,7 @@
     {
       "source": "web/quote-form.css",
       "output": "quote-form.css",
-      "sha256": "4adf458034a88887bc782e352cc5a2a3a2069ea3fa37cdfe1bd5aebac5efc895"
+      "sha256": "ea47a896caf4f4da524747a815fea6a71d7245cc657586f881424293a293b9df"
     },
     {
       "source": "web/assets/pretendard-variable-9599f12fd42f.woff2",

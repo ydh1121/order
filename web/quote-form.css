@@ -87,7 +87,6 @@
 /* The existing overlay action makes the whole stack editable; no visible edit
  * label is added. More/actions and Escape remain available without a swipe. */
 #page-form [data-saved-row]{touch-action:pan-y}
-#page-form [data-saved-row] .saved-row-actions>.code1-text-action:first-child{inset-inline-end:56px}
 #page-form [data-saved-open=true] .saved-row-actions>.code1-text-action:nth-child(2){min-height:44px;padding-inline:10px}
 .sku-editor .pick .q1-egg { fill: #bfc7d1; stroke: none }
 .sku-editor .pick[aria-pressed=true] .q1-egg { fill: #fff }
@@ -118,9 +117,9 @@
 #section-q3 .q3-address-row,
 #section-q3 .q3-contact-grid{justify-self:stretch;width:100%;min-width:0;box-sizing:border-box}
 #section-q3 .q3-address-row{grid-template-columns:minmax(0,1fr) auto;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line,#dee4eb)}
-#section-q3 .q3-site-actions{gap:0;flex-wrap:nowrap;align-self:center}
-#section-q3 .q3-site-actions [data-site-edit]{position:static;width:auto;overflow:visible;text-indent:0;color:var(--blue);font-weight:600}
-#section-q3 .q3-site-actions [data-site-edit]::before{content:"";position:absolute;inset:0 88px 0 0}
+#page-form #section-q3 .q3-site-actions{gap:0;flex-wrap:nowrap;align-self:center}
+#page-form #section-q3 .q3-site-actions [data-site-edit]{position:static;width:auto;overflow:visible;text-indent:0;color:var(--blue);font-weight:600}
+#page-form #section-q3 .q3-site-actions [data-site-edit]::before{content:"";position:absolute;inset:0 88px 0 0}
 /* The saved business preview can be valid before remote validation. */
 #section-q3 .q3-site-accordion[data-error=false]>.accordion-trigger>.ui-completion[data-state=draft-valid]{background:var(--stage-done-icon);color:white}
 #section-q3 .qa-combo-editable[data-error=true] .t-acc-chevron{color:var(--ui-danger,#b42332)}
@@ -173,10 +172,9 @@
 #section-q4 .q4-body-item .q4-body-toggle { padding-inline: var(--q4-item-inset); border-radius: 10px }
 #section-q4 .q4-body-panel-inner { margin-inline: var(--q4-item-inset) }
 #section-q4 .q4-body-panel-inner .q4-body-site .allocation-summary { padding-inline: 0 }
-/* The explicit unlink action remains visible next to the tappable saved row. */
-#page-form #section-q4 [data-saved-row] [data-q4-row-edit] { grid-area: 1 / 1 / 2 / -1 }
-#page-form #section-q4 [data-saved-row] .q4-allocation-item-actions > .saved-actions-toggle { display: none }
-#page-form #section-q4 [data-saved-row] .q4-allocation-item-actions > .code1-text-action:nth-child(2) { display: inline-flex; align-items: center; justify-content: center }
+/* The detailed delivery editor keeps its three independent choices. */
+:is(.q4-regular-dialog [data-section="delivery"]>.qa-mode-choices,.q4-regular-dialog .qa-site-mode>.qa-mode-choices){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0;background:transparent}
+:is(.q4-regular-dialog [data-section="delivery"]>.qa-mode-choices,.q4-regular-dialog .qa-site-mode>.qa-mode-choices) button{border-radius:999px;min-width:0;min-height:44px;padding-inline:3px;line-height:1.3;word-break:keep-all}
 
 #page-form { padding-block-start: var(--ui-icon-target) }
 #page-form :is(#body-q2, #body-q4) .stage-footer:has(> .err:only-child) { margin-block: 0 }

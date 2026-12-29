@@ -1059,10 +1059,7 @@ function renderDelivery(){
   const content=rows.map(a=>{
   const name=siteName(locationById(a.locationId));
   const saved=a.modeExplicit||a.q4Review?.version==='0460';
-  // Keep a saved row tappable and swipeable as well as the visible line editor.
-  const actions=saved
-   ?savedRowActions(name,'q4-row-edit','delete-allocation',a.id,'수정','해제','q4-allocation-item-actions')
-   :'<span class="q4-site-unlink code1-text-actions">'+CODE1_UI.textAction('해제','delete-allocation',esc(a.id),false,esc(name+' 연결 해제'))+'</span>';
+  const actions='<span class="q4-site-unlink code1-text-actions">'+CODE1_UI.textAction('해제','delete-allocation',esc(a.id),saved,esc(name+' 연결 해제'))+'</span>';
   const fields=saved?deliveryQuantityMarkup(l,a,true):{monthly:null,perDelivery:null};
   return `<div class="allocation-item q4-body-site" data-allocation="${esc(a.id)}"><div class="allocation-summary"${saved?' data-saved-row':''}><div class="allocation-summary-copy"><h4 class="q4-body-site-title">${esc(name)}</h4>${addressLines(locationById(a.locationId)).length?`<span class="q4-body-site-detail ui-location-lines">${addressMarkup(locationById(a.locationId))}</span>`:''}</div>${actions}${deliverySummary(saved?esc(deliveryLabel(a)):null,fields)}</div></div>`;
   }).join('')||'';
@@ -1489,7 +1486,7 @@ $('q4-assignment-next').onclick=()=>{const c=q4AssignmentDraft;if(!c||c.transiti
  OrderModalShell.close($('q4-assignment-dialog'),{immediate:true,after:()=>beginQ4Context(c.lineId,allocations,allocations[0].id,c.trigger,true)});
 };
 $('q4-assignment-clear').onclick=()=>{const c=q4AssignmentDraft;if(!c)return;openSiteActionConfirm({kind:'line-unlink',id:c.lineId,trigger:$('q4-assignment-clear')});};
-$('allocations-delivery').addEventListener('click',e=>{const select=e.target.closest('[data-q4-select-sites]');if(select){openQ4Assignment(select.dataset.q4SelectSites,select);return;}const toggle=e.target.closest('[data-q4-body-toggle]');if(toggle){q4BodySetExpanded(toggle.closest('.q4-body-item'),toggle.getAttribute('aria-expanded')!=='true');return;}const b=e.target.closest('[data-edit-allocation],[data-q4-row-edit]');if(b){q4BodySetExpanded(b.closest('.q4-body-item'),true);openRegularQ4(b.dataset.q4RowEdit||b.dataset.editAllocation,b);return;}const del=e.target.closest('[data-delete-allocation]');if(del&&allocationById(del.dataset.deleteAllocation)){q4DeleteCandidateId=del.dataset.deleteAllocation;q4DeleteReturn=del;const line=allocationById(q4DeleteCandidateId);$('q4-delete-context').textContent=itemIdentity(lineById(line.lineId))+' · '+siteName(locationById(line.locationId));showQ1Modal($('q4-delete-confirm'));}});
+$('allocations-delivery').addEventListener('click',e=>{const select=e.target.closest('[data-q4-select-sites]');if(select){openQ4Assignment(select.dataset.q4SelectSites,select);return;}const toggle=e.target.closest('[data-q4-body-toggle]');if(toggle){q4BodySetExpanded(toggle.closest('.q4-body-item'),toggle.getAttribute('aria-expanded')!=='true');return;}const b=e.target.closest('[data-edit-allocation]');if(b){q4BodySetExpanded(b.closest('.q4-body-item'),true);openRegularQ4(b.dataset.editAllocation,b);return;}const del=e.target.closest('[data-delete-allocation]');if(del&&allocationById(del.dataset.deleteAllocation)){q4DeleteCandidateId=del.dataset.deleteAllocation;q4DeleteReturn=del;const line=allocationById(q4DeleteCandidateId);$('q4-delete-context').textContent=itemIdentity(lineById(line.lineId))+' · '+siteName(locationById(line.locationId));showQ1Modal($('q4-delete-confirm'));}});
 
 // MSG0325: regular page allocation editor. The separate planning QA HTML is never embedded.
 let q4DeleteCandidateId=null,q4DeleteReturn=null;
@@ -1638,7 +1635,7 @@ function q4ReviewVerdict(source=S,confirmation=null,emailProofs=null){return COD
 function q4ReviewOpen(id,trigger){if(deliveryDraft||q4AssignmentDraft)return false;const a=allocationById(id);if(!a)return false;return beginQ4Context(a.lineId,S.allocations.filter(x=>x.lineId===a.lineId),id,trigger,false);}
 function beginQ4Context(lineId,allocations,id,trigger,selectionPending=false){
  const line=lineById(lineId);if(!line||!allocations.length)return false;const locations=allocations.map(a=>locationById(a.locationId));if(locations.some(x=>!x))return false;
- const selector=trigger?.dataset.q3Q4Edit?`[data-q3-q4-edit="${CSS.escape(id)}"]`:trigger?.dataset.q4SelectSites?`[data-q4-select-sites="${CSS.escape(lineId)}"]`:trigger?.dataset.q4RowEdit?`[data-q4-row-edit="${CSS.escape(id)}"]`:`[data-q4-edit-line="${CSS.escape(lineId)}"]`;
+ const selector=trigger?.dataset.q3Q4Edit?`[data-q3-q4-edit="${CSS.escape(id)}"]`:trigger?.dataset.q4SelectSites?`[data-q4-select-sites="${CSS.escape(lineId)}"]`:`[data-q4-edit-line="${CSS.escape(lineId)}"]`;
  q4ReviewContext={openingAllocations:q4ReviewClone(allocations),id,lineId,ids:allocations.map(a=>a.id),selectionPending,signature:JSON.stringify([line,S.allocations.filter(a=>a.lineId===lineId),S.locations]),returnSelector:selector,trigger,scrollY:scrollY};
  deliveryDraft=q4ReviewClone(allocations.find(a=>a.id===id)||allocations[0]);editingAllocationId=id;
  q4ReviewUI.open({previewMissing:environment?.showMissingOrder,exposeMissing:environment?.showMissingOrder||orderErrorExposure,revision:S.allocationRevision||0,line:q4ReviewClone(line),allocations:q4ReviewClone(allocations),locations:q4ReviewClone(locations),selectedIndex:Math.max(0,allocations.findIndex(a=>a.id===id)),returnSelector:selector});$('q4-regular-dialog').dataset.entryOrigin=trigger?.dataset.q3Q4Edit?'q3':'q4';$('q4-regular-save').textContent=trigger?.dataset.q3Q4Edit?'적용':'저장';refreshCompletionBadges();return true;

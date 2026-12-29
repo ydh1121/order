@@ -202,7 +202,7 @@
   @supports (-webkit-touch-callout:none){
     :is(#order-single,#order-app-quote) .ob .ob-shade{--company-travel:var(--sheet-chrome-travel,0px)}
   }
-  :is(#order-single,#order-app-quote){
+  #order-single,body>#order-app-quote{
     /* Dynamic and large heights can coincide with floating Safari chrome.
        Retain the full toolbar travel when dynamic insets collapse. */
     --sheet-underlap:max(env(safe-area-inset-bottom,0px),env(safe-area-max-inset-bottom,0px),
