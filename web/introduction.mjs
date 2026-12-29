@@ -117,6 +117,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         previous.restoreParent=restoreParent;
         const canNavigate=(screen,state)=>buyer()&&(
           screen==='help-center'&&['issue','contact'].includes(state)||
+          screen==='price-policy'&&typeof adapter.mountPriceGuide==='function'&&['overview','validity','conditions'].includes(state)||
           screen==='delivery-schedule'&&state==='calendar'||
           screen==='customer-orders'&&state==='list'||
           screen==='order-detail'&&purchases.selectedPurchaseId
@@ -136,6 +137,11 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         }
         const options={adapter:purchases,signal,back,navigate,canNavigate,bindToolbarMenu:bindQuantityMenu,mountToolbarSelect};
         if(route.screen==='help-center')mountServiceCenter(container,route,options);
+        else if(route.screen==='price-policy')adapter.mountPriceGuide(container,route.state,{signal,back,navigate,begin(){
+          if(signal.aborted||!buyer())return;
+          if(quote.contains(modal))leavePage();
+          else startQuote(true);
+        }});
         else mountCustomerOperations(container,route,options);
       }
       show({screen:'help-center',state});

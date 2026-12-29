@@ -2,8 +2,16 @@
 // All member state is synthetic. The host can retain only expiry and read state.
 import {createOrderApp as boot} from '../../web/app.mjs';
 import {mountIntroduction as mount} from '../../web/introduction.mjs';
-import {installAvatar,mountSiteDirectoryChoice,prepareBusinessLogo} from '../../web/business-directory.mjs';
-import {validNotificationPreferences} from '../../web/notification-preferences-ui.mjs';
+import {installAvatar,mountSiteDirectoryChoice,prepareBusinessLogo,touchFieldCss} from '../../web/business-directory.mjs';
+import {directionArrow,validNotificationPreferences} from '../../web/notification-preferences-ui.mjs';
+import {installPassCollection,createWalletRenderer} from '../../web/passes.mjs';
+import {bindQuantityMenu,mountToolbarSelect} from '../../web/quantity-menu.mjs';
+import {createCustomerControls} from '../../src/browser/r3-customer-controls.mjs';
+import {createScrollMotion} from '../../web/bottom-sheet.mjs';
+import {createQuickTools,createGooey,positionQuickTools,quickToolsColumn,quickToolsBaseCss,quickToolsCss,quickToolsBadgeCss} from '../../src/browser/quick-tools.mjs';
+import {openEggMarketChart} from '../../src/browser/egg-market-chart.mjs';
+import {eggMarketChartCss} from '../../src/browser/egg-market-chart-style.mjs';
+import {openPassOrder,passOrderCss,orderSelectCss} from '../../src/browser/pass-order.mjs';
 
 const url=new URL(location.href);
 if(window.parent===window||window.origin!=='null'||url.pathname!=='/ia'
@@ -31,9 +39,50 @@ const session=new AbortController();
 const logos=new Map();
 let picture='';
 const accountData={revision:0,capabilities:{emailLogin:true},profile:{name:'테스트 구매 회원',email:buyer,phone:'010-0000-0000',connections:[]}};
+let chartId=0,pendingChart;
 const memberAdapter={
-  profilePanels:true,
+  profilePanels:true,orderReadOnly:true,
   currentDevice:()=>!ended&&account.authenticated===true,
+  async readMarketChart(chart,{signal}){
+    check(signal);
+    const id=++chartId;
+    return new Promise((resolve,reject)=>{
+      const stop=AbortSignal.any([signal,session.signal]);
+      const cancel=()=>{pendingChart=null;reject(stop.reason);};
+      stop.addEventListener('abort',cancel,{once:true});
+      pendingChart=data=>{
+        if(data.id!==id)return;
+        stop.removeEventListener('abort',cancel);pendingChart=null;
+        if(data.chart)resolve(data.chart);else reject(Error('OFFLINE_REVIEW_ONLY'));
+      };
+      owner.postMessage({chart,id});
+    });
+  },
+  async mountPriceGuide(container,state,{signal,navigate,back,begin}){
+    await memberAdapter.ready;
+    if(ended||signal.aborted||!account.authenticated)return;
+    // Only the retained three catalogue pages and their scoped styles can be mounted.
+    // Check the exact string before parsing it. No fallback to supplied markup or URLs.
+    const source=examples.priceGuide;
+    if(typeof source!=='string'||!crypto.subtle)return back.click();
+    const sum=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source));
+    if(ended||signal.aborted||!account.authenticated)return;
+    const hash=Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('');
+    if(hash!=='c430d53381189904cb9350d89face52f8208410e8ceac920e91a514fa4e2b2f5')return back.click();
+    const {pages,style}=JSON.parse(source);
+    if(!Object.hasOwn(pages,state))return back.click();
+    const page=new DOMParser().parseFromString(pages[state],'text/html').querySelector('main');
+    const css=container.ownerDocument.createElement('style');
+    css.textContent=style;
+    container.dataset.priceGuide='';
+    container.replaceChildren(css,page);
+    for(const tab of page.querySelectorAll('[data-mf-state]')){
+      const next=tab.dataset.mfState;
+      if(next===state)tab.setAttribute('aria-current','page');
+      else tab.addEventListener('click',()=>navigate({screen:'price-policy',state:next}),{signal});
+    }
+    page.querySelector('[data-mf-go="q1/before"]').addEventListener('click',begin,{signal});
+  },
   profilePhoto:()=>({read:()=>picture,write(value){check(session.signal);picture=value||'';return '';}}),
   prepareBusinessFields(fields,signal){
     check(signal);
@@ -71,6 +120,7 @@ function receiveExamples(value){
   }
   preferences={preferences:value.preferences,revision:0,updatedAt:null,delivery:{webPush:false}};
   resolveReady();
+  mountBuyerTools();
 }
 function endSession(){
   ended=true;session.abort();code='';account.authenticated=false;account.unread=0;
@@ -85,6 +135,7 @@ async function request(path,body,signal){
   check(signal);await memberAdapter.ready;check(signal);
   if(body==null){
     if(path==='/account')return structuredClone(accountData);
+    if(path==='/pass-order-options'&&examples.passOrderOptions)return structuredClone(examples.passOrderOptions);
     if(path==='/purchases')return {items:structuredClone(examples.purchases)};
     if(path==='/notifications')return {items:structuredClone(examples.notifications)};
     if(path==='/notification-preferences')return structuredClone(preferences);
@@ -135,10 +186,97 @@ async function request(path,body,signal){
   replay.set(key,{signature,result});
   return structuredClone(result);
 }
+async function mountBuyerPasses(container,signal){
+  check(signal);await memberAdapter.ready;check(signal);
+  const source=examples.passStyle;
+  if(typeof source!=='string'||!crypto.subtle)throw Error('PASS_STYLE_UNAVAILABLE');
+  const sum=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source));
+  check(signal);
+  const hash=Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('');
+  if(hash!=='541f66eddab14ab1f1c3be23321f4e4ebb05988b3ecea420a3b3a4466f8edfc2')throw Error('PASS_STYLE_UNAVAILABLE');
+  const doc=container.ownerDocument,root=doc.createElement('div'),style=doc.createElement('style');
+  root.className='product-panel-body research-scene-panel ds';
+  root.dataset.appScreen='passes';root.dataset.appState='grid';
+  style.textContent=source;root.append(style);container.replaceChildren(root);
+
+  // Only the wallet primitives from the reviewed product-ui createSharedUi.
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const icon = (name, size=22) => {
+    if(name==='next')return directionArrow(doc,'right').outerHTML;
+    const paths={close:'M6 6l12 12M18 6L6 18',search:'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',file:'M7 3h7l5 5v13H5V3zM14 3v6h5M8 13h8M8 17h6',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',deck:'M6 3h15v17H6zM3 7v15h14'};
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.file}"/></svg>`;
+  };
+  const renderButton=(text,action,kind='primary',extra='')=>`<button type="button" class="btn ${kind}" data-action="${esc(action)}" ${extra}>${text}</button>`;
+  let elementSequence=0;
+  const uid=(prefix='field')=>`qa-${String(prefix).replace(/[^a-z0-9_-]/gi,'-')}-${++elementSequence}`;
+  const renderer=createWalletRenderer(window,{esc,icon,uid,button(text,action,kind,extra){
+    // Preserve the detail's focus target without opening other work areas.
+    if(action==='work-quotes')extra='aria-disabled="true"';
+    if(['work-delivery','new-quote','confirm-tear'].includes(action))extra='disabled';
+    return renderButton(text,action,kind,extra);
+  }},createCustomerControls());
+  const read=(path,body,abort)=>{
+    if(body!==null||!['/purchases','/workspace'].includes(path))throw Error('OFFLINE_REVIEW_ONLY');
+    check(abort);
+    return structuredClone(examples.wallet[path.slice(1)]);
+  };
+  const collection=installPassCollection(window,bindQuantityMenu,{
+    mountToolbarSelect,sourceName:()=>'qa-fixture',adjustRows:rows=>rows.map(row=>({...row,canReceive:false}))
+  });
+  const dispose=collection.mount(root,'grid',{
+    signal,adapter:{request:read,roleRequest:read},select:()=>false,
+    reduced:()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  },renderer);
+  session.signal.addEventListener('abort',dispose,{once:true,signal});
+  await dispose.ready;
+  return dispose;
+}
+// The product header is outside #page-home. Keep one dial across changes
+// between the retained intro, form and the buyer's own full-page views.
+let updateNotice;
+function mountBuyerTools(){
+  const root=document.body,app=document.getElementById('app');
+  const menu=document.querySelector('header.header .brand').__orderAccountMenu;
+  if(!menu||!menu.inspect().authenticated||ended)return;
+  const style=document.createElement('style');
+  // Scope the original shell rules to this frame's document-level owner.
+  const body=quickToolsBadgeCss.replaceAll('#order-single[data-member-tools]','body[data-member-tools]:not(:has(#app:not([hidden]) #page-home.active))')
+    .replaceAll('#order-app-quote #page-form.active','#app:not([hidden]) #page-form.active');
+  style.textContent=quickToolsBaseCss+(quickToolsCss+body).replaceAll('#order-single','body[data-member-tools]')
+    .replaceAll('.research-quick','[data-product-gooey]')+eggMarketChartCss+passOrderCss+orderSelectCss+
+    'body>:is(#pass-order-dialog,#egg-market-chart,[data-product-gooey]){font:var(--type-label)/1.55 var(--font);letter-spacing:normal}'+
+    'html:has(body>:is(#pass-order-dialog,#egg-market-chart)[open]){overflow:hidden;scrollbar-gutter:auto}'+
+    '@media(min-width:481px){body[data-member-tools]{'+quickToolsColumn+'}}'+
+    '@media(any-pointer:coarse){@scope (#pass-order-dialog,#egg-market-chart,.research-scene-panel[data-app-screen=passes]){'+touchFieldCss+'}}';
+  document.head.append(style);
+  const {mountDial}=createQuickTools({mountGooey:createGooey(window,createScrollMotion(window)),openEggMarketChart,openPassOrder});
+  const api={adapter:memberAdapter,applicationHeader:{menu,subscribe(fn){updateNotice=fn;return ()=>{updateNotice=null;};}},
+    readMarketChart:memberAdapter.readMarketChart,reduced:()=>matchMedia('(prefers-reduced-motion: reduce)').matches};
+  let nav,life,home;
+  function clear(){life?.abort();nav?.remove();}
+  function sync(){
+    const intro=!app.hidden&&document.getElementById('page-home').classList.contains('active');
+    if(home===intro||ended)return;
+    clear();home=intro;life=new AbortController();
+    nav=document.createElement('nav');nav.className=intro?'ob-quick':'research-quick';nav.setAttribute('aria-label','빠른 메뉴');
+    root.append(nav);
+    mountDial(root,nav,api,life);
+    if(!intro)positionQuickTools(root,nav,life);
+  }
+  const observer=new MutationObserver(sync);
+  observer.observe(app,{attributeFilter:['hidden']});
+  observer.observe(document.getElementById('page-home'),{attributeFilter:['class']});
+  session.signal.addEventListener('abort',()=>{observer.disconnect();clear();style.remove();},{once:true});
+  sync();
+}
 const account={
-  memberAdapter,
+  memberAdapter,onStateChange(snapshot){updateNotice?.(snapshot);},
   authenticated:initial.active,unread:initial.active&&initial.unread?1:0,
   canAccess:id=>!['profile.connections','manage.dashboard'].includes(id),
+  renderPanel({id,container,signal}){
+    if(id==='manage.research.passes.grid'&&!ended&&account.authenticated===true&&!signal.aborted)
+      return mountBuyerPasses(container,signal);
+  },
   navigate(id){
     if(id!=='profile.logout'||ended||!account.authenticated)return;
     endSession();
@@ -199,6 +337,7 @@ export function mountIntroduction(doc,options={}){
   doc.getElementById('guest-message').textContent='테스트 계정만 사용할 수 있어요. 실제 개인정보는 입력하지 마세요.';
   owner.onmessage=({data})=>{
     if(data?.examples){receiveExamples(data.examples);return;}
+    if(!ended&&account.authenticated&&Object.hasOwn(data??{},'chart')){pendingChart?.(data);return;}
     if(Array.isArray(data?.policies)&&!ended&&!account.authenticated&&!records.size){
       for(const policy of data.policies)if(isPreview(policy)&&['required','privacy','optional'].includes(policy.id))records.set(policy.id,policy);
       return;

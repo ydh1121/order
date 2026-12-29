@@ -32,7 +32,7 @@
     {
       "source": "web/account-access.css",
       "output": "account-access.css",
-      "sha256": "64aff8c7c6362e57d298bd0d1d605d361b150534875c4ff890c098b2a5aff8f5"
+      "sha256": "5b0be6f14f7875f720a8c674021fe5f1cd0ba145cae20ae5294a497439da4cde"
     },
     {
       "source": "web/account-access.mjs",
@@ -262,7 +262,7 @@
     {
       "source": "web/brand-account-menu.mjs",
       "output": "brand-account-menu.mjs",
-      "sha256": "c8c14e6b83415d7275b7628859d181e7254609f9199e209c15bbcad14ae011fd"
+      "sha256": "798e01c8bf91dc0103cd1d0268eec3e8b6b1754b318a500fe2a79cd2a53cd668"
     },
     {
       "source": "web/intro-pagination.mjs",
@@ -272,7 +272,7 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "1a0bd1e6450a053c8c82d2d7e5c1817d3aeb0aa35dac8874084683af96aba1d4"
+      "sha256": "53df28919291dff00e505f9877d8a071e910fb3c940ef33b114da25678653252"
     },
     {
       "source": "web/introduction.css",
@@ -327,7 +327,7 @@
     {
       "source": "web/passes.mjs",
       "output": "passes.mjs",
-      "sha256": "760561e1c1b57467c859a5db67738158368031a4f5e09fe7e48c5c15ec02fa6c"
+      "sha256": "68bf96b5625ab1d78d3481e5a74627d0b2aecb558232aa41950b66e0a1fb5ebd"
     },
     {
       "source": "web/account-panels.mjs",

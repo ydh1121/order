@@ -49,7 +49,7 @@
 #guest-access .r3-input-caret{position:absolute;pointer-events:none;width:2px;border-radius:2px;background:currentColor;transform-origin:left center}
 .order-sheet .access-field .input-shell{
   --access-end:38px;position:relative;display:flex;align-items:center;height:64px;min-width:0;width:100%;
-  background:#f2f4f6;border:1px solid transparent;border-radius:14px;transition:border-color .15s ease-out
+  background:#f2f4f6;border:1.5px solid transparent;border-radius:14px;transition:border-color .15s ease-out
 }
 .order-sheet .access-field.shows-message .password-eye{visibility:hidden}
 .order-sheet .access-field .input-shell:focus-within{background:white;border-color:var(--access-blue,#315de6)}
@@ -64,7 +64,7 @@
 @container(max-width:350px){.auth-sheet .field.is-floating .input-shell.t-input>.ui-email-field>input[name=email]{font-size:14px}}
 @media(pointer:coarse),(max-width:600px){.auth-sheet .field.is-floating .input-shell.t-input>.ui-email-field>input[name=email]{font-size:16px}}
 .order-sheet .access-field.shows-message .ui-email-field{position:absolute;inset:0}
-.order-sheet .access-field .input-shell:focus-within:not(:has([aria-invalid=true])){box-shadow:0 0 0 3px #315de60f}
+.order-sheet .access-field .input-shell:focus-within:not(:has([aria-invalid=true])){box-shadow:0 0 0 3px #315de610}
 @media(min-width:601px) and (pointer:fine){.order-sheet .access-field input{font-size:15px}}
 .order-sheet .access-field input::placeholder{color:transparent;opacity:0}
 .order-sheet .access-field :is(.float-caption,.inline-field-state){

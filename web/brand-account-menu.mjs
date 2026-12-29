@@ -535,6 +535,8 @@ export function mountBrandAccountMenu(brand, initial = {}) {
   on(slider,'pointerup',event=>finishSwipe(event));on(slider,'pointercancel',event=>finishSwipe(event,true));on(slider,'lostpointercapture',event=>{if(event.target===slider)finishSwipe(event,true);});
   on(slider,'click',event=>{if(event.detail!==0&&win.performance.now()<blockClickUntil){event.preventDefault();event.stopImmediatePropagation();}},{capture:true});
   on(panel,'keydown',event=>{
+    // A nested combobox owns its navigation keys. Do not move focus a second time.
+    if(event.defaultPrevented)return;
     if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();return;}
     if(event.target.matches('input,textarea,select,[contenteditable=true]'))return;
     // With no interactive content after a panel heading, some browsers send
