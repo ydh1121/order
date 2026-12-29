@@ -150,7 +150,9 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     else{business.clear();registration.hidden=true;}
     app.hidden=false;
     win.scrollTo({top:restore.y,behavior:'instant'});
-    if(restore.opener?.isConnected)restore.opener.focus({preventScroll:true});
+    const control=restore.opener?.isConnected?restore.opener:
+      restore.opener?.dataset.action==='verify'?app.querySelector('[data-order-result] [data-action=verify]'):null;
+    control?.focus({preventScroll:true});
   }
   win.addEventListener('popstate',event=>{
     if(!previous||event.state?.businessRegistration||event.state?.memberView)return;

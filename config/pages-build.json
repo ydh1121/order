@@ -272,7 +272,7 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "3deeacaa78afaedde21645426ee8cea1e3130c8b730ac671e47649edbe022cd1"
+      "sha256": "45cd7fc119a280e08ad4c4232c65b172e7d38e3a69377c4c1a5194b3349548a2"
     },
     {
       "source": "web/introduction.css",
