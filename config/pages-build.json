@@ -132,7 +132,7 @@
     {
       "source": "web/styles.css",
       "output": "styles.css",
-      "sha256": "3213c56320b223fc945d67f531990b4c2ce41115ebb450fcd334640edf910897"
+      "sha256": "a9469bb479ce2845dda072f142073bf01cdef1b0db6c73ea003c45d7caa59235"
     },
     {
       "source": "web/cadence-contract.mjs",
@@ -277,7 +277,7 @@
     {
       "source": "web/introduction.css",
       "output": "introduction.css",
-      "sha256": "22cf1541965bcf5d7cf49894f6ecf87ae8bb092311ac0362aee2e3a5a35e78f0"
+      "sha256": "48066075b7e8e4927d35352f1876e30b100bd62462740c83a2bf5b8b2897180d"
     },
     {
       "source": "web/assets/egg-cup.webp",

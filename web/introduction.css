@@ -406,6 +406,8 @@ dialog.order-sheet[data-modal-variant]::backdrop{
 .order-sheet .company-handle button:after{content:"";width:38px;height:4px;border-radius:5px;background:#d2d7dc}
 @media (max-width:350px) {
   #guest-access .auth-sheet{padding-inline:18px}
+  :is(#guest-access,.product-auth-sheet .auth-sheet) form[data-submit-action] .btn.primary{font-size:14px}
+  :is(#guest-access,.product-auth-sheet .auth-sheet) .auth-layout .auth-options .check-row{font-size:11px}
 }
 #guest-access .auth-sheet:not([data-keyboard-fit]){height:calc(616px + var(--sheet-extension,0px))}
 #guest-access[data-auth-screen=password] .auth-sheet:not([data-keyboard-fit]){height:calc(533px + var(--sheet-extension,0px))}
