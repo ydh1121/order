@@ -109,7 +109,7 @@ export function mountOrderMenu({simple,switchMode}){
   const selector=mountOrderSelector({
     brand,getAuthenticated:member,
     getRoute:()=>({kind:home()?'home':'quote',mode:simple?'simple':'detailed'}),
-    beforeOpen:()=>account()?.requestClose?.()??true,
+    beforeOpen:()=>account()?.requestClose?.({focus:false})??true,
     onChoose(mode){
       if(!member())return;
       if(home()){doc.getElementById('intro-member-'+mode).click();return;}

@@ -89,12 +89,15 @@
   <label class="q4-check-row"><input type="checkbox" data-mode-option><span class="q4-check-icon" aria-hidden="true">✓</span><span class="q4-check-copy" data-mode-option-label></span></label><p class="err" id="quote-mode-error" role="alert" data-mode-error hidden></p>
   <div class="ui-transaction-group"><button type="button" class="ui-transaction-action" data-mode-cancel>계속 입력</button><button type="button" class="ui-transaction-action ui-transaction-action--primary" data-mode-confirm>전환</button></div></div>
 </dialog>
-<dialog id="guest-access" class="order-sheet auth-sheet" aria-label="로그인" aria-describedby="guest-message">
-  <div class="company-handle"><button type="button" aria-label="닫기" autofocus></button></div>
-  <div class="account-scroll">
+<dialog id="guest-access" class="product-auth-sheet" aria-label="로그인" aria-describedby="guest-message">
+  <div class="sheet-dim" aria-hidden="true"></div>
+  <div class="auth-scene">
+   <section class="auth-sheet order-sheet" tabindex="-1">
+    <div class="sheet-handle company-handle"><button type="button" aria-label="닫기" autofocus></button></div>
     <div id="access-content"></div>
     <p id="guest-message">계정 연결을 준비하고 있어요. 입력 내용은 전송하거나 저장하지 않아요.</p>
     <button type="button" id="guest-close">돌아가기</button>
+   </section>
   </div>
 </dialog>
 </body></html>

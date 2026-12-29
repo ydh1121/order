@@ -278,7 +278,7 @@ export const managementCss = `
 .obm-panel .account-preview .account-record-link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;width:100%;min-height:72px;text-align:left;overflow-wrap:anywhere;border-radius:12px;border:1px solid #e1e5eb;padding:12px 16px}
 .obm-panel .account-preview .account-record-link::after{grid-column:2;grid-row:1/3;color:var(--panel-muted,#596577)}
 .obm-panel .account-preview button:is(:hover,:focus-visible){color:#263854;border-color:#8995a5}
-.obm-panel .account-preview button:focus-visible{outline:2px solid var(--blue,#315de6);outline-offset:2px}
+.obm-panel .account-preview button:focus-visible{outline:revert;outline-offset:revert}
 .obm-panel .account-preview strong{font-size:16px;line-height:20px;font-weight:650}
 .obm-panel .account-preview :is(span,p){font-size:12px;color:var(--panel-muted,#596577);line-height:20px}
 .obm-panel .account-preview p{display:flex;align-items:center;gap:8px;margin:8px 0}

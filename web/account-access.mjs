@@ -22,7 +22,6 @@ const chevron = '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" str
 const mark = '<i class="order-choice-mark" aria-hidden="true">'+choiceCheck+'</i>';
 const policyLinks={'open-terms':'required','read-privacy':'privacy','read-ad-use':'optional','read-optional':'optional'};
 const policyNames={required:'이용약관',privacy:'개인정보처리방침',optional:'마케팅 수신 동의'};
-const readerTitles={required:'오더 서비스 이용약관',privacy:'개인정보 처리방침',optional:'마케팅 수신 동의 및 기타 고지'};
 const meterText=['비밀번호를 입력해 주세요','추측하기 쉬워요','조금 더 길게 만들어 주세요','사용할 수 있는 조합이에요','강력한 비밀번호예요'];
 
 // Reuse the original local strength scale and its interruptible motion.
@@ -170,7 +169,60 @@ function lookupPicker(){
 
 // Account views only render controls. The host owns the session, policies,
 // challenge lifetime, completion states and any request to a provider.
-export function createAccountViews({field,button,social,mark='',arrow='',meter,note}){
+export function mountOptionalChoice(root,signal){
+    const win=root.ownerDocument.defaultView;
+    for(const choice of root.querySelectorAll('[data-opt-choice],[data-provider-issue]'))mountPopup(root,choice,signal);
+  function mountPopup(root,choice,signal){
+    choice.setAttribute('popover','manual');choice.setAttribute('role','alertdialog');choice.setAttribute('aria-modal','true');
+    const saved=new Map();let opener=null,open=false;
+    function restore(){for(const [element,inert]of saved)element.inert=inert;saved.clear();}
+    function sync(){
+      if(choice.hidden){if(open){choice.hidePopover?.();restore();open=false;delete choice.dataset.choiceOpen;if(opener?.isConnected)opener.focus({preventScroll:true});}return;}
+      if(open)return;
+      open=true;opener=choice.contains(win.document.activeElement)?root.querySelector('[data-action=submit-signup]'):win.document.activeElement;choice.dataset.choiceOpen='true';
+      for(let child=choice,parent=choice.parentElement;parent&&root.contains(parent);child=parent,parent=parent.parentElement){
+        for(const sibling of parent.children)if(sibling!==child&&!['STYLE','SCRIPT'].includes(sibling.tagName)){saved.set(sibling,sibling.inert===true);sibling.inert=true;}
+      }
+      choice.showPopover?.();choice.querySelector('button')?.focus({preventScroll:true});
+    }
+    const observer=new win.MutationObserver(sync);observer.observe(choice,{attributes:true,attributeFilter:['hidden']});sync();
+    function dismiss(){delete choice.dataset.fromTerms;choice.hidden=true;sync();}
+    if(choice.hasAttribute('data-opt-choice')){
+      // A manual popover can receive a backdrop tap itself, or the browser
+      // can target the sheet behind it. Consume the tap in both cases.
+      const outside=event=>{
+        if(!choice.contains(event.target))return true;
+        if(event.target!==choice)return false;
+        const bounds=choice.getBoundingClientRect();
+        return event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom;
+      };
+      let startedInside=false;
+      win.document.addEventListener('pointerdown',event=>{
+        if(!open||choice.hidden)return;
+        startedInside=!outside(event);
+        if(!startedInside)event.stopImmediatePropagation();
+      },{signal,capture:true});
+      win.document.addEventListener('click',event=>{
+        if(!open||choice.hidden||!outside(event))return;
+        event.preventDefault();event.stopImmediatePropagation();
+        if(!startedInside)dismiss();
+        startedInside=false;
+      },{signal,capture:true});
+    }
+    choice.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();dismiss();}
+      if(event.key==='Tab'){
+        const buttons=[...choice.querySelectorAll('button:not(:disabled)')],index=buttons.indexOf(win.document.activeElement);
+        event.preventDefault();event.stopImmediatePropagation();buttons[(index+(event.shiftKey?-1:1)+buttons.length)%buttons.length]?.focus();
+      }
+    },{signal,capture:true});
+    signal.addEventListener('abort',()=>{observer.disconnect();if(open)choice.hidePopover?.();restore();},{once:true});
+  }
+}
+
+export function createAccountViews({field,button,social,mark='',arrow='',meter,note,head,uid}){
+  const readerTitles={required:'오더 서비스 이용약관',privacy:'개인정보 처리방침',optional:'마케팅 수신 동의 및 기타 고지'};
+  const privacyCaption='[필수] 개인정보 수집 및 이용 안내를 확인했습니다';
   const separator='<div class="auth-separator"><span>또는</span></div>';
   const emailField=options=>field('이메일','email','이메일',{type:'email',autocomplete:'email',required:true,...options});
   const passwordField=(signup,options)=>field('비밀번호','password',signup?'비밀번호 입력':'비밀번호',{
@@ -180,7 +232,7 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
     const form=`${emailField(email)}${passwordField(false,password)}<div class="auth-options"><label class="check-row access-check"><input type="checkbox" name="remember" autocomplete="off">${mark}로그인 상태 유지</label>${button('비밀번호 찾기','reset-password','text')}</div>${warning}${button(submit,'submit-login','primary wide',disabled?'disabled':'')}`;
     return `<div class="auth-layout compact"><div class="sheet-title"><h1 tabindex="-1">로그인</h1></div><form method="dialog" novalidate autocomplete="off" data-submit-action="submit-login">${form}${separator}${social('login')}</form><div class="auth-footer"><span>아직 계정이 없나요?</span>${button('회원가입','signup','text blue')}</div></div>`;
   }
-  function signup({email,password,level=0,agreed=false,missing=false,optional='',submit='이메일 인증하기',disabled=false}={}){
+  function signup({email,password,level=0,agreed=false,missing=false,submit='이메일 인증하기',disabled=false}={}){
     return `<div class="sheet-title"><h1 tabindex="-1">Order 시작하기</h1></div><form method="dialog" novalidate autocomplete="off" data-submit-action="submit-signup">${emailField(email)}${passwordField(true,password)}${meter(level)}
       <div class="consent-block${missing?' consent-error':''}">
         <label class="check-row access-check"><input type="checkbox" name="required-consent" required aria-errormessage="access-consent-error" autocomplete="off" ${agreed?'checked':''}>${mark}<span>[필수] 오더 서비스 이용약관 동의</span></label>
@@ -189,9 +241,294 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
         <button type="button" class="consent-details" data-action="read-ad-use" aria-label="마케팅 목적 개인정보 수집 및 이용 내용 보기" data-section="optional.5.3">${arrow}</button>
         <label class="check-row access-check"><input type="checkbox" name="marketing-consent" autocomplete="off">${mark}<span>[선택] 광고성 웹 푸시 수신 동의</span></label>
         <button type="button" class="consent-details" data-action="read-optional" aria-label="광고성 웹 푸시 수신 내용 보기" data-section="optional.5.4">${arrow}</button>
-      </div>${optional}<div class="sr-only access-sr" id="access-consent-error" data-consent-feedback role="status" ${missing?'':'hidden'}>${note('필수 약관에 동의해 주세요.','error')}</div>
+      </div><section class="consent-choice" data-opt-choice hidden aria-label="선택 알림"><p>할인 행사와 이벤트에 관한 광고를 웹 푸시로 수신할 수 있습니다.</p>${button('받을게요','allow-notices','text')}${button('받지 않고 계속','skip-notices','secondary')}</section><div class="sr-only access-sr" id="access-consent-error" data-consent-feedback role="status" ${missing?'':'hidden'}>${note('필수 약관에 동의해 주세요.','error')}</div>
       ${button(submit,'submit-signup','primary wide',disabled?'disabled':'')}${disabled?'':separator+social('signup')}</form>`;
   }
+  function bindNotice(root,restore){
+    const choice=root.querySelector('[data-opt-choice]');
+    const media=root.ownerDocument.createElement('div');media.className='notice-image';
+    media.innerHTML='<span class="notice-disc"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ob-notice-icon"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="quick-unread t-badge" data-open="true"><span class="t-badge-dot">1</span></span></span>';
+    choice.prepend(media);
+    const offer=choice;
+    if(offer){
+      if(!offer.querySelector('h2'))offer.prepend(root.ownerDocument.createElement('h2'));
+      const heading=offer.querySelector('h2'),copy=offer.querySelector('p');
+      heading.textContent='정보를 놓치지 마세요!';
+      offer.setAttribute('aria-label',heading.textContent);
+      offer.querySelector('[data-action=allow-notices]').textContent='정보를 받을게요';
+      copy.innerHTML='[선택] 마케팅 목적 개인정보 <span>수집·이용과</span> 광고성 <span>웹 푸시 수신에</span> 모두 동의합니다.';
+      const benefits=root.ownerDocument.createElement('ul');
+      benefits.className='notice-benefits';
+      benefits.innerHTML='<li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1.5"/></svg>할인 소식을 빠르게 받아요</li>'+
+        '<li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8c-10 0-7-9-2-4l2 4 2-4c5-5 8 4-2 4Z"/></svg>한정 이벤트를 미리 챙겨요</li>';
+      copy.before(benefits);
+    }
+    if(restore?.offer){
+      choice.dataset.fromTerms='true';
+      choice.hidden=false;
+    }
+
+  }
+  function answerNotice(root,action){
+    if(action==='allow-notices'||action==='skip-notices'){
+        root.querySelector('[name=marketing-consent]').checked=action==='allow-notices';
+        const choice=root.querySelector('[data-opt-choice]');choice.hidden=true;choice.dataset.answered='1';
+        if(action==='allow-notices')root.querySelector('[name=ad-use]').checked=true;
+        if(choice.dataset.fromTerms){delete choice.dataset.fromTerms;return;}
+        root.querySelector('[data-action="submit-signup"]').click();return;
+      }
+  }
+  function offerNotice(root){
+        const choice=root.querySelector('[data-opt-choice]');
+        if(!root.querySelector('[name=marketing-consent]').checked&&choice.dataset.answered!=='1'){
+          choice.hidden=false;choice.querySelector('button').focus();return true;
+        }
+    return false;
+  }
+
+  function adUse(before,checked,signal,update){
+    const label=before.ownerDocument.createElement('label');
+    label.className='check-row access-check ad-use';
+    label.innerHTML='<input type="checkbox" name="ad-use">'+mark+'<span>[선택] 마케팅 목적 개인정보 수집 및 이용 동의</span>';
+    const input=label.firstChild;
+    input.checked=Boolean(checked);
+    if(update)input.addEventListener('change',()=>update(input.checked),{signal});
+    before.before(label);
+    return label;
+  }
+  function policyOptions(root,session,check,id,signal){
+    if(!session)return;
+    if(id==='privacy'){
+      // The checkbox acknowledges a notice, never permission to process data.
+      // The reader stays available before accepting the service agreement.
+      const row=check.closest('label');
+      if(session.checks.required)row.lastChild.textContent=privacyCaption;
+      else {
+        check.required=false;row.remove();
+        root.querySelector('[data-action=terms-done]').textContent='이용약관 보기';
+      }
+    }
+    if(id==='optional'){
+      adUse(check.closest('label'),session.checks.adUse??session.draft?.adUse,signal,value=>{
+        session.checks.adUse=value;
+        if(session.draft)session.draft.adUse=value;
+      });
+    }
+  }
+  function reader(content,policy,preview,signal,session){
+    const doc=content.ownerDocument, frame=content.closest('.terms-body');
+    const node=(tag,text,cls)=>{
+      const el=doc.createElement(tag);
+      if(text)el.textContent=text;
+      if(cls)el.className=cls;
+      return el;
+    };
+    const info=node('div',null,'policy-edition');
+    info.append(node('strong',policy.title));
+    // The edition date identifies this snapshot, not a legal commencement date.
+    const date=policy.version.match(/^(\d{4})\.(\d{2})\.(\d{2})(?:-r\d+)?$/);
+    if(preview&&date){
+      const [,year,month,day]=date;
+      const time=node('time',year+'년 '+Number(month)+'월 '+Number(day)+'일 00시 00분');
+      time.dateTime=year+'-'+month+'-'+day+'T00:00:00+09:00';
+      time.setAttribute('aria-label','문서 기준일 '+time.textContent);
+      info.append(time);
+    }else info.append(node('small',policy.version));
+    const entries=[];
+    for(const section of content.querySelectorAll('[data-policy-section]')){
+      const h=section.querySelector('h3'), title=h.textContent;
+      const parts=title.split('\n'), main=parts.pop(), scope=parts.join(' ');
+      const clause=main.match(/^(제\d+조)(?:\s+(.+)|\((.+)\))$/);
+      if(clause||scope){
+        h.replaceChildren();
+        if(scope)h.append(node('span',scope+' ','policy-scope'));
+        if(clause)h.append(node('span',clause[1]+' ','policy-clause'),clause[2]||clause[3]);
+        else h.append(main);
+      }
+      entries.push({h,section,label:h.textContent});
+      // Emphasize key disclosures in their headings, keeping the body uniform.
+      for(const p of section.querySelectorAll('p')){
+        const split=p.textContent.indexOf('\n');
+        if(split<1)continue;
+        const caption=p.textContent.slice(0,split);
+        p.before(node('h4',caption));
+        p.textContent=p.textContent.slice(split+1);
+      }
+    }
+    function jumpTo(h){
+      h.tabIndex=-1;
+      h.focus({preventScroll:true});
+      frame.scrollTop+=h.getBoundingClientRect().top-frame.getBoundingClientRect().top-6;
+    }
+    if(entries.length>8){
+      const toggle=node('button','목차','policy-toggle'), toc=node('nav',null,'policy-index'), list=node('div');
+      toggle.type='button';
+      const caret=node('span',null,'policy-caret');
+      caret.setAttribute('aria-hidden','true');
+      toggle.append(caret);
+      toc.id=uid('policy-index');
+      toggle.setAttribute('aria-controls',toc.id);
+      toc.setAttribute('aria-label','목차');
+      toc.append(list);
+      info.append(toggle,toc);
+      function expand(open){
+        toggle.setAttribute('aria-expanded',String(open));
+        toc.inert=!open;
+        toc.setAttribute('aria-hidden',String(!open));
+      }
+      expand(false);
+      toggle.addEventListener('click',()=>expand(toc.inert),{signal});
+      info.addEventListener('keydown',event=>{
+        if(event.key!=='Escape'||toc.inert)return;
+        event.preventDefault();event.stopPropagation();
+        expand(false);toggle.focus();
+      },{signal});
+      for(const {h,label} of entries){
+        const jump=node('button',label);
+        jump.type='button';
+        jump.addEventListener('click',()=>{
+          // Collapse immediately before measuring the selected heading.
+          toc.hidden=true;
+          expand(false);
+          jumpTo(h);
+          toc.hidden=false;
+        },{signal});
+        list.append(jump);
+      }
+    }
+    content.prepend(info);
+    if(session?.jump){
+      const entry=entries.find(e=>e.section.dataset.policySection===session.jump);
+      if(entry){
+        delete session.jump;
+        doc.defaultView.requestAnimationFrame(()=>{if(!signal.aborted)jumpTo(entry.h);});
+      }
+    }
+  }
+
+  function markMissing(root,check,api){
+    root.querySelector('[data-terms-feedback]').hidden=false;
+    check.setAttribute('aria-invalid','true');
+    check.focus({preventScroll:true});
+    const mark=check.closest('label').querySelector('.order-choice-mark')||check;
+    if(!api.reduced?.())mark.animate?.([0,-4,4,-3,3,0].map(x=>({transform:'translateX('+x+'px)'})),{duration:320,easing:'ease-in-out'});
+  }
+
+  // Each policy mounts a new scene. Retain the previous thumb position only
+  // across sibling policies, without translating the entire reading viewport.
+  function rail(root,api,policyId){
+    const bar=root.querySelector('.terms-page>.segmented');
+    bar.querySelector('[data-term=privacy]').textContent='개인정보처리방침';
+    bar.querySelector('[data-term=optional]').textContent='마케팅 수신 동의';
+    const index=['required','privacy','optional'].indexOf(policyId);
+    const previous=Number(root.dataset.policyIndex);
+    root.dataset.policyIndex=String(index);
+    const thumb=root.ownerDocument.createElement('span');
+    thumb.className='policy-thumb';
+    thumb.setAttribute('aria-hidden','true');
+    bar.prepend(thumb);
+    const offset=i=>'translateX('+(i*100)+'%)';
+    thumb.style.transform=offset(index);
+    if(Number.isInteger(previous)&&previous!==index&&!api.reduced?.()&&thumb.animate){
+      // The new active button mounts before the thumb reaches it. During the
+      // slide, match each part of the label to its actual background.
+      bar.dataset.sliding='';
+      const settle=()=>{delete bar.dataset.sliding;};
+      const motion=thumb.animate([{transform:offset(previous)},{transform:offset(index)}],{duration:300,easing:'cubic-bezier(.22,1,.36,1)'});
+      motion.finished.then(settle,settle);
+    }
+  }
+  function polishTerms(root,policyId){
+    root.querySelector('.terms-page>.page-title')?.remove();
+    root.querySelector('.terms-page>[data-policy-meta]')?.remove();
+    const current=root.querySelector('[data-term="'+(policyId)+'"]');
+    for(const chip of root.querySelectorAll('[data-term]'))chip.setAttribute('aria-pressed',String(chip===current));
+    current?.classList.add('active');
+    current?.focus({preventScroll:true});
+    if(root.dataset.termsContext==='read'){
+      for(const node of root.querySelectorAll('.terms-page>.page-head,.terms-page>.check-row,.terms-page>.bottom-actions'))node.remove();
+      return;
+    }
+    const header=root.querySelector('.terms-page>.page-head');
+    const back=header?.querySelector('[data-action=back]'),actions=root.querySelector('.terms-page>.bottom-actions');
+    if(back&&actions){back.classList.add('btn','secondary');back.textContent='뒤로';back.setAttribute('aria-label','회원가입으로 돌아가기');actions.prepend(back);}
+    header?.remove();
+
+  }
+
+  function terms(s,o={}) {
+    return `<div class="terms-page">${head('약관을<br>확인해 주세요','',{...o,back:true})}<div class="segmented" role="group" aria-label="약관 종류"><button type="button" data-term="required" class="${s==='missing'||s==='required'?'active':''}">이용약관</button><button type="button" data-term="privacy" class="${s==='privacy'?'active':''}">개인정보</button><button type="button" data-term="optional" class="${s==='optional'?'active':''}">선택 동의</button></div><p class="pm-policy-meta" data-policy-meta></p><div class="terms-reading"><div class="scroll-region terms-body" tabindex="0" role="region" aria-label="약관 내용" aria-busy="true"><div data-policy-content></div><p class="pm-policy-status" data-policy-status role="status">약관 본문을 불러오고 있습니다.</p><button type="button" class="btn text" data-policy-retry hidden>다시 불러오기</button></div></div><label class="check-row access-check"><input aria-invalid="${s==='missing'}" name="terms-check" type="checkbox" disabled ${s==='optional'?'':'required'}>${mark}${s==='optional'?'[선택] 광고성 웹 푸시 수신 동의':'[필수] 오더 서비스 이용약관에 동의합니다'}</label><div class="sr-only" data-terms-feedback ${s==='missing'?'':'hidden'}>${note('필수 약관에 동의해 주세요.','error')}</div><div class="bottom-actions"><button type="button" class="btn primary access-button" data-action="terms-done" disabled>확인</button></div></div>`;
+  }
+  function bindTerms(root,s,api,session,interactive=true){
+    const document=root.ownerDocument,c=new AbortController(),check=root.querySelector('[name=terms-check]');
+    root.dataset.termsContext=session?'consent':'read';
+    if(session?.draft){session.checks.required??=session.draft.required;session.checks.privacy??=Boolean(session.draft.privacyAck);session.checks.optional??=session.draft.marketing;}
+    if(session&&interactive)check.checked=Boolean(session.checks[s==='missing'?'required':s]);
+    const policyId=s==='privacy'?'privacy':s==='optional'?'optional':'required';
+    const region=root.querySelector('.terms-body'),content=root.querySelector('[data-policy-content]'),status=root.querySelector('[data-policy-status]'),meta=root.querySelector('[data-policy-meta]'),retry=root.querySelector('[data-policy-retry]'),done=root.querySelector('[data-action=terms-done]');
+    rail(root,api,policyId);policyOptions(root,session,check,policyId,c.signal);let ready=false,index=null,request=0;
+    async function loadPolicy(){
+      const epoch=++request;ready=false;check.disabled=done.disabled=true;
+      const use=root.querySelector('.terms-page [name=ad-use]');if(use)use.disabled=true;retry.hidden=true;region.setAttribute('aria-busy','true');status.hidden=false;status.textContent='약관 본문을 불러오고 있습니다.';index?.destroy();index=null;content.replaceChildren();meta.textContent='';delete check.dataset.policyVersion;
+      try{
+        const policy=await api.loadPolicy?.(policyId,{signal:c.signal});
+        if(c.signal.aborted||request!==epoch)return;
+        const preview=api.isPreview?.(policy)===true;
+        const published=policy?.status==='published';
+        const sections=policy?.sections;
+        if((!published&&!preview)||policy?.id!==policyId||typeof policy?.version!=='string'||!policy.version||!Array.isArray(sections)||!sections.length||!sections.every(section=>section&&typeof section.title==='string'&&section.title.trim()&&Array.isArray(section.paragraphs)&&section.paragraphs.length&&section.paragraphs.every(p=>typeof p==='string'&&p.trim()))){
+          if(api.loadPolicy){
+            status.textContent='아직 게시된 약관 본문이 없습니다. 게시 후 내용을 확인하고 동의할 수 있습니다.';retry.hidden=false;
+          }else{
+            const title=root.ownerDocument.createElement('h2');title.tabIndex=-1;title.textContent=readerTitles[policyId];
+            content.append(title);
+            status.textContent='아직 게시된 본문이 없어 내용을 확인할 수 없어요.'+(session?' 동의 내역은 저장되지 않아요.':'');
+          }
+          return;
+        }
+        for(const [i,row] of sections.entries()){
+          const section=document.createElement('section'),heading=document.createElement('h3');section.dataset.termSection=String(i);section.dataset.policySection=String(row.id??i);heading.textContent=row.title;section.append(heading);
+          for(const text of row.paragraphs){const p=document.createElement('p');p.textContent=text;section.append(p);}content.append(section);
+        }
+        meta.textContent=(api.previewNotice||'')+(policy.title||'약관')+' · 버전 '+policy.version;
+        reader(content,policy,preview,c.signal,session);status.hidden=true;check.dataset.policyVersion=policy.version;ready=true;check.disabled=false;if(use)use.disabled=false;done.disabled=check.required&&!check.checked;
+        if(session&&(s==='missing'||session.missing===policyId)){delete session.missing;markMissing(root,check,api);}
+        index=api.mountScrollIndex?.(root,{reduced:api.reduced,regionSelector:'.terms-body',headingSelector:'h3'});
+      }catch(error){if(!c.signal.aborted&&request===epoch){status.textContent='약관 본문을 불러오지 못했습니다. 다시 시도해 주세요.';retry.hidden=false;}}
+      finally{if(!c.signal.aborted&&request===epoch)region.setAttribute('aria-busy','false');}
+    }
+    retry.addEventListener('click',loadPolicy,{signal:c.signal});loadPolicy();
+    root.addEventListener('click',e=>{
+      const btn=e.target.closest('.terms-page button');if(!btn)return;
+      if(btn.dataset.term){if(ready&&session)session.checks[policyId]=check.checked;api.openTerms(session,btn.dataset.term);}
+      if(btn.dataset.action==='terms-done'){
+        if(!ready||!session)return;
+
+        session.checks[policyId]=check.checked;
+        const missing=!session.checks.required?'required':policyId!=='required'&&!session.checks.privacy?'privacy':null;
+        if(missing){
+          if(missing===policyId)markMissing(root,check,api);
+          else {session.missing=missing;api.openTerms(session,missing);}
+          return;
+        }
+        if(policyId!=='optional'){api.openTerms(session,policyId==='required'?'privacy':'optional');return;}
+        session.draft??={email:'',password:''};
+        session.draft.privacyAck=Boolean(session.checks.privacy);
+        session.draft.required=true;session.draft.adUse=Boolean(session.checks.adUse??session.draft.adUse);session.draft.marketing=check.checked;session.draft.offer=!check.checked;
+        api.returnFromTerms(session);
+      }
+      if(session&&btn.dataset.action==='back')api.returnFromTerms(session);
+    },{signal:c.signal});
+    check.addEventListener('change',()=>{if(check.checked){root.querySelector('[data-terms-feedback]').hidden=true;check.setAttribute('aria-invalid','false');root.querySelectorAll('.terms-invalid').forEach(el=>el.classList.remove('terms-invalid'));}
+      if(!ready||!session)return;session.checks[policyId]=check.checked;
+      done.disabled=check.required&&!check.checked;
+      if(!session.checks.required)session.checks.privacy=false;
+      if(session.draft){session.draft.required=Boolean(session.checks.required);session.draft.privacyAck=Boolean(session.checks.privacy);session.draft.marketing=Boolean(session.checks.optional);}
+      if(check.checked&&check.required)api.openTerms(session,policyId==='required'?'privacy':'optional');},{signal:c.signal});
+    polishTerms(root,policyId);
+    return()=>{c.abort();index?.destroy();};
+  }
+
   function bindPrivacy(root,signal,{checked=false,returnAction}={}){
     const required=root.querySelector('[name=required-consent]'),terms=root.querySelector('[data-action=open-terms]');
     const row=root.ownerDocument.createElement('label');
@@ -345,26 +682,30 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
         setFieldError(email,validEmail(email.value)?'':'이메일 양식을 확인해 주세요');
     },{signal});
   }
-  return {login,signup,bindPrivacy,recovery,bindRecovery,newPassword,otp,bindOtp,bindPasswordRules,ruleSpans,meetsPasswordRule,bindSignupEditing};
+  return {login,signup,terms,bindTerms,bindNotice,answerNotice,offerNotice,bindPrivacy,recovery,bindRecovery,newPassword,otp,bindOtp,bindPasswordRules,ruleSpans,meetsPasswordRule,bindSignupEditing};
 }
 
 const views=createAccountViews({field,button,social,mark,arrow:`<span class="t-learn-chevron" aria-hidden="true">${chevron}</span>`,
   meter:()=>`<div class="password-meter" data-level="0"><div class="liquid-segments">${'<i><b></b><em aria-hidden="true"></em></i>'.repeat(4)}</div><p class="meter-label" aria-live="polite">${meterText[0]}</p></div>`,
+  head:()=>'<div class="page-head">'+button('뒤로','back','secondary')+'</div>',
+  uid:id=>'access-'+id,
   note:text=>text
 });
 const meetsPasswordRule=views.meetsPasswordRule,strength=createStrengthMeter(meetsPasswordRule);
 
-export function createAccountAccess(root,{signIn}={}){
+export function createAccountAccess(root,{signIn,policies}={}){
   const sheet=root.closest('dialog'),scroll=root.parentElement;
   const find=selector=>root.querySelector(selector);
   const now=()=>root.dataset.authScreen;
-  let life,composing=false,returnButton,checkPassword;
+  let life,composing=false,returnButton,checkPassword,disposeTerms;
   const timers=new Map();
   function clear(){
     const lookup=find('#access-lookup');
     if(lookup?.open)window.OrderModalShell.close(lookup,{immediate:true});
     for(const timer of timers.values())clearTimeout(timer);
     timers.clear();
+    disposeTerms?.();disposeTerms=null;delete root.dataset.policyIndex;delete sheet.dataset.termsContext;
+    delete root.dataset.termsContext;
     life?.abort();life=null;composing=false;returnButton=null;checkPassword=null;
     for(const input of root.querySelectorAll('input')){
       if(input.type==='checkbox'||input.type==='radio')input.checked=false;
@@ -375,13 +716,13 @@ export function createAccountAccess(root,{signIn}={}){
   function stage(mode,label){
     const reading=mode==='terms';
     const slide=sheet.open&&now()&&reading!==(now()==='terms')&&!reduced();
-    const height=slide&&sheet.getBoundingClientRect().height;
+    const height=slide&&scroll.getBoundingClientRect().height;
     sheet.setAttribute('aria-label',label);
     sheet.dataset.authScreen=root.dataset.authScreen=mode;
     scroll.scrollTop=0;
     if(height){
       const timing={duration:280,easing:'cubic-bezier(.22,1,.36,1)'};
-      sheet.animate([{height:height+'px'},{height:sheet.getBoundingClientRect().height+'px'}],timing);
+      scroll.animate([{height:height+'px'},{height:scroll.getBoundingClientRect().height+'px'}],timing);
       find(reading?'.terms-page':'.access-body').animate([
         {opacity:.15,transform:'translateX('+(reading?34:-34)+'px)'},{opacity:1,transform:'translateX(0)'}
       ],timing);
@@ -450,6 +791,7 @@ export function createAccountAccess(root,{signIn}={}){
       target.closest('label').scrollIntoView({block:'nearest',behavior:'instant'});
       return;
     }
+    if(signup&&views.offerNotice(root))return;
     if(now()==='login'&&typeof signIn==='function'){
       // Only a caller-provided sign-in service can accept the credentials.
       const accepted=signIn(email.value.trim(),password.value);
@@ -463,43 +805,54 @@ export function createAccountAccess(root,{signIn}={}){
     notice(signup?'회원가입과 이메일 인증은 아직 연결되지 않았어요. 가입 정보와 동의 내역은 전송되지 않았어요.':password?'로그인 기능이 아직 연결되지 않았어요. 입력한 정보는 전송되지 않았어요.':'비밀번호 찾기는 아직 연결되지 않았어요. 이메일을 보내지 않았어요.',primary);
   }
 
-  function readTerms(opener,topic,focus=false){
+  function readTerms(opener,topic){
     returnButton=opener;
+    let session=null;
     if(opener){
       find('.access-body').hidden=true;
       find('[name=password]').type='password';
       find('.password-eye').setAttribute('aria-pressed','false');
+      session={checks:{},jump:opener.dataset.section,draft:{
+        required:find('[name=required-consent]').checked,privacyAck:!!find('[name=privacy-ack]')?.checked,
+        adUse:find('[name=ad-use]').checked,marketing:find('[name=marketing-consent]').checked
+      }};
     }
-    const page=document.createElement('section');
-    page.className='terms-page';
-    page.innerHTML=`<div class="segmented" role="group" aria-label="약관 종류"><span class="policy-thumb" aria-hidden="true"></span>${Object.entries(policyNames).map(([id,label])=>`<button type="button" data-term="${id}">${label}</button>`).join('')}</div>
-      <div class="terms-reading"><div class="terms-body" role="region" tabindex="0" aria-label="약관 내용">
-      <h2 tabindex="-1"></h2><p role="status" data-policy-status id="policy-note">아직 게시된 본문이 없어 내용을 확인할 수 없어요.${opener?' 동의 내역은 저장되지 않아요.':''}</p></div></div>
-      ${opener?`<div class="bottom-actions">${button('뒤로','back','secondary')}<button class="access-button primary" type="button" aria-describedby="policy-note" disabled>확인</button></div>`:''}`;
-    root.append(page);selectTerm(topic,focus);
-    if(!focus)find('.terms-body h2').focus({preventScroll:true});
+    openTerms(session,topic);
   }
   function showPolicy(topic){
     clear();life=new AbortController();
     readTerms(null,Object.hasOwn(policyNames,topic)?topic:'required');
-    root.addEventListener('click',click,{signal:life.signal});
   }
-  function selectTerm(topic,focus=true){
-    stage('terms',returnButton?'약관·동의':'약관');
-    const thumb=find('.policy-thumb'),bar=thumb.parentElement;
-    const previous=thumb.style.transform,next='translateX('+(Object.keys(policyNames).indexOf(topic)*100)+'%)';
-    thumb.style.transform=next;
-    if(previous&&previous!==next&&!reduced()&&thumb.animate){
-      bar.dataset.sliding='';
-      const settle=()=>{if(!thumb.getAnimations().length)delete bar.dataset.sliding;};
-      thumb.animate([{transform:previous},{transform:next}],{duration:300,easing:'cubic-bezier(.22,1,.36,1)'}).finished.then(settle,settle);
+  function openTerms(session,topic){
+    disposeTerms?.();
+    find('.terms-page')?.remove();
+    root.insertAdjacentHTML('beforeend',views.terms(topic));
+    stage('terms',session?'약관·동의':'약관');
+    sheet.dataset.termsContext=session?'consent':'read';
+    disposeTerms=views.bindTerms(root,topic,{...policies,openTerms,returnFromTerms,reduced},session);
+  }
+  function returnFromTerms({draft}){
+    disposeTerms?.();disposeTerms=null;
+    find('.terms-page').remove();
+    delete root.dataset.policyIndex;delete root.dataset.termsContext;delete sheet.dataset.termsContext;
+    find('.access-body').hidden=false;
+    stage('signup','회원가입');
+    const required=find('[name=required-consent]');
+    required.checked=draft.required;
+    required.dispatchEvent(new Event('change',{bubbles:true}));
+    const privacy=find('[name=privacy-ack]');
+    if(privacy&&privacy.checked!==draft.privacyAck){
+      privacy.checked=draft.privacyAck;
+      privacy.dispatchEvent(new Event('change',{bubbles:true}));
     }
-    for(const button of root.querySelectorAll('[data-term]')){
-      button.setAttribute('aria-pressed',String(button.dataset.term===topic));
-      if(focus&&button.dataset.term===topic)button.focus({preventScroll:true});
+    find('[name=ad-use]').checked=draft.adUse;
+    find('[name=marketing-consent]').checked=draft.marketing;
+    (returnButton?.isConnected?returnButton:find('[data-action=open-terms]')).focus({preventScroll:true});
+    returnButton=null;
+    if(draft.offer){
+      const choice=find('[data-opt-choice]');
+      choice.dataset.fromTerms='true';choice.hidden=false;
     }
-    find('.terms-body h2').textContent=!returnButton||topic==='required'?readerTitles[topic]:
-      topic==='privacy'?'개인정보 수집 및 이용 안내':'마케팅 목적 개인정보 수집 및 이용과 광고성 웹 푸시 수신';
   }
   function click(event){
     if(now()==='password'&&event.target.matches('.access-field input'))error(event.target);
@@ -513,20 +866,16 @@ export function createAccountAccess(root,{signIn}={}){
       });
       return;
     }
-    const {action,term}=button.dataset;
-    if(term){selectTerm(term);return;}
-    if(action==='back'){
-      find('.terms-page').remove();
-      find('.access-body').hidden=false;
-      stage('signup','회원가입');returnButton.focus();returnButton=null;return;
-    }
+    if(now()==='terms'||button.closest('.terms-page'))return;
+    const {action}=button.dataset;
+    if(action==='allow-notices'||action==='skip-notices'){views.answerNotice(root,action);return;}
     if(action==='password-visibility'){
       const password=find('[name=password]'),reveal=password.type==='password';
       password.type=reveal?'text':'password';
       button.setAttribute('aria-pressed',String(reveal));
       return;
     }
-    if(Object.hasOwn(policyLinks,action)){readTerms(button,policyLinks[action],event.detail===0);return;}
+    if(Object.hasOwn(policyLinks,action)){readTerms(button,policyLinks[action]);return;}
     if(action==='signup'||action==='reset-password'){
       render(action==='reset-password'?'password':action);
       focusEntry();return;
@@ -542,6 +891,7 @@ export function createAccountAccess(root,{signIn}={}){
     }else if(action===find('[data-submit-action]')?.dataset.submitAction)submit();
   }
   function change({target}){
+    if(now()==='terms')return;
     notice('');
     if(target.type==='checkbox')target.removeAttribute('aria-invalid');
     if(target.name==='required-consent'||target.name==='privacy-ack')find('[data-consent-feedback]').hidden=true;
@@ -567,6 +917,8 @@ export function createAccountAccess(root,{signIn}={}){
     if(mode==='signup'){
       linkStrength(root,life,{reduced},{strength,meterText,uid:key=>'access-'+key});
       views.bindPrivacy(root,life.signal);
+      views.bindNotice(root);
+      mountOptionalChoice(sheet,life.signal);
       checkPassword=views.bindPasswordRules(root,life.signal,{reduced});
       views.bindSignupEditing(root,life.signal,{
         setFieldError:(input,message)=>error(input,message,false),

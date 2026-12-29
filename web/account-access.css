@@ -4,7 +4,7 @@
   display:flow-root;min-height:100%;color:var(--access-ink);font:400 15px/1.55 var(--font);letter-spacing:normal;
   word-break:keep-all;overflow-wrap:anywhere;text-align:left;
 }
-#access-content :is(button,input){letter-spacing:normal;font-family:inherit}
+#access-content :is(button,input):not([data-term]){letter-spacing:normal;font-family:inherit}
 /* Both sheet hosts use the same compact account forms. */
 :is(#guest-access,.product-auth-sheet .auth-sheet):has(form[data-submit-action]) .sheet-title{margin-block:10px 24px;padding-right:0;text-align:center}
 :is(#guest-access,.product-auth-sheet .auth-sheet) .integrated-providers{gap:12px}
@@ -154,11 +154,10 @@
 #access-content .auth-account-lookup{margin-top:14px;text-align:center}
 #access-content .lookup-link{font-size:14px;font-weight:400;line-height:1.55;padding:6px 12px;color:#425d9d}
 #access-content .access-notice{margin:12px 0;padding:12px 16px;background:#f2f4f6;color:#333d4b;border-radius:12px;font-size:14px;line-height:1.5}
-#access-content .terms-page{display:flex;flex-direction:column;min-height:calc(var(--terms-height) - 58px)}
-#access-content .terms-reading{flex:1}
+#access-content .terms-page{word-break:normal}
 #access-content .terms-page .bottom-actions :disabled{opacity:.45;cursor:default}
 #access-content .terms-body h2{font-size:18px;line-height:1.4;margin:0 0 12px}
-#access-content .terms-body p{font-size:15px;line-height:1.55;color:#4e5968;margin:0}
+#access-content .terms-body [data-policy-status]{font-size:15px;line-height:1.55;color:#4e5968;margin:0}
 @media(prefers-reduced-motion:reduce){
   #q4-regular-dialog .order-choice-mark path{transition:none}
   #access-content *,#access-content :is(button,.access-check):active{transition:none!important;scale:none}

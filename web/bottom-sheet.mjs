@@ -74,6 +74,97 @@ export function mountSheetGesture(sheet, handles, {signal, reduced, close, open 
   };
 }
 
+// Opaque equivalent of rgb(22 29 36 / 35%) over the white application header.
+const sheetChrome='#adb0b2';
+
+// The original gestures freeze document scrolling while a sheet is open.
+// A document-positioned overlay must retain that position even when opened
+// from the footer of a long form. The visual viewport can pan during editing.
+export function mountSheetViewport(root,signal){
+  const doc=root.ownerDocument,win=doc.defaultView;
+  if(!win.matchMedia?.('(any-pointer:coarse)')?.matches)return;
+  const page=doc.scrollingElement||doc.documentElement,vp=win.visualViewport;
+  const events=[[win,'scroll'],[win,'resize'],[vp,'scroll'],[vp,'resize']];
+  // An embedded frame doesn't own the surrounding browser UI. In the
+  // standalone view insert a temporary hint ahead of any existing theme.
+  const theme=doc.createElement('meta');
+  theme.name='theme-color';theme.content=sheetChrome;
+  function tint(active){
+    if(win!==win.top||active===theme.isConnected)return;
+    doc.documentElement.toggleAttribute('data-sheet-viewport',active);
+    if(active)doc.head.insertBefore(theme,doc.head.querySelector('meta[name=theme-color]'));
+    else theme.remove();
+  }
+  function update(){
+    // Measure the actual containing block. During rubber-band scrolling
+    // its top can be positive, and the visual viewport can pan separately.
+    root.style.setProperty('--sheet-origin',-root.getBoundingClientRect().top+'px');
+    const pan=vp?.offsetTop||0;
+    root.style.setProperty('--sheet-pan',Math.abs(pan)+'px');
+    root.style.setProperty('--sheet-floor',Math.max(0,pan+(vp?.height||0))+'px');
+    // Floating Safari controls can report identical svh/lvh, including a
+    // zero safe-area inset. Extend the actual dark scroll surface by the
+    // remaining screen space without moving the grip or adding a strip.
+    const travel=Math.max(0,(win.screen?.height||0)-win.innerHeight);
+    root.style.setProperty('--sheet-chrome-travel',Math.min(160,travel)+'px');
+  }
+  function clear(){
+    tint(false);
+    for(const [target,name] of events)target?.removeEventListener(name,update);
+    root.style.removeProperty('--sheet-origin');
+    root.style.removeProperty('--sheet-pan');
+    root.style.removeProperty('--sheet-floor');
+    root.style.removeProperty('--sheet-chrome-travel');
+  }
+  function sync(){
+    if(page.style.overflow!=='hidden'&&!page.classList.contains('ui-modal-locked')){clear();return;}
+    tint(Boolean(root.querySelector('.ob.footer-open,.product-auth-sheet:not(dialog),dialog[open].product-auth-sheet,dialog[open].order-sheet,.r3-bottom-panel:not([hidden]),[data-withdraw-dialog][open]')));
+    update();
+    for(const [target,name] of events)target?.addEventListener(name,update,{passive:true,signal});
+  }
+  const lock=new win.MutationObserver(sync);
+  lock.observe(page,{attributes:true,attributeFilter:['style','class']});
+  signal?.addEventListener('abort',()=>{lock.disconnect();clear();},{once:true});
+  sync();
+}
+
+// Safari may pan the visual viewport without resizing the layout. Let
+// the body scroll above its keyboard, with the original grip in place
+// whenever the active field and a menu row still fit.
+export function fitAuthEditor(root,signal,reveal){
+  const win=root.ownerDocument.defaultView;
+  const sheet=root.querySelector('.auth-sheet'),vp=win.visualViewport;
+  if(!sheet||!vp||!win.matchMedia?.('(any-pointer:coarse)')?.matches)return;
+  let frame=0;
+  function clear(){
+    delete sheet.dataset.keyboardFit;
+    for(const key of ['--auth-rest','--auth-bottom','--auth-height','--email-room'])sheet.style.removeProperty(key);
+  }
+  function update(){
+    frame=0;
+    if(!sheet.isConnected||sheet.hidden||signal.aborted||!vp.height||vp.scale>1.01)return;
+    const floor=sheet.parentElement.clientHeight;
+    if(floor-vp.height>1){
+      if(!sheet.hasAttribute('data-keyboard-fit')){
+        // The original sheet already includes the browser's lower inset.
+        const inset=parseFloat(win.getComputedStyle(sheet).bottom)||0;
+        sheet.style.setProperty('--auth-rest',Math.max(0,sheet.offsetHeight+inset)+'px');
+        sheet.dataset.keyboardFit='';
+      }
+      sheet.style.setProperty('--auth-bottom',Math.max(0,floor-vp.height-vp.offsetTop)+'px');
+      sheet.style.setProperty('--auth-height',Math.max(0,vp.height-20)+'px');
+    }else clear();
+    reveal(sheet);
+  }
+  function schedule(){if(!frame)frame=win.requestAnimationFrame(update);}
+  for(const type of ['resize','scroll'])vp.addEventListener(type,schedule,{passive:true,signal});
+  win.addEventListener('resize',schedule,{passive:true,signal});
+  for(const type of ['focusin','input'])root.addEventListener(type,schedule,{signal});
+  // Switching sheets can occur before the outgoing keyboard closes.
+  update();schedule();
+  signal.addEventListener('abort',()=>{if(frame)win.cancelAnimationFrame(frame);clear();},{once:true});
+}
+
 // After the keyboard pans, leave the grip and at least one suggestion visible.
 // The native dialog and the embedded sheet own different scroll containers.
 export function revealSheetField(sheet,scroll=sheet){
@@ -110,52 +201,42 @@ export function bindBottomSheet(dialog,{kind='auth',onClose}={}) {
   const win=dialog.ownerDocument.defaultView,shell=win.OrderModalShell;
   const grip=dialog.querySelector('.company-handle button');
   const auth=kind==='auth',company=kind==='company';
-  if(auth){
-    const scroll=dialog.querySelector('.account-scroll');
-    let frame=0;
-    function fit(){
-      if(frame)return;
-      frame=win.requestAnimationFrame(()=>{
-        frame=0;
-        if(dialog.open)revealSheetField(dialog,scroll);
-      });
-    }
-    for(const type of ['focusin','input','order-modal-viewport'])dialog.addEventListener(type,fit);
-    dialog.addEventListener('close',()=>{
-      if(frame)win.cancelAnimationFrame(frame);
-      frame=0;dialog.style.removeProperty('--email-room');
-    });
-  }
-  const gesture=mountSheetGesture(dialog,[grip],{
-    open:false,manageScroll:false,surface:company||kind==='date'?dialog:null,
+  const sheet=auth?dialog.querySelector('.auth-sheet'):dialog;
+  const dim=auth?dialog.querySelector('.sheet-dim'):null;
+  let editor;
+  dim?.addEventListener('click',()=>shell.requestClose(dialog,'backdrop'));
+  const gesture=mountSheetGesture(sheet,[grip],{
+    open:false,manageScroll:false,surface:dim||(company||kind==='date'?dialog:null),
     reduced:()=>win.matchMedia('(prefers-reduced-motion: reduce)').matches,
     close:()=>shell.requestClose(dialog,'close')
   });
   grip.addEventListener('click',()=>shell.requestClose(dialog,'close'));
   dialog.addEventListener('focusin',e=>{
-    if(dialog.dataset.sheetSnap==='peek'&&e.target!==grip)gesture.reset();
+    if(sheet.dataset.sheetSnap==='peek'&&e.target!==grip)gesture.reset();
   });
   dialog.addEventListener('close',()=>{
-    if(!dialog.open){gesture.reset();onClose?.();}
+    if(!dialog.open){editor?.abort();gesture.reset();onClose?.();}
   });
   function motion(opening,from){
     if(!opening)gesture.stop();
     const screen=auth&&dialog.dataset.authScreen==='login'?'login':kind;
-    const {frames,timing,dimDuration}=sheetMotionSpec(screen,opening,opening?undefined:from);
-    const animation=dialog.animate(frames,timing);
-    let backdropAnimation=null;
-    if(auth&&!opening)try{
-      backdropAnimation=dialog.animate([{opacity:1},{opacity:0}],
-        {duration:dimDuration,easing:'ease-out',fill:'both',pseudoElement:'::backdrop'});
-    }catch{}
+    const transform=auth?win.getComputedStyle(sheet).transform:from;
+    const {frames,timing,dimDuration}=sheetMotionSpec(screen,opening,opening?undefined:transform);
+    const animation=sheet.animate(frames,timing);
+    const backdropAnimation=dim&&!opening?dim.animate([{opacity:1},{opacity:0}],
+      {duration:dimDuration,easing:'ease-out',fill:'both'}):null;
     return {animation,backdropAnimation};
   }
   const close=options=>shell.close(dialog,options);
   shell.bind(dialog,()=>close(),{motion});
   function open(opener,initialFocus=grip){
     if(dialog.open)return;
-    gesture.reset();dialog.scrollTop=0;
+    gesture.reset();sheet.scrollTop=0;
     shell.open(dialog,{history:true,variant:'sheet',returnFocus:opener,initialFocus});
+    if(auth){
+      editor=new win.AbortController();
+      fitAuthEditor(dialog,editor.signal,revealSheetField);
+    }
   }
   return {open,close,reset:gesture.reset};
 }
@@ -267,4 +348,51 @@ export function mountQuoteCompany(root,stage,template,api){
     }
   },{signal});
   return ()=>{ctl.abort();shell.remove();};
+}
+
+// The document rail and the existing dashboard controls share one animation
+// lifetime. The caller provides the rendered document, never a data source.
+export function createScrollMotion(win) {
+  const doc = win.document;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const element = (tag, className, text) => { const el = doc.createElement(tag); if (className) el.className = className; if (text !== undefined) el.textContent = text; return el; };
+  const button = (label, className = '') => { const el = element('button', className, label); el.type = 'button'; return el; };
+  function scope(options = {}) {
+    const controller = new win.AbortController(), frames = new Set(), timers = new Set(), cleanups = [];
+    const media = win.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const reduced = () => (typeof options.reduced === 'function' ? options.reduced() : options.reduced) || Boolean(media?.matches);
+    const on = (target, type, fn, extra = {}) => target?.addEventListener(type, fn, {...extra, signal: controller.signal});
+    const frame = fn => { if (controller.signal.aborted) return 0; const id = win.requestAnimationFrame(t => { frames.delete(id); if (!controller.signal.aborted) fn(t); }); frames.add(id); return id; };
+    const cancel = id => { win.cancelAnimationFrame(id); frames.delete(id); };
+    const later = (fn, delay) => { const id = win.setTimeout(() => { timers.delete(id); if (!controller.signal.aborted) fn(); }, delay); timers.add(id); return id; };
+    const clear = id => { win.clearTimeout(id); timers.delete(id); };
+    const observe = (targets, fn) => { if (!win.ResizeObserver) return; const ro = new win.ResizeObserver(fn); for (const target of targets.filter(Boolean)) ro.observe(target); cleanups.push(() => ro.disconnect()); };
+    const cleanup = fn => cleanups.push(fn);
+    const destroy = () => { if (controller.signal.aborted) return; controller.abort(); for (const id of frames) win.cancelAnimationFrame(id); for (const id of timers) win.clearTimeout(id); frames.clear(); timers.clear(); for (const fn of cleanups.reverse()) fn(); };
+    return {on, frame, cancel, later, clear, observe, cleanup, destroy, reduced, signal: controller.signal};
+  }
+  function mountScrollIndex(root, options = {}) {
+    const region=root.querySelector(options.regionSelector||'.terms-body'),content=region?.querySelector('[data-policy-content]')||region;
+    if(!region||!content)return {destroy(){},refresh(){},jump(){}};
+    const ctx=scope(options),rail=element('nav','pm-scroll-index'),head=element('span','pm-scroll-head'),label=element('span','pm-scroll-label');rail.setAttribute('aria-label','문서 목차');head.setAttribute('aria-hidden','true');label.setAttribute('aria-hidden','true');rail.append(head,label);region.parentElement.append(rail);region.parentElement.classList.add('pm-index-reading');
+    let list=[],ticks=[],height=280,end=1,hover=null,drag=null,raf=0,tween=0,flash=0,active=-1,painted=false;const swell=[];
+    const current=()=>{let n=0;list.forEach((s,i)=>{if(s.at<=region.scrollTop+1)n=i;});return n;};
+    const nearest=y=>{let index=-1,distance=Infinity;list.forEach((s,i)=>{const d=Math.abs(s.pos*height-y);if(d<distance){index=i;distance=d;}});return {index,distance};};
+    const placeLabel=(index,visible)=>{const s=list[index];label.textContent=s?.text||'';label.style.opacity=s&&visible?'1':'0';if(s)label.style.transform='translateY('+(s.pos*height).toFixed(1)+'px) translateY(-50%)';};
+    function paint(){raf=0;head.style.transform='translateY('+(clamp(region.scrollTop/end,0,1)*height).toFixed(1)+'px)';const next=current();if(next!==active){active=next;ticks.forEach((tick,i)=>{tick.dataset.position=i<active?'passed':i===active?'current':'ahead';tick.tabIndex=i===active?0:-1;if(i===active)tick.setAttribute('aria-current','location');else tick.removeAttribute('aria-current');});if(painted&&hover===null&&!drag){placeLabel(active,true);ctx.clear(flash);flash=ctx.later(()=>{if(hover===null&&!drag)placeLabel(-1,false);},900);}}let moving=false;ticks.forEach((tick,i)=>{const y=list[i].pos*height,target=hover===null||ctx.reduced()?1:1+1.6*Math.exp(-((hover-y)**2)/(2*26*26)),value=(swell[i]??1)+(target-(swell[i]??1))*.35;swell[i]=Math.abs(value-target)<.005?target:value;moving||=swell[i]!==target;tick.style.setProperty('--swell',swell[i].toFixed(3));});painted=true;if(moving)schedule();}
+    function schedule(){if(!raf)raf=ctx.frame(paint);}
+    function stop(){ctx.cancel(tween);tween=0;}
+    function jump(index){const target=list[index];if(!target)return;stop();const from=region.scrollTop,to=target.at;if(ctx.reduced()||Math.abs(to-from)<2){region.scrollTop=to;schedule();return;}const start=win.performance.now(),duration=clamp(260+Math.abs(to-from)*.12,300,650);const tick=now=>{const t=Math.min(1,(now-start)/duration),ease=t<.5?8*t**4:1-(-2*t+2)**4/2;region.scrollTop=from+(to-from)*ease;schedule();if(t<1)tween=ctx.frame(tick);else tween=0;};tween=ctx.frame(tick);}
+    // The rail resolves pointer position once. Keyboard activation targets the tick directly.
+    function refresh(){const headings=[...content.querySelectorAll(options.headingSelector||'h2,h3')];end=Math.max(region.scrollHeight-region.clientHeight,1);height=Math.max(80,Math.min(280,(region.clientHeight||328)-48));rail.style.height=height+'px';const origin=region.getBoundingClientRect().top;list=headings.map(el=>{const own=el.closest('[data-policy-section]');const top=el.getBoundingClientRect().top-origin+region.scrollTop;const at=clamp(top-16,0,end);return {el,text:el.textContent.trim(),length:own?.getBoundingClientRect().height||0,at,pos:clamp(top/Math.max(1,region.scrollHeight),0,1)};});for(const tick of ticks)tick.remove();ticks=list.map((s,i)=>{const b=button('','pm-scroll-tick');b.setAttribute('aria-label',s.text);b.style.top=(s.pos*height)+'px';const longest=Math.max(1,...list.map(item=>item.length));b.style.setProperty('--tick-width',s.length?(6+Math.round(16*s.length/longest))+'px':s.el.tagName==='H2'?'18px':'12px');ctx.on(b,'click',e=>{if(!e.detail)jump(i);});ctx.on(b,'focus',()=>{hover=s.pos*height;placeLabel(i,true);schedule();});ctx.on(b,'blur',()=>{if(!drag){hover=null;placeLabel(-1,false);schedule();}});ctx.on(b,'keydown',e=>{if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?ticks.length-1:clamp(i+(e.key==='ArrowDown'?1:-1),0,ticks.length-1);ticks[next].focus();});rail.append(b);return b;});rail.hidden=list.length<2;active=-1;paint();}
+    const yAt=e=>clamp(e.clientY-rail.getBoundingClientRect().top,0,height);
+    ctx.on(rail,'pointerdown',e=>{if(drag||e.button!==0)return;e.preventDefault();rail.setPointerCapture?.(e.pointerId);stop();const y=yAt(e);drag={id:e.pointerId,y,t:e.timeStamp,v:0,moved:false};hover=y;rail.dataset.dragging='true';placeLabel(nearest(y).index,true);schedule();});
+    ctx.on(rail,'pointermove',e=>{const y=yAt(e);if(drag&&drag.id===e.pointerId){drag.v=drag.v*.4+((y-drag.y)/Math.max(e.timeStamp-drag.t,1))*.6;drag.moved||=Math.abs(y-drag.y)>3;drag.y=y;drag.t=e.timeStamp;if(drag.moved)region.scrollTop=y/height*end;}else if(e.pointerType!=='mouse')return;hover=y;placeLabel(nearest(y).index,true);schedule();});
+    const release=e=>{if(!drag||drag.id!==e.pointerId||(e.type==='lostpointercapture'&&e.target!==rail))return;const {moved,y,v}=drag;drag=null;delete rail.dataset.dragging;if(e.pointerType!=='mouse'){hover=null;placeLabel(-1,false);}const hit=nearest(moved?y+v*120:y);if(e.type!=='pointercancel'&&hit.index>=0&&(!moved||hit.distance<18))jump(hit.index);schedule();};
+    ctx.on(rail,'pointerup',release);ctx.on(rail,'pointercancel',release);ctx.on(rail,'lostpointercapture',release);ctx.on(rail,'pointerleave',()=>{if(!drag){hover=null;placeLabel(-1,false);schedule();}});
+    ctx.on(region,'scroll',schedule,{passive:true});ctx.on(region,'wheel',stop,{passive:true});ctx.on(region,'touchstart',stop,{passive:true});ctx.on(region,'keydown',e=>{if(['PageDown','PageUp','ArrowDown','ArrowUp','Home','End'].includes(e.key))stop();});ctx.observe([content,region],refresh);
+    refresh();ctx.cleanup(()=>{stop();rail.remove();region.parentElement?.classList.remove('pm-index-reading');});return {destroy:ctx.destroy,refresh,jump};
+  }
+
+  return {scope, clamp, element, button, mountScrollIndex};
 }

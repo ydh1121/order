@@ -255,7 +255,8 @@ window.OrderModalShell=Object.freeze((()=>{
   if(open.length){
    if(!saved){
     const width=body.getBoundingClientRect?.().width,viewportWidth=window.innerWidth;
-    const inline=Number.isFinite(width)&&Number.isFinite(viewportWidth)?Math.max(0,viewportWidth-width):0;
+    // An embedded document with a shared root and body has no viewport gutter.
+    const inline=root!==body&&Number.isFinite(width)&&Number.isFinite(viewportWidth)?Math.max(0,viewportWidth-width):0;
     saved={root:capture(root,['--ui-modal-page-inline']),x:scrollX,y:scrollY,rootClass:root.classList.contains('ui-modal-locked'),bodyClass:body.classList.contains('ui-modal-body-locked')};
     root.style.setProperty('--ui-modal-page-inline',inline+'px');
    }

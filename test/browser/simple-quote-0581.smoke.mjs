@@ -185,7 +185,9 @@ try{
   assert.equal(await writes(p),n+1);
   const saved=await envelope(p);assert.equal(saved.revision,before.revision+1);
   assert.deepEqual(saved.data.lines,before.data.lines);assert.deepEqual(saved.data.simpleQuote,before.data.simpleQuote);
-  await stage(p,'q3');await p.locator('#simple-site-count').fill('');
+  await stage(p,'q3');
+  assert.ok(await p.locator('#add-site').isHidden(),'guest simple mode uses the region selector');
+  await p.locator('#simple-site-count').fill('');
   await p.locator('#simple-site-count').blur();
   assert.equal(await p.locator('#simple-site-count').inputValue(),'');
   assert.equal(await p.locator('#simple-site-count').getAttribute('aria-invalid'),'true');

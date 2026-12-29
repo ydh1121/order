@@ -34,19 +34,112 @@
 :root .auth-sheet .terms-page>.segmented>button:focus-visible{outline:revert}
 @media(forced-colors:active){:root .auth-sheet .terms-page>.segmented>button:focus-visible{outline:2px solid Highlight;outline-offset:1px}}
 :root .auth-sheet .terms-page .bottom-actions{display:flex;gap:8px;padding-top:4px}
-:root .auth-sheet .terms-page .bottom-actions>button{flex:1;min-height:46px}
+:root .auth-sheet .terms-page .bottom-actions>button{flex:1;text-align:center;min-height:46px}
 :root .auth-sheet .terms-page .bottom-actions>[data-action=back]{flex:0 0 32%;background:#eff2f5;border:0;color:#485463}
 @media(max-width:350px){
   :root .auth-sheet .terms-page>.segmented>button{padding-inline:2px;font-size:12px}
 }
 
 /* The 36px selection stays inside the 44px target in both reading and signup. */
-#access-content .terms-page>.segmented{position:relative;isolation:isolate;gap:0}
-#access-content .terms-page>.segmented>.policy-thumb{position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:20px;background:#20272b;pointer-events:none;z-index:-1}
-#access-content .terms-page>.segmented>button{font-size:clamp(12px,3.45vw,13px);line-height:1.3;letter-spacing:-.04em;padding-inline:2px;word-break:keep-all;overflow-wrap:anywhere}
-#access-content .terms-page>.segmented>[aria-pressed=true]{background:transparent}
-@media(forced-colors:none){#access-content .terms-page>.segmented[data-sliding]>button{color:white;mix-blend-mode:difference}}
-@media(forced-colors:active){#access-content .terms-page>.segmented>[aria-pressed=true]{border:2px solid Highlight}}
+:root .product-auth-sheet .auth-sheet .consent-choice{box-sizing:border-box;padding:22px;border:1px solid #e5e8eb;border-radius:20px;background:#fff;color:var(--ink,#1f2937);box-shadow:0 16px 48px #191f2829}
+:root .product-auth-sheet .auth-sheet .consent-choice[hidden]{display:none}
+:root .product-auth-sheet .auth-sheet .consent-choice[data-choice-open=true]{position:fixed;inset:50% auto auto 50%;translate:-50% -50%;width:min(342px,calc(100vw - 48px));max-height:calc(100dvh - 48px);overflow:auto;margin:0;z-index:1000;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+:root .product-auth-sheet .auth-sheet .consent-choice::backdrop{background:#191f2866;backdrop-filter:blur(4px)}
+/* WebKit can paint the native backdrop tint without its blur. The open
+   popover is in the top layer and stays sharp above the filtered sheet. */
+:root .product-auth-sheet .auth-sheet:has([data-opt-choice]:popover-open){filter:blur(4px)}
+:root .product-auth-sheet .auth-sheet .consent-choice p{grid-column:1/-1;margin:0 0 8px;font-size:15px;line-height:1.6;word-break:keep-all}
+:root .product-auth-sheet .auth-sheet .consent-choice .btn{width:100%;min-height:44px;padding:10px 8px;font-size:13px}
+:root .product-auth-sheet .auth-sheet .consent-choice [data-action=allow-notices]{background:var(--blue);color:white}
+:root .product-auth-sheet .auth-sheet .terms-page>.page-head{min-height:0;margin:0 0 12px}
+:root .product-auth-sheet .auth-sheet .terms-page>.page-title,:root .product-auth-sheet .auth-sheet .terms-page>[data-policy-meta]{display:none}
+/* Reserve the reading viewport before the async policy body is mounted.
+   The sheet measures this height at the start of its horizontal transition. */
+.pm-index-reading{position:relative}.pm-index-reading .terms-body{padding-right:64px}.pm-scroll-index{position:absolute;right:8px;top:24px;width:34px;touch-action:none;user-select:none}.pm-scroll-index[hidden]{display:none}.pm-scroll-index:before{content:'';position:absolute;top:0;bottom:0;left:16px;border-left:1px solid #e0e5ed}.pm-scroll-tick{position:absolute;left:0;width:34px;height:20px;margin-top:0;translate:0 -50%;padding:0;border:0;background:none;cursor:pointer}.pm-scroll-tick:after{content:'';display:block;margin-left:auto;width:var(--tick-width,12px);height:2px;background:#b4bfce;border-radius:2px;transform:scaleX(var(--swell,1));transform-origin:right center}.pm-scroll-tick[data-position=passed]:after{background:#7c95b6}.pm-scroll-tick[data-position=current]:after{background:#355fd0}.pm-scroll-index .pm-scroll-tick:focus-visible{outline:0}@media(forced-colors:active){.pm-scroll-index .pm-scroll-tick:focus-visible{outline:2px solid Highlight;outline-offset:2px}}.pm-scroll-head{position:absolute;right:-4px;top:-3px;width:6px;height:6px;border-radius:50%;background:#355fd0;pointer-events:none}.pm-scroll-label{position:absolute;right:39px;top:0;max-width:180px;font-size:11px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:6px 9px;border-radius:7px;color:#fff;background:#243952;opacity:0;pointer-events:none}.terms-body [data-policy-content] section{margin:0 0 28px}.terms-body [data-policy-content] p{font-size:13px;line-height:1.85;white-space:pre-wrap}.pm-policy-meta,.pm-policy-status{font-size:12px;line-height:1.6;color:#62758b}.pm-policy-meta{margin:12px 0}
+:root .product-auth-sheet .terms-page .terms-body{flex:1;min-width:0;max-height:330px;padding-right:6px;scrollbar-width:none;height:min(330px,42dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c5ccd5 transparent}
+:root .product-auth-sheet .terms-page .terms-reading{display:flex;gap:14px;position:relative;margin:0 0 12px}
+:root .product-auth-sheet .terms-page .terms-body [data-policy-content]{padding-inline-end:52px;min-width:0;box-sizing:border-box}
+:root .product-auth-sheet .terms-reading .pm-scroll-tick{background:transparent!important;border:0;box-shadow:none;min-height:0;padding:0}
+:root .product-auth-sheet .terms-reading .pm-scroll-index{cursor:ns-resize;touch-action:none}
+:root .product-auth-sheet[data-terms-context=read] .terms-page>:is(.page-head,.check-row,.bottom-actions){display:none!important}
+:root .product-auth-sheet .auth-sheet .terms-page>.check-row{display:flex;align-items:center;padding:8px 0;gap:8px;line-height:1.5}
+:root .product-auth-sheet .auth-sheet .terms-page>.check-row input{flex:0 0 auto;accent-color:var(--blue)}
+:root .product-auth-sheet .auth-sheet .terms-page>.check-row.terms-invalid{outline:none;border:0;box-shadow:none;color:var(--danger,#d33443)}
+:root .product-auth-sheet .auth-sheet .terms-page>.check-row.terms-invalid input{accent-color:var(--danger,#d33443)}
+:root .product-auth-sheet .auth-sheet :is(.consent-block,.terms-page) .check-row:not(.order-choice-row) input[type=checkbox]{width:20px;height:20px;min-width:20px;flex:none;align-self:center;margin:0;padding:0;vertical-align:middle}
+:root .product-auth-sheet .auth-sheet .consent-choice[data-choice-open=true] h2{grid-column:1/-1;text-align:center;margin:2px 0 0;font-size:22px;font-weight:700;line-height:1.4;letter-spacing:-.035em}
+:root .product-auth-sheet .auth-sheet .consent-choice[data-choice-open=true] .notice-image{grid-column:1/-1;display:grid;place-items:center;height:96px;margin:2px auto}
+:root .product-auth-sheet .auth-sheet .notice-disc{position:relative;width:76px;height:76px;display:grid;place-items:center;border-radius:50%;background:var(--blue,#315de6);color:white;transform:rotate(-12deg)}
+:root .product-auth-sheet .auth-sheet .notice-disc .ob-notice-icon{width:38px;height:38px}
+:root .product-auth-sheet .auth-sheet .notice-disc .quick-unread{position:absolute;top:0;right:-1px;transform:rotate(12deg)}
+:root .product-auth-sheet .auth-sheet .notice-disc .t-badge-dot{display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;border-radius:50%;border:2px solid white;background:var(--danger,#e23e57);color:white;font-size:13px;font-weight:700;line-height:1}
+:root .product-auth-sheet .auth-sheet .consent-choice[data-choice-open=true] p{font-size:14px;color:#4e5968;line-height:1.55;max-width:240px;justify-self:center;text-align:center;text-wrap:balance}
+:root .product-auth-sheet .auth-sheet .consent-choice[data-opt-choice][data-choice-open=true]{padding:clamp(14px,5vw,20px);gap:12px 8px}
+:root .product-auth-sheet .auth-sheet .consent-choice[data-opt-choice][data-choice-open=true] p{max-width:100%;font-size:13px;letter-spacing:-.025em}
+:root .product-auth-sheet .auth-sheet .consent-choice[data-opt-choice] p span{white-space:nowrap}
+:root .product-auth-sheet .auth-sheet .notice-benefits{grid-column:1/-1;display:grid;justify-content:center;gap:10px;margin:0;padding:14px 6px;list-style:none;background:#f5f8ff;border-radius:14px}
+:root .product-auth-sheet .auth-sheet .notice-benefits li{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.45;font-weight:600;color:#333d4b}
+:root .product-auth-sheet .auth-sheet .notice-benefits svg{box-sizing:border-box;flex:none;width:28px;height:28px;padding:5px;border-radius:9px;background:#e2ebff;color:#315de6;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+:root .product-auth-sheet .auth-sheet .notice-benefits li+li svg{background:#ffeadc;color:#c75218}
+/* Reserve both marketing rows even when a policy only needs one check. */
+:root .product-auth-sheet[data-terms-context=consent] .auth-sheet .terms-page{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto repeat(2,minmax(44px,auto)) auto}
+:root .product-auth-sheet[data-terms-context=consent] .auth-sheet .terms-page>.bottom-actions{grid-row:5;margin-top:8px}
+:root .product-auth-sheet[data-terms-context=consent] .auth-sheet .terms-page>.check-row:only-of-type{grid-row:3/5}
+:root .product-auth-sheet .auth-sheet .terms-page>.segmented{position:relative;isolation:isolate;gap:0}
+:root .product-auth-sheet .auth-sheet .terms-page>.segmented>.policy-thumb{position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);background:#20272b;border-radius:20px;pointer-events:none;z-index:-1}
+:root .product-auth-sheet .auth-sheet .terms-page>.segmented>button.active{background:transparent}
+:root .product-auth-sheet .auth-sheet .terms-page>.segmented>button{font-size:clamp(12px,3.45vw,13px);line-height:1.3;letter-spacing:-.04em;padding-inline:2px;word-break:keep-all;overflow-wrap:anywhere}
+:root .product-auth-sheet .auth-sheet .terms-page>.check-row{font-size:13px;min-height:44px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;align-items:center;margin:0}
+:root .product-auth-sheet .auth-sheet .terms-page>.check-row:has([aria-invalid=true]){color:var(--order-control-error,#d33443);outline:none;border:0;box-shadow:none}
+:root .product-auth-sheet .auth-sheet .terms-page>.check-row input[aria-invalid=true]+.order-choice-mark{background:#fff0f2}
+:root .product-auth-sheet .auth-sheet .terms-page>.check-row:not(.order-choice-row) input[aria-invalid=true]{appearance:none;box-sizing:border-box;border:2px solid var(--order-control-error,#d33443);border-radius:5px;background:#fff0f2}
+:root .product-auth-sheet .auth-sheet .terms-page .terms-body{scrollbar-width:none;overflow-wrap:anywhere}
+:root .product-auth-sheet .terms-reading .pm-scroll-index:not(:hover):not(:focus-within):not([data-dragging]) .pm-scroll-label{opacity:0!important}
+:root .product-auth-sheet .auth-sheet .policy-edition{display:flex;flex-direction:column;margin-bottom:18px;text-align:left}
+:root .product-auth-sheet .auth-sheet .policy-edition strong{font-size:18px;line-height:1.45;letter-spacing:-.035em;color:#191f28;word-break:keep-all;text-wrap:balance}
+:root .product-auth-sheet .auth-sheet .policy-edition :is(time,small){margin-top:4px;font-size:12px;line-height:1.5;color:#526273}
+:root .product-auth-sheet .auth-sheet .policy-edition button{border:0;background:transparent;cursor:pointer;padding:0;min-height:44px;font:inherit;font-size:14px;text-align:left;letter-spacing:-.02em}
+:root .product-auth-sheet .auth-sheet .policy-edition .policy-toggle{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-width:44px;color:#344053;font-weight:650}
+:root .product-auth-sheet .auth-sheet .policy-toggle .policy-caret{border-inline:5px solid transparent;border-top:6px solid currentColor}
+:root .product-auth-sheet .auth-sheet .policy-toggle[aria-expanded=true] .policy-caret{transform:rotate(180deg)}
+:root .product-auth-sheet .auth-sheet .policy-index:not([hidden]){display:grid;grid-template-rows:1fr}
+:root .product-auth-sheet .auth-sheet .policy-index[aria-hidden=true]{grid-template-rows:0fr;opacity:0}
+:root .product-auth-sheet .auth-sheet .policy-index>div{min-height:0;overflow:hidden}
+:root .product-auth-sheet .auth-sheet .policy-index button{display:block;line-height:1.55;width:100%;border-bottom:1px solid #e6ebf2;padding:9px 0;color:#344053;word-break:keep-all;overflow-wrap:anywhere}
+:root .product-auth-sheet .auth-sheet [data-policy-content] section{text-align:left;margin:0 0 28px;padding:0}
+:root .product-auth-sheet .auth-sheet [data-policy-content] :is(h3,h4){font-weight:700;color:#191f28;letter-spacing:-.025em;font-size:16px;line-height:1.5;margin:0 0 10px;word-break:keep-all;text-wrap:balance}
+:root .product-auth-sheet .auth-sheet [data-policy-content] h4{font-size:14px;margin:16px 0 4px}
+:root .product-auth-sheet .auth-sheet [data-policy-content] h3 span{display:block;font-size:13px;color:#526273;margin-bottom:3px}
+:root .product-auth-sheet .auth-sheet [data-policy-content] p{color:#374556;font-weight:400;font-size:14px;line-height:1.75;word-break:keep-all;overflow-wrap:anywhere;margin:0 0 12px;white-space:normal}
+@media(hover:hover){
+ :root .product-auth-sheet .auth-sheet .policy-edition button:hover{color:var(--order-control-active,#315de6)}
+}
+@media(prefers-reduced-motion:no-preference){
+ :root .product-auth-sheet .auth-sheet .policy-toggle .policy-caret{transition:transform .2s ease-out}
+ :root .product-auth-sheet .auth-sheet .policy-index{transition:grid-template-rows .34s ease-in-out,opacity .2s ease}
+}
+:root .product-auth-sheet .auth-sheet .consent-error .check-row.ad-use{color:#191f28}
+:root .product-auth-sheet .auth-sheet .terms-page .terms-body::-webkit-scrollbar{display:none}
+:root .product-auth-sheet .terms-reading .pm-scroll-index{width:40px;right:6px}
+:root .product-auth-sheet .terms-reading .pm-scroll-index:before{content:none}
+:root .product-auth-sheet .terms-reading .pm-scroll-head{display:none}
+:root .product-auth-sheet .terms-reading .pm-scroll-index .pm-scroll-tick{width:40px;padding-right:8px;border-radius:0}
+:root .product-auth-sheet .terms-reading .pm-scroll-tick:after{height:2px;width:clamp(8px,var(--tick-width),16px);background:#d1d6db}
+:root .product-auth-sheet .terms-reading .pm-scroll-tick[data-position=passed]:after{background:#8b95a1}
+:root .product-auth-sheet .terms-reading .pm-scroll-tick[data-position=current]:after{background:var(--blue,#2563eb);width:18px;height:3px}
+:root .product-auth-sheet .terms-reading .pm-scroll-label{right:56px;max-width:min(176px,48vw);border-radius:9px;font-size:12px;font-weight:600;background:#20272b;z-index:1}
+@media(forced-colors:none){
+ :root .product-auth-sheet .auth-sheet .terms-page>.segmented[data-sliding]>button{color:white;mix-blend-mode:difference}
+}
+@media(prefers-reduced-motion:no-preference){
+ :root .product-auth-sheet .terms-reading .pm-scroll-tick:after{transition:width .18s ease,background .18s ease}
+ :root .product-auth-sheet .terms-reading .pm-scroll-label{transition:opacity .12s ease}
+}
+@media(forced-colors:active){
+ :root .product-auth-sheet .auth-sheet .terms-page>.segmented>button.active{border:2px solid Highlight}
+ :root .product-auth-sheet .auth-sheet .policy-toggle .policy-caret{forced-color-adjust:none;color:ButtonText}
+ :root .product-auth-sheet .auth-sheet .terms-page>.check-row input[aria-invalid=true]{border-color:Highlight}
+}
 
 /* Only the email method chooser. The account sheet keeps the form mounted. */
 #access-content .order-recovery{width:min(calc(100% - 32px),400px);max-height:min(85dvh,var(--ui-modal-max-block,85dvh));margin:auto;padding:16px 20px;border:0;border-radius:20px;background:#fff;color:var(--access-ink);box-shadow:0 12px 48px #182c4028;text-align:left;overflow:auto;overscroll-behavior:contain;font:inherit}

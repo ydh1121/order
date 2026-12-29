@@ -1279,6 +1279,7 @@ dialog .code1-validation-shake{animation:code1-validation-shake .30s ease both}
 .q4-regular-dialog .qa-site-child .qa-next.qa-final{color:white;background:var(--blue)}
 .q4-regular-dialog .qa-single-section{display:grid;gap:15px}
 :is(.q4-regular-dialog,.simple-region-field) .qa-combo{position:relative;min-width:0}
+.order-toolbar-choice>.order-toolbar-trigger,
 :is(.q4-regular-dialog,.simple-region-field) .qa-combo-trigger{width:100%;height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #d3dce5;border-radius:9px;padding:0 11px;color:var(--ink);text-align:left;font:inherit;font-size:var(--type-small)}
 :is(.q4-regular-dialog,.simple-region-field) .qa-combo-trigger .t-acc-chevron{transition:none!important;transform:none!important;flex:none;color:#718191}
 :is(.q4-regular-dialog,.simple-region-field) .qa-combo-menu{z-index:1000;position:absolute;top:calc(100% + 5px);left:0;width:100%;background:#fff;border:1px solid #d3dce5;border-radius:10px;box-shadow:0 10px 28px #1b2b4029;padding:5px;max-height:190px;overflow:auto;transform-origin:top left;animation:qaDropdown .22s cubic-bezier(.22,1,.36,1) both}
@@ -1723,6 +1724,14 @@ button,input,select,textarea{font-family:inherit}
 
 .ui-fixed-origin{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none}
 .ui-quantity-menu{position:fixed;z-index:1600;box-sizing:border-box;width:96px;max-width:calc(100vw - 16px);border:1px solid var(--ui-border);border-radius:10px;box-shadow:0 12px 34px #152b4633;padding:4px;margin:0;background:#fff;color:var(--text-primary);font:inherit;animation:qaDropdown .19s ease-out both;transform-origin:top right}
+.order-toolbar-choice{position:relative;min-width:0}
+.order-toolbar-choice>select{appearance:none;padding-inline-end:34px}
+.order-toolbar-choice>select[hidden]{display:none!important}
+.order-toolbar-choice>select::picker-icon{display:none}
+.order-toolbar-choice .order-toolbar-chevron{position:static;flex:none;color:var(--order-control-neutral,#617387);transform:rotate(90deg);pointer-events:none}
+.order-toolbar-choice>.order-toolbar-chevron{position:absolute;right:11px;top:50%;transform:translateY(-50%) rotate(90deg)}
+.order-toolbar-choice>.order-toolbar-trigger{box-sizing:border-box;margin:0;letter-spacing:normal}
+[data-order-toolbar-menu].ui-quantity-menu{width:var(--order-toolbar-width,100px);letter-spacing:normal}
 .ui-quantity-menu[hidden]{display:none!important}
 .ui-quantity-menu [role="option"]{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:0;border-radius:7px;background:#fff;color:var(--text-primary);font:inherit;font-size:var(--type-small);font-weight:var(--type-weight-body);line-height:1.5;cursor:pointer;user-select:none}
 .ui-quantity-menu [role="option"][data-active="true"]{background:var(--pale)}
@@ -1834,9 +1843,13 @@ button,input,select,textarea{font-family:inherit}
 #order-mode-menu button:hover{background:var(--pale)}
 #order-mode-menu svg{width:18px;height:18px;stroke-width:1.7}
 @media(prefers-reduced-motion:no-preference){
+  [data-order-toolbar-menu].ui-quantity-menu{animation:order-sort-spring 330ms ease-out both}
   #order-mode-menu{animation:order-sort-spring 330ms ease-out both;transform-origin:top left}
+  [data-order-toolbar-menu]>[role=option],
   #order-mode-menu button{animation:order-sort-row 225ms ease-out both}
+  [data-order-toolbar-menu]>:nth-child(2),
   #order-mode-menu button:nth-child(2){animation-delay:26ms}
+  [data-order-toolbar-menu]>:nth-child(n+3){animation-delay:52ms}
   #order-mode-menu:not([hidden]) [data-intro-icon=file-search] [data-icon-lens]{animation:order-menu-lens 800ms 160ms ease-in-out}
   #order-mode-menu:not([hidden]) [data-intro-icon=bolt] [data-icon-lens]{animation:order-menu-charge 640ms 160ms ease-in-out}
 }
@@ -1863,6 +1876,7 @@ body>.header:has(>.order-product-brand),body>#app.main{font-family:var(--font);w
 body>.header:has(>.order-product-brand){position:relative;height:78px;gap:12px}
 body>#app.main:has(>#page-home:is(.active,.leaving),#page-result.active){width:min(480px,100%)}
 @media(max-width:480px){
+ body:has(#page-form.active)>:is(.header,#app.main){max-width:342px}
  body:has(#page-home.active)>.header:has(>.order-product-brand){width:calc(100% - 52px)}
 }
 .header:has(>.order-product-brand)>.order-menu{position:absolute;left:0;top:13px;margin:0}

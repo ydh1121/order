@@ -122,7 +122,7 @@ const account={
     if(id!=='profile.logout'||ended||!account.authenticated)return;
     endSession();
     document.body.inert=true;
-    document.body.replaceChildren();
+    document.body.hidden=true; // The parent removes the frame after pagehide cleanup.
     owner.postMessage('signed-out');
   },
   renderPanel({container,id}){
@@ -167,10 +167,22 @@ export function mountIntroduction(doc,options={}){
     requestExamples();
     return true;
   }
-  const open=mount(doc,{...options,signIn,onModeRequest});
+  // The owner-only parent supplies the retained review edition before signup.
+  // It grants neither a buyer session nor publication rights.
+  const records=new Map();
+  const isPreview=p=>p?.version==='2026.12.21-r3'&&p.status==='fixture'&&
+    p.fixture?.kind==='dummy'&&p.fixture.commercial===false;
+  const policies={isPreview,loadPolicy(id){
+    if(!ended&&!account.authenticated&&['required','privacy','optional'].includes(id))return records.get(id);
+  }};
+  const open=mount(doc,{...options,signIn,onModeRequest,policies});
   doc.getElementById('guest-message').textContent='테스트 계정만 사용할 수 있어요. 실제 개인정보는 입력하지 마세요.';
   owner.onmessage=({data})=>{
     if(data?.examples){receiveExamples(data.examples);return;}
+    if(Array.isArray(data?.policies)&&!ended&&!account.authenticated&&!records.size){
+      for(const policy of data.policies)if(isPreview(policy)&&['required','privacy','optional'].includes(policy.id))records.set(policy.id,policy);
+      return;
+    }
     if(data!=='fill'||account.authenticated||ended)return;
     if(!doc.querySelector('dialog[open]'))doc.getElementById('start').click();
     const root=doc.querySelector('#guest-access[open] #access-content[data-auth-screen="login"]');
@@ -186,6 +198,7 @@ export function mountIntroduction(doc,options={}){
   window.addEventListener('pagehide',()=>{endSession();owner.close();},{once:true});
   window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
   owner.postMessage('ready');ready=true;
+  if(!account.authenticated)owner.postMessage('policies');
   requestExamples();
   return open;
 }

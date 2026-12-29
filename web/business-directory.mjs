@@ -1,3 +1,5 @@
+import {mountToolbarSelect} from './quantity-menu.mjs';
+
 // Product-owned business directory form and client. Transport/session is injected.
 export function bootBusinessDirectory(connect,regions,options={}){
  const root=options.root||document,adapter=options.adapter,controller=new AbortController(),signal=controller.signal;
@@ -103,7 +105,10 @@ export function bootBusinessDirectory(connect,regions,options={}){
    }
   }
  }
- form.onsubmit=event=>{event.preventDefault();void save();};$('business-delete').onclick=()=>save(true);
+ // Handle activation before the browser attempts a form navigation. The
+ // existing save path checks validity, connectivity and the pending state.
+ form.querySelector('[type=submit]').onclick=form.onsubmit=event=>{event.preventDefault();void save();};
+ $('business-delete').onclick=()=>save(true);
  $('business-add').onclick=async()=>{if(!pending&&(!dirty()||await ask('저장하지 않은 내용을 닫고 새 사업장을 등록할까요?')))edit(null);};
  $('business-refresh').onclick=async()=>{if(!alive||pending)return;try{await load();if(alive)status.textContent='목록을 새로 불러왔습니다. 작성 중인 입력은 유지했습니다.';}catch{if(alive)status.textContent='목록을 불러오지 못했습니다. 다시 시도해 주세요.';}};
  if(!connected){
@@ -145,7 +150,7 @@ export function prepareBusinessBody(root,onCancel) {
 
 let directorySequence=0;
 export function mountBusinessDirectory({root,adapter,regions,services,signal,ask,body=true,instance=++directorySequence,
-  markup=businessDirectoryPanelMarkup(),boot=bootBusinessDirectory,prepareFields}){
+  markup=businessDirectoryPanelMarkup(),boot=bootBusinessDirectory,prepareFields,bindMenu}){
   root.innerHTML=markup;
   const ids = new Map();
   for (const element of root.querySelectorAll('[id]')) {
@@ -160,7 +165,7 @@ export function mountBusinessDirectory({root,adapter,regions,services,signal,ask
   const mountFolders=decorateSign=>folders=mountBusinessFolders({root,$,form,adapter,signal,alive,decorateSign});
   const fields=prepareFields?.({$,form,mountFolders});
   if(body&&!folders)mountFolders();
-  const document=root.ownerDocument,owned=new Set();
+  const document=root.ownerDocument,window=document.defaultView,owned=new Set();
   const button=fields?.button??((label,action,callback)=>{
     const control=document.createElement('button');control.type='button';control.className='btn secondary';
     control.textContent=label;control.dataset.action=action;
@@ -193,6 +198,7 @@ export function mountBusinessDirectory({root,adapter,regions,services,signal,ask
       for (const name of names) if (!phones.has(name) && name !== 'email') $('business-' + name).value = profile[name] ?? '';
       for (const [name, phone] of phones) phone.set(profile[name] ?? '');
       email.set(profile.email ?? '', {validate: false}); address.set(profile); baseline = fingerprint();
+      if(body&&bindMenu)window.queueMicrotask(()=>{if(alive())for(const select of form.querySelectorAll('select'))select.dispatchEvent(new window.Event('change'));});
       fields?.syncFields();
     },
     reconcileAddress(profile) {
@@ -226,7 +232,20 @@ export function mountBusinessDirectory({root,adapter,regions,services,signal,ask
   };
   const presentation=body?prepareBusinessBody(root,()=>runtime?.cancelEdit()):{};
   runtime=boot(null,regions,{root,adapter:fields?.adapter??adapter,signal,ask,confirmActions:fields?.confirmActions,folders,fieldBridge,...presentation,onDirectory:folders?.paint});
-  return {...runtime,$,form,section:presentation.section,dispose(){
+  const ready=runtime.ready.then(()=>{
+    if(!alive())return;
+    if(body&&bindMenu){
+      for(const [i,select] of [...root.querySelectorAll('select')].entries()){
+        const hidden=select.hidden;
+        const release=mountToolbarSelect(select,bindMenu,'site-choice-'+instance+'-'+i);
+        const host=select.closest('.order-toolbar-field');host.hidden=hidden;
+        const sync=()=>select.dispatchEvent(new window.Event('change'));
+        const watch=new window.MutationObserver(sync);watch.observe(select,{childList:true});
+        owned.add({dispose(){watch.disconnect();release();}});
+      }
+    }
+  });
+  return {...runtime,ready,$,form,section:presentation.section,dispose(){
     if(disposed)return;
     disposed=true;runtime.dispose();
     for(const control of owned)control.dispose();
@@ -309,9 +328,10 @@ export function mountBusinessFolders({root,$,form,adapter,signal,alive,decorateS
     for(const row of list.querySelectorAll('[data-folder-row]'))row.hidden=filter.value!=='*'&&filter.value!=='f:'+row.dataset.folderRow;
   }
   filter.onchange=filtered;
+  const focusSelect=select=>(select.closest('.order-toolbar-choice')?.querySelector('[data-unit-trigger]')??select).focus();
   function close(){
     move.hidden=true;tools.hidden=bar.hidden=list.hidden=false;
-    if(sourceButton?.isConnected)sourceButton.focus();else filter.focus();
+    if(sourceButton?.isConnected)sourceButton.focus();else focusSelect(filter);
     sourceButton=null;attempt=null;
   }
   function open(record,trigger){
@@ -329,7 +349,7 @@ export function mountBusinessFolders({root,$,form,adapter,signal,alive,decorateS
     which.value=record?.id||records.find(r=>filter.value==='f:'+nameOf(r))?.id||records[0].id;
     dest.restore(nameOf(record),!record);const menu=dest.select.closest('.order-toolbar-field');if(menu)menu.hidden=!record;else dest.select.hidden=!record;
     tools.hidden=bar.hidden=list.hidden=true;move.hidden=false;
-    if(record)dest.select.focus();else dest.input.focus();
+    if(record)focusSelect(dest.select);else dest.input.focus();
   }
   create.onclick=()=>open(null,create);
   cancel.onclick=()=>{if(!waiting){close();status.textContent='';}};
@@ -359,9 +379,9 @@ export function mountBusinessFolders({root,$,form,adapter,signal,alive,decorateS
       // the next edit, including the latest version after a folder move.
       await $('business-refresh').onclick();
       if(alive()&&records.some(r=>r.id===row.id&&r.revision===result.revision&&nameOf(r)===folder)){
-        close();filter.value=folder?'f:'+folder:'*';filtered();
+        close();filter.value=folder?'f:'+folder:'*';filter.dispatchEvent(new doc.defaultView.Event('change'));
         status.textContent=row.profile.name+' 사업장을 '+(folder||'미분류')+'로 이동했습니다.';
-        filter.focus();
+        focusSelect(filter);
       }else if(alive()){
         status.textContent='저장 후 목록을 확인하지 못했습니다. 다시 시도해 주세요.';
       }
@@ -453,7 +473,7 @@ export const businessDirectoryCss = `
 .mgmt-business .directory-move .business-tools>.btn{flex:1}
 .mgmt-business .directory-move .directory-field-label:has(+.directory-field select[hidden]){display:none}
 .mgmt-business .directory-move .directory-field:has(select[hidden]){margin-top:14px}
-@media(forced-colors:none){.mgmt-business :is(.directory-move-action,.directory-filter,.directory-field select,.directory-move select):focus-visible{outline:none}}
+@media(forced-colors:none){.mgmt-business :is([data-business-ref="business-add"],[data-business-ref="business-delete"],.directory-move-action,.directory-filter,.directory-field select,.directory-move select):focus-visible{outline:revert;outline-offset:revert}}
 .mgmt-business .field{max-width:100%}.mgmt-business form .business-tools:last-of-type{justify-content:flex-end}
 .ds .mgmt-business .site-sign{width:58px;height:58px;background:#eef3ff;color:#345de1;display:grid;place-items:center;border-radius:18px;overflow:hidden}
 .ds .mgmt-business .directory-item{padding:4px 10px 4px 2px;margin:12px 0;border:1px solid #e6eaf1;border-radius:20px;background:white;box-shadow:0 3px 14px #1e355307}

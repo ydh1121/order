@@ -1,3 +1,5 @@
+import {createCommonControlPaint} from './notification-preferences-ui.mjs';
+
 // Shared Q2 unit popup. The hidden select remains the model/change event adapter;
 // only this listbox owns pointer/keyboard presentation, never an OS option menu.
 export function getMenuPlacement(anchor, size, viewport, {gap = 4, inset = 8, align = 'start'} = {}) {
@@ -53,4 +55,61 @@ export function bindQuantityMenu(root,context){
  listen(document,'pointerdown',event=>{if(owner&&!owner.contains(event.target)&&!menu.contains(event.target))close();});listen(document,'focusin',event=>{if(owner&&!owner.contains(event.target)&&!menu.contains(event.target))close();});listen(document,'scroll',event=>{if(owner&&!menu.contains(event.target))close();},true);listen(view,'resize',()=>close());
  toolbar?.signal.addEventListener('abort',()=>{close({immediate:true});menu.remove();origin.remove();},{once:true});
  return {close,refresh(){close();root.querySelectorAll('.ui-quantity-choice').forEach(sync);}};
+}
+
+/** Keep the native select as the business value. The regular quantity-menu
+ * controller owns opening, viewport placement, keyboard selection and focus. */
+export function mountToolbarSelect(select, bindMenu, id, motion = 'spring') {
+  if (!select) return () => {};
+  const doc = select.ownerDocument, fieldLabel = select.labels?.[0];
+  const label = select.getAttribute('aria-label') || fieldLabel?.firstChild?.textContent?.trim() || '선택';
+  const host = doc.createElement('div'), choice = doc.createElement('div');
+  host.className = 'order-toolbar-field';
+  host.dataset.nativeSelect = '';
+  choice.className = 'ui-quantity-choice order-toolbar-choice';
+  const arrow = createCommonControlPaint(doc).chevron({size: 16, strokeWidth: 1.8, linecap: 'round', linejoin: 'round', focusable: false});
+  arrow.classList.add('order-toolbar-chevron');
+  arrow.setAttribute('aria-hidden', 'true');
+  select.before(host); host.append(choice); choice.append(select);
+  if (!bindMenu) { choice.append(arrow); return () => {}; }
+  const baseId = id; let index = 1;
+  while (doc.getElementById(id)) id = baseId + '-' + (++index);
+  const trigger = doc.createElement('button'), value = doc.createElement('span');
+  trigger.type = 'button'; trigger.id = id + '-trigger'; trigger.dataset.unitTrigger = '';
+  trigger.className = 'order-toolbar-trigger'; trigger.setAttribute('role', 'combobox');
+  trigger.setAttribute('aria-haspopup', 'listbox'); trigger.setAttribute('aria-expanded', 'false');
+  trigger.setAttribute('aria-controls', id); value.className = 'ui-quantity-label';
+  trigger.append(value, arrow); choice.append(trigger); select.hidden = true;
+  const previousFor = fieldLabel?.getAttribute('for');
+  if (fieldLabel) fieldLabel.htmlFor = trigger.id;
+  const lifetime = new doc.defaultView.AbortController();
+  const portal = host.closest('[popover],dialog[open]') || doc.body;
+  let closing;
+  function dismiss(popup, immediate) {
+    if (closing) {
+      if (!immediate) return;
+      closing.cancel(); closing = null;
+    }
+    const finish = () => {popup.hidden = true; popup.inert = false; popup.removeAttribute('aria-hidden'); popup.replaceChildren();};
+    const view = doc.defaultView;
+    if (immediate || popup.hidden || view.matchMedia('(prefers-reduced-motion: reduce)').matches || !popup.animate) {
+      finish(); return;
+    }
+    const style = view.getComputedStyle(popup);
+    popup.inert = true; popup.setAttribute('aria-hidden', 'true');
+    const exit = popup.animate([{opacity: style.opacity, transform: style.transform}, {opacity: 0, transform: 'scaleY(.94)'}],
+      {duration: 130, easing: 'ease-in', fill: 'both'});
+    closing = exit;
+    exit.finished.then(() => {if (closing === exit) {closing = null; finish(); exit.cancel();}}, () => {});
+  }
+  const menu = bindMenu(host, {toolbar: {id, label, portal, motion, dismiss: motion === 'spring' ? dismiss : null, signal: lifetime.signal}});
+  select.addEventListener('change', () => menu.refresh(), {signal: lifetime.signal});
+  menu.refresh();
+  return () => {
+    lifetime.abort(); select.hidden = false; host.replaceWith(select);
+    if (fieldLabel) {
+      if (previousFor == null) fieldLabel.removeAttribute('for');
+      else fieldLabel.htmlFor = previousFor;
+    }
+  };
 }

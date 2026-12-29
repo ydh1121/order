@@ -873,7 +873,7 @@ ${scope} dt{color:var(--cu-gray);font-weight:450}
 ${scope} dd{text-align:right;overflow-wrap:anywhere;color:#212c3d;font-weight:600}
 ${scope} .cu-count{display:inline-flex;align-items:center;color:var(--cu-blue);background:#edf3ff;border-radius:30px;padding:4px 8px;min-height:26px;font-size:13px;font-weight:650;white-space:nowrap}
 ${scope} .cu-result{display:flex;flex-direction:column;align-items:center;gap:var(--cu-section-gap);text-align:center;padding-top:clamp(32px,9vh,112px);max-width:360px;margin:0 auto;width:100%}
-${scope}:is([data-customer-screen=order-detail],[data-customer-screen=delivery-schedule],[data-customer-screen=trade-documents],[data-customer-screen=customer-orders]) button:focus-visible{outline:2px solid var(--cu-blue);outline-offset:2px}
+${scope}:is([data-customer-screen=order-detail],[data-customer-screen=delivery-schedule],[data-customer-screen=trade-documents],[data-customer-screen=customer-orders]) button:focus-visible{outline:revert;outline-offset:revert}
 ${scope} .cu-result>.cu-facts{width:100%;box-sizing:border-box;text-align:left;background:var(--cu-bg);padding:16px;border-radius:16px}
 ${scope} .cu-result>.cu-icon{border-radius:50%;padding:18px;background:#ecf2ff;color:var(--cu-blue);margin-bottom:4px}
 ${scope} .cu-result>.cu-icon svg{width:34px;height:34px}

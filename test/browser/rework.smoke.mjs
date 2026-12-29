@@ -125,9 +125,9 @@ async function functional(base){
      assert.ok(location.y>=location.ctaBottom);
     }else{
      row.memberResetPosition=location;
-     assert.equal(location.position,'fixed');
-     assert.ok(Math.abs(location.barBottom-location.height)<2);
-     assert.ok(location.y>=0&&location.bottom<=location.barTop);
+     assert.equal(location.position,'static');
+     assert.ok(location.barBottom<=location.y&&location.y>=location.ctaBottom);
+     assert.ok(location.y>=0&&location.bottom<=location.height+1);
     }
     assert.ok(Math.abs(location.center-location.viewport/2)<2);assert.equal(location.icons,1);
     await reset.click();await page.locator('#reset-input-confirm[open]').waitFor();
