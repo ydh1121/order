@@ -222,8 +222,8 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
       if(id==='manage.delivery'||id==='manage.payments')return mountManagementPanel({...args,adapter,
         onNavigate:target=>onNavigate({...target,panel:id})});
       if(id==='notifications')return mountNotifications({...args,...inbox,showPreferences:true,streamlined:true,
-        onRequestDetail:item=>onNavigate({screen:'notifications',selectedId:item.id}),
-        onOpenAll:()=>onNavigate({screen:'notifications'})});
+        onRequestDetail:item=>onNavigate({screen:'notifications',selectedId:item.id,panel:id}),
+        onOpenAll:()=>onNavigate({screen:'notifications',panel:id})});
       return renderProfile?.call(context,args);
     };
     menu.update(context);

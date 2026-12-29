@@ -132,7 +132,7 @@
     {
       "source": "web/styles.css",
       "output": "styles.css",
-      "sha256": "b2e557c6e7cb3be7f64071810a5dc806a419af956b7421f08158b066bacd9584"
+      "sha256": "3213c56320b223fc945d67f531990b4c2ce41115ebb450fcd334640edf910897"
     },
     {
       "source": "web/cadence-contract.mjs",
@@ -272,7 +272,7 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "d3768ddda145647d413e05a4761562317d80265cc7a8b7f0bd38f7d0157c5990"
+      "sha256": "cbbcfd53bb82b1b2fe2b9c393f70b182cc873256472c567c9f887c5c0ee56951"
     },
     {
       "source": "web/introduction.css",
@@ -347,7 +347,7 @@
     {
       "source": "web/notifications.mjs",
       "output": "notifications.mjs",
-      "sha256": "b6be962d09049066440e1035898efc5b122e39afd5aea146b6e8b1dcd7d02f46"
+      "sha256": "c696a3fc1f11db93257d3687f35d8bd3c00b48fa57cc3476de277cd7a4190e9f"
     },
     {
       "source": "web/saved-quote-panel.mjs",

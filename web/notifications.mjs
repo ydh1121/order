@@ -44,7 +44,7 @@ function notificationItems(response) {
  * Opening a list never marks anything read; opening one message uses the
  * adapter's revision/idempotency contract before updating unread counts. */
 const readersByAdapter=new WeakMap();
-export function mountNotifications({container, adapter, signal, createCommonControlPaint, mountToolbarSelect, mountNotificationPush, bindToolbarMenu, mode = 'preview', showPreferences = false, streamlined = false, onReturn, initialCategory = 'all', onCategory, detailOnly=false, selectedId=null, sampleDetail=false, onRequestDetail, onOpenAll, setUnread, now = () => Date.now(), timeZone = 'Asia/Seoul'} = {}) {
+export function mountNotifications({container, adapter, signal, createCommonControlPaint, mountToolbarSelect, mountNotificationPush, bindToolbarMenu, mode = 'preview', showPreferences = false, streamlined = false, onReturn, initialCategory = 'all', initialFocusId, onCategory, detailOnly=false, selectedId=null, sampleDetail=false, onRequestDetail, onOpenAll, setUnread, now = () => Date.now(), timeZone = 'Asia/Seoul'} = {}) {
   if (!container?.ownerDocument || typeof adapter?.request !== 'function' || !['preview', 'full'].includes(mode)) throw TypeError('RESEARCH_NOTIFICATIONS_CONTEXT');
   const document = container.ownerDocument, window = document.defaultView, controller = new AbortController();
   const operations = new Map(), listeners = [], timestamps = new Map();
@@ -275,7 +275,7 @@ export function mountNotifications({container, adapter, signal, createCommonCont
           content.append(node('p','선택한 알림을 확인할 수 없어요.','research-notifications-empty'));
           if(!detailOnly)returnToList();
         }
-      }else renderList();
+      }else renderList(initialFocusId);
       return true;
     } catch (error) {
       if (alive() && sequence === loadSequence) {

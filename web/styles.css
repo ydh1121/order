@@ -8,10 +8,8 @@ body{color:var(--ink);font:var(--type-body)/1.5 -apple-system,BlinkMacSystemFont
 button,input,select{font:inherit}
 button{cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.48}
-@scope to (.mgmt-business, .sq-all){
-button:focus-visible{outline:3px solid #89a7ff;outline-offset:2px}
-:where(input:not([type=checkbox]):not([type=radio]),select,textarea):focus{border-color:transparent;outline:2px solid var(--ui-input-focus);outline-offset:-2px;background:#fff;box-shadow:none}
-}
+button:where(:not(.mgmt-business *, .sq-all *)):focus-visible{outline:3px solid #89a7ff;outline-offset:2px}
+:where(input:not([type=checkbox]):not([type=radio]),select,textarea):not(:where(.mgmt-business *, .sq-all *)):focus{border-color:transparent;outline:2px solid var(--ui-input-focus);outline-offset:-2px;background:#fff;box-shadow:none}
 input:is([type=checkbox],[type=radio]):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 :is(input,select,textarea)[aria-invalid="true"]:focus-visible{outline-color:var(--ui-danger)}
 [hidden],.hidden{display:none!important}
@@ -890,9 +888,7 @@ dialog{color:var(--ui-title-color)}
 .ui-accordion__trigger[aria-expanded="true"] > .ui-chevron,details[open]>.ui-accordion__trigger > .ui-chevron{transform:rotate(-180deg)}
 .ui-dropdown__caret{transform:none!important;transition:none!important}
 .ui-field{min-width:0}.ui-field__label{display:block;margin:0 0 var(--ui-gap-label);color:var(--ui-title-color);font-size:var(--type-label);font-weight:var(--type-weight-field)}
-@scope to (.mgmt-business){
-.ui-field__control{min-height:var(--ui-control-height);border:1px solid var(--ui-border);border-radius:var(--ui-control-radius);background:#fff}
-}
+.ui-field__control:where(:not(.mgmt-business *)){min-height:var(--ui-control-height);border:1px solid var(--ui-border);border-radius:var(--ui-control-radius);background:#fff}
 .ui-field__control[aria-invalid="true"],.ui-accordion[data-error="true"]{border-color:var(--ui-danger)}
 .ui-required,.ui-error{color:var(--ui-danger)}
 .ui-error{margin:.4rem 0 0;font-size:var(--type-meta);line-height:1.5}
@@ -1106,7 +1102,7 @@ dialog .code1-validation-shake{animation:code1-validation-shake .30s ease both}
 .ui-copy-action[data-copy-align="end"]{justify-self:end;padding-inline:var(--ui-copy-edge)}
 .ui-copy-action:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* Copy/unlink preserve a neutral surface on pointer hover; keyboard focus remains. */
-@scope to (.mgmt-business){
+@scope (:root) to (.mgmt-business){
 .ui-phone-shell{display:flex;align-items:center;width:100%;min-width:0;gap:.25rem;padding:0 .5rem;border:1px solid var(--ui-border);border-radius:var(--ui-control-radius);min-height:var(--ui-control-height);background:white;line-height:1.45}
 .ui-phone-shell:focus-within{border-color:transparent;background:#fff;outline:2px solid var(--ui-input-focus);outline-offset:-2px;box-shadow:none}
 .ui-phone-shell[aria-invalid="true"]{border-color:var(--ui-danger);outline-color:var(--ui-danger)}
