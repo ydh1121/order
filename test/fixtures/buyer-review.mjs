@@ -193,7 +193,7 @@ async function mountBuyerPasses(container,signal){
   const sum=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source));
   check(signal);
   const hash=Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('');
-  if(hash!=='541f66eddab14ab1f1c3be23321f4e4ebb05988b3ecea420a3b3a4466f8edfc2')throw Error('PASS_STYLE_UNAVAILABLE');
+  if(hash!=='94c3ebcee050be650f19984e97cd22cba016d0626b0525c1be7cf6681567daed')throw Error('PASS_STYLE_UNAVAILABLE');
   const doc=container.ownerDocument,root=doc.createElement('div'),style=doc.createElement('style');
   root.className='product-panel-body research-scene-panel ds';
   root.dataset.appScreen='passes';root.dataset.appState='grid';
