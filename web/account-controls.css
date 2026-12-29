@@ -200,9 +200,9 @@
 :is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel [data-action=research-save-profile]{width:100%;min-height:48px}
 :is(#order-single,body[data-member-tools]) .account-avatar-note{display:block;margin:8px 0;color:var(--panel-muted);font-size:12px}
 :is(#order-single,body[data-member-tools]) .account-avatar-note:empty{display:none}
-:is(#order-single,body[data-member-tools]) .obm-panel .account-login-summary{display:grid;min-width:0;gap:4px;margin:0;padding:0;border:0;background:none;text-align:left}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-login-summary{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:4px;margin:0;padding:0;border:0;background:none;text-align:left}
 :is(#order-single,body[data-member-tools]) .obm-panel .account-login-summary dt{color:var(--panel-muted);font-size:var(--panel-caption);line-height:16px}
-:is(#order-single,body[data-member-tools]) .obm-panel .account-login-summary dd{margin:0;overflow-wrap:anywhere;line-height:20px;font-size:var(--panel-label);font-weight:650;letter-spacing:-.04em}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-login-summary dd{margin:0;min-width:0;text-align:left;overflow-wrap:anywhere;line-height:20px;font-size:var(--panel-label);font-weight:650;letter-spacing:-.04em}
 :is(#order-single,body[data-member-tools]) .obm-panel .account-section-label{font-size:var(--panel-label);line-height:24px;font-weight:700;margin:0}
 :is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel .account-section-label{margin:20px 0 8px}
 :is(#order-single,body[data-member-tools]) .obm-panel .account-personal-form{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0;padding:0}
