@@ -22,7 +22,7 @@
     {
       "source": "web/account-controls.css",
       "output": "account-controls.css",
-      "sha256": "ae681f4bedf0b1267aab5d5271e0b50288d7e6ed38894f862f5d09484f142d75"
+      "sha256": "7ec193530cf4b5ac597b53e6c5ed6fbd8d869c03784b576c101226abb2f98ed1"
     },
     {
       "source": "web/quote-controls.mjs",

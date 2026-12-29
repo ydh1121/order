@@ -176,7 +176,7 @@
   --panel-bg:#f5f7fa;--panel-muted:#596577;--panel-rule:#e7ebf1
 }
 :is(#order-single,body[data-member-tools]) .account-symbol{display:inline-block;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:inherit}
-:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel{min-width:0}
+:is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel{--workspace-ink-secondary:#333d4b;min-width:0}
 :is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel .account-identity{display:grid;gap:16px;padding:0;border:0}
 :is(#order-single,body[data-member-tools]) .obm-panel .research-account-panel .account-avatar{display:grid;grid-template-columns:1fr 72px 1fr;margin:0;align-items:center;gap:8px}
 :is(#order-single,body[data-member-tools]) .obm-panel .account-avatar .avatar-photo{grid-column:2;position:relative;width:72px;height:72px;padding:0;border-radius:50%;cursor:pointer}
