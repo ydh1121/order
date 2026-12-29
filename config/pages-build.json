@@ -347,7 +347,7 @@
     {
       "source": "web/notifications.mjs",
       "output": "notifications.mjs",
-      "sha256": "c696a3fc1f11db93257d3687f35d8bd3c00b48fa57cc3476de277cd7a4190e9f"
+      "sha256": "edcd64c9fc79e3ca7486904d645d9d60f685cafde0eb42342cf543823eee06a1"
     },
     {
       "source": "web/saved-quote-panel.mjs",
