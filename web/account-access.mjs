@@ -543,12 +543,13 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
     row.innerHTML=`<input type="checkbox" name="privacy-ack" autocomplete="off" required aria-errormessage="access-consent-error">${mark}<span>[필수] 개인정보 수집 및 이용 안내를 확인했습니다</span>`;
     const check=row.querySelector('input'),detail=terms.cloneNode(true);
     const feedback=root.querySelector('[data-consent-feedback]');
-    required.setAttribute('aria-errormessage',feedback.id);
-    check.setAttribute('aria-errormessage',feedback.id);
     detail.dataset.action='read-privacy';detail.dataset.section='privacy.4.2';
     detail.setAttribute('aria-label','개인정보 수집 및 이용 안내 보기');
     function sync(){
-      if(required.checked)terms.after(row,detail);
+      if(required.checked){
+        check.setAttribute('aria-errormessage',feedback.id);
+        terms.after(row,detail);
+      }
       else {check.checked=false;check.removeAttribute('aria-invalid');row.remove();detail.remove();}
     }
     required.addEventListener('change',()=>{feedback.hidden=true;sync();},{signal});
