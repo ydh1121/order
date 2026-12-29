@@ -181,7 +181,7 @@ export function bindCalculatorPeriod(methodHost,periodHost,kinds,commit,{
       if(rows?.length)periods.setOptions(rows,kinds[kind]+' 주기');
       else{
         const inactive=kind==='FIXED'?'협의':kind==='ONCE'?'주기 없음':'';
-        periods.setOptions([],'주문 주기 · '+(inactive||'방식 먼저 선택'),defaults?'':inactive);
+        periods.setOptions([],'주문 주기 · '+(inactive||'방식 먼저 선택'),defaults||kind==='ONCE'?'':inactive);
       }
     }
     method=kind;basis=next;

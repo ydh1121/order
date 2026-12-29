@@ -132,7 +132,7 @@
     {
       "source": "web/styles.css",
       "output": "styles.css",
-      "sha256": "56cb04f46cc39ef8bcbf2bd1a59378eed3e96c25af39a1f4d3c84f6373ed594e"
+      "sha256": "b2e557c6e7cb3be7f64071810a5dc806a419af956b7421f08158b066bacd9584"
     },
     {
       "source": "web/cadence-contract.mjs",
@@ -187,7 +187,7 @@
     {
       "source": "web/calculator-period.mjs",
       "output": "calculator-period.mjs",
-      "sha256": "a381a202edf21200f8c955f2681a983f729ede87103636d87195453c84da9775"
+      "sha256": "0008836ea00acf02ec86061fadf9492dd86514fc7cb7c45341288f7862caa316"
     },
     {
       "source": "web/simple-quote-ui.mjs",
@@ -272,7 +272,7 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "45cd7fc119a280e08ad4c4232c65b172e7d38e3a69377c4c1a5194b3349548a2"
+      "sha256": "d3768ddda145647d413e05a4761562317d80265cc7a8b7f0bd38f7d0157c5990"
     },
     {
       "source": "web/introduction.css",

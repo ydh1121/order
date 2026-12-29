@@ -489,6 +489,12 @@ try{
  });
  await check('S83_16_INLINE_FLEX_WEEK_MONTH_FIXED_ONCE_RAW_INTENT',async({p,row})=>{
   await known(p);await order(p,'FLEX','WEEK');assert.equal(await p.locator('#simple-order-dialog,#simple-order-edit').count(),0);await order(p,'FLEX','MONTH');assert.equal((await simple(p)).flexBasis,'MONTH');await order(p,'FIXED');assert.equal((await p.locator('#simple-consult-fixed').innerText()).trim(),'협의');await order(p,'ONCE');
+  const period=p.locator('#simple-flex-basis [role=listbox]');
+  assert.equal(await period.getAttribute('aria-disabled'),'true');
+  assert.equal(await period.getAttribute('aria-label'),'주문 주기 · 주기 없음');
+  assert.equal(await period.evaluate(el=>el.tabIndex),-1);
+  assert.equal(await period.textContent(),'');
+  assert.equal(await period.locator('[role=option]').count(),0);
   const data=(await envelope(p)).data;assert.equal(data.simpleQuote.preferredDate,'');assert.equal(data.simpleQuote.monthlyScope,'UNCONFIRMED');assert.deepEqual(data.allocations,[]);assert.deepEqual(data.locations,[]);for(const field of ['frequencyPerWeek','intervalWeeks','cadence','visitCount','deliveryQty'])assert.equal(Object.hasOwn(data.simpleQuote,field),false);row.dateStyle=await p.locator('#simple-preferred-date').evaluate(el=>({font:getComputedStyle(el.querySelector('input')).fontFamily,fontSize:getComputedStyle(el.querySelector('input')).fontSize,smallToken:getComputedStyle(el).getPropertyValue('--type-small').trim(),fontWeight:getComputedStyle(el.querySelector('input')).fontWeight,parts:[...el.querySelectorAll('input')].map(x=>({part:x.dataset.orderDatePart,width:x.getBoundingClientRect().width,height:x.getBoundingClientRect().height,color:getComputedStyle(x).color})),calendarWidth:el.querySelector('[data-order-calendar-open]').getBoundingClientRect().width}));assert.equal(row.dateStyle.calendarWidth,44);assert.equal(row.dateStyle.fontWeight,'650');assert.ok(row.dateStyle.parts.every(x=>x.width>0&&x.height===36));await capture(p,'candidate-inline-q4-1440');await p.setViewportSize({width:390,height:900});await capture(p,'candidate-inline-q4-390');
  },{width:1440});
  await check('S83_17_INLINE_CALENDAR_OPEN_NAV_CLOSE_ZERO',async({p})=>{
