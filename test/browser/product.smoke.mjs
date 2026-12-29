@@ -205,7 +205,7 @@ try{
   assert.equal(await page.locator('[data-line-qty]').inputValue(),'2');assert.match(await page.locator('#q2-total').innerText(),(approved0540?/16,000/:/13,333/),'50 eggs retain exact proportional cost with HALF_UP whole-won display');
   await page.reload();await stage('q2');assert.equal(await page.locator('[data-line-qty]').inputValue(),'2');assert.equal((await persisted()).lines[0].qty,'50');
   await chooseQuantityUnit(page.locator('[data-line-qty-unit]'),'each');assert.equal((await persisted()).lines[0].qty,'50');await page.locator('[data-line-qty]').fill('3600');await chooseQuantityUnit(page.locator('[data-line-qty-unit]'),'tray');assert.equal((await persisted()).lines[0].qty,'3600');assert.equal(await page.locator('[data-line-qty]').inputValue(),'120');
-  await page.locator('#q2-next').click();await page.locator('#add-site').click();await page.locator('#site-editor-dialog[open]').waitFor();
+  await page.locator('#section-q3 > .accordion-trigger[data-open=q3]').click();await page.locator('#add-site').click();await page.locator('#site-editor-dialog[open]').waitFor();
  });
  await check('P02_PHONE_KEYBOARD_02_EXPLICIT_3',async()=>{
   await page.locator('#site-name').fill('합성 QA 사업장 A');

@@ -43,7 +43,7 @@ const checkSelectors=['dialog[open] .q4-check-row','dialog[open] .q4-check-icon'
 async function captures(base,phase){const context=await newContext(base,phase),page=await context.newPage();page.setDefaultTimeout(10000);page.on('pageerror',e=>report.errors.push({phase,type:'PAGE_ERROR',message:String(e)}));
  for(const width of widths){await check(`${phase}_F01_MISSING_PICKS_${width}`,async()=>{await seed(page,base,fixture({count:0,allocations:false}));await stage(page,'q1');await page.locator('#add-line').click();await page.locator('#commit-sku').click();const geo=await capture(page,phase,'q1-missing',width,['#sku-dialog .picks','#sku-dialog .ui-choice','#sku-dialog .ui-field-title','#sku-dialog label']);if(phase==='after'){assert.ok(geo.data.filter(x=>x.selector==='#sku-dialog .picks').every(x=>x.style.outlineStyle==='none'||Number.parseFloat(x.style.outlineWidth)===0));assert.ok(await page.locator('#sku-dialog [aria-invalid="true"]').count()>0);}await page.locator('[data-pick="housing"][data-value="4"]').click();await page.keyboard.press('Tab');await capture(page,phase,'q1-partial-focus',width,['#sku-dialog .picks','#sku-dialog .ui-choice','#sku-dialog .ui-field-title']);await page.locator('#cancel-sku').click();await closed(page,'sku-dialog');});
  for(const [state,qty,price,unit]of [['empty','','','each'],['short','6','100','each'],['long','6050','10000','each'],['tray','6050','10000','tray'],['focused','6050','10000','each'],['error','','','each']])await check(`${phase}_F02_${state}_${width}`,async()=>{const data=fixture({count:0,allocations:false,quantity:qty});data.lines[0].price=price;await seed(page,base,data);await stage(page,'q2');if(unit==='tray')await chooseQuantityUnit(page.locator('[data-line-qty-unit]'),'tray');if(state==='focused')await page.locator('[data-line-qty]').focus();if(state==='error'){
-   await page.locator('#q2-next').click();
+   await page.locator('#section-q3 > .accordion-trigger[data-open=q3]').click();
    if(phase==='after'){
     // Q3 is a section heading. Only requesting a result validates the unfinished line.
     await page.locator('#section-q3[data-open="true"]').waitFor();
@@ -74,7 +74,7 @@ async function functional(base){const context=await newContext(base,'functional'
  await check('Q4_HEADING_COLLAPSES_WITHOUT_SUBMITTING_AN_UNVERIFIED_SITE',async()=>{
   await seed(page,base,fixture({count:1,quantity:'200',unit:'tray'}));await dnsReady(page);
   await stage(page,'q4');const before=await stored(page);
-  await page.locator('#q4-next').click();await page.locator('#section-q4[data-open="false"]').waitFor();
+  await page.locator('#section-q4 > .accordion-trigger[data-open=q4]').click();await page.locator('#section-q4[data-open="false"]').waitFor();
   assert.equal(await page.locator('dialog[open],#page-result.active').count(),0);
   assert.deepEqual((await stored(page)).allocations,before.allocations);
   await page.locator('#to-result').click();await page.locator('#site-editor-dialog[open]').waitFor();

@@ -399,7 +399,7 @@ export const quoteResultScreenCss = `
 [data-order-result]:not([data-selection=""]) [data-front=false]{height:calc(var(--detail)*.6592)}
 [data-order-result][data-selection=proposed] [data-front=false]{width:38.55%}
 [data-order-result][data-selection=current] [data-front=false]{left:52%;width:48%}
-[data-order-result]:not([data-selection=""]) [data-front=false] .oq-back-label{display:flex;align-items:center;visibility:visible;opacity:1;font-weight:700}
+[data-order-result]:not([data-selection=""]) [data-front=false] .oq-back-label{display:flex;align-items:center;visibility:visible;opacity:1}
 [data-order-result] [data-kind=current] .oq-back-label{justify-content:flex-start;padding-left:6%}
 [data-order-result] [data-kind=proposed] .oq-back-label{justify-content:flex-end;padding-right:20%}
 [data-order-result]:not([data-selection=""]) [data-front=true]{z-index:2;height:var(--detail);width:70%;border:3px solid;box-shadow:0 10px 24px rgba(44,87,184,.1)}

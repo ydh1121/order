@@ -97,7 +97,7 @@
     {
       "source": "web/index.html",
       "output": "index.html",
-      "sha256": "c8280f6a05fa01adde2240a739889a9908cd2af90663d7fdcda3aa516374596d"
+      "sha256": "b20c3840d3131fd00223a6eb78c3f5cf947a3bde3facd0c978045ff920bb5276"
     },
     {
       "source": "web/main.mjs",
@@ -252,7 +252,7 @@
     {
       "source": "web/quote-result-screen.mjs",
       "output": "quote-result-screen.mjs",
-      "sha256": "4a1f7ebba1dd1ea5ac19d141c1bbc0b9555320c56fd1e0bb7d7966adad4a254d"
+      "sha256": "4790ec5a221602f5b51aba05533efedb5002e0a24f445faf5b8de1974b409c84"
     },
     {
       "source": "web/magnetic-action.mjs",

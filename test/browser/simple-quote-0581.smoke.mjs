@@ -219,7 +219,7 @@ try{
  },{width:1440});
  await check('SIMPLE_Q4_HEADING_TOGGLES_WITHOUT_SUBMITTING',async({p})=>{
   await known(p);await region(p);await stage(p,'q4');
-  const heading=p.locator('#q4-next'),final=p.locator('#to-result');
+  const heading=p.locator('#section-q4 > .accordion-trigger[data-open=q4]'),final=p.locator('#to-result');
   const method=p.locator('#simple-order-kinds [role=listbox]'),basis=p.locator('#simple-flex-basis [role=listbox]');
   async function toggle(key,open){
    if(key)await p.keyboard.press(key);else await heading.click();
@@ -320,7 +320,7 @@ try{
   await unknownQ2(p,'23');assert.equal(await p.locator('#q2-lines legend').count(),0);assert.equal(await p.locator('[data-line-price]').count(),0);assert.equal(await p.locator('#q2-total').isVisible(),false);assert.match(await p.locator('#section-q2 .qcopy strong').innerText(),/예상 구매량/);
   for(const unit of ['tray','pack','each']){await chooseQuantityUnit(p.locator('[data-line-qty-unit]'),unit);await waitSimple(p,'unknownMonthly.unit',unit);assert.equal((await simple(p)).unknownMonthly.qty,'23');assert.equal((await inspect(p)).input.monthly.unit,unit);}
   const input=p.locator('[data-simple-unknown-qty]'),before=await raw(p),n=await writes(p);await input.evaluate(el=>{el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));el.value='24';el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertCompositionText',data:'24',isComposing:true}));});assert.equal(await raw(p),before);assert.equal(await writes(p),n);await input.evaluate(el=>el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'24'})));await waitSimple(p,'unknownMonthly.qty','24');
-  assert.equal((await simple(p)).unknownMonthly.budget,'');await p.locator('#q2-next').click();await p.locator('#simple-site-count').waitFor({state:'visible'});await stage(p,'q2');await p.locator('[data-simple-monthly-budget]').fill('999999999999');await waitSimple(p,'unknownMonthly.budget','999999999999');
+  assert.equal((await simple(p)).unknownMonthly.budget,'');await p.locator('#section-q3 > .accordion-trigger[data-open=q3]').click();await p.locator('#simple-site-count').waitFor({state:'visible'});await stage(p,'q2');await p.locator('[data-simple-monthly-budget]').fill('999999999999');await waitSimple(p,'unknownMonthly.budget','999999999999');
   const {view,purchase}=await noFalseProof(p);assert.equal(view.input.monthly.price,'');assert.equal(view.input.product.line.pack,'');assert.equal(purchase.currentPurchaseTotal,null);assert.equal(purchase.monthlyBudget,'999999999999');
   row.budgetLayout=[];
   for(const width of [320,390,768]){
@@ -490,14 +490,14 @@ try{
   const data=(await envelope(p)).data;assert.equal(data.simpleQuote.preferredDate,'');assert.equal(data.simpleQuote.monthlyScope,'UNCONFIRMED');assert.deepEqual(data.allocations,[]);assert.deepEqual(data.locations,[]);for(const field of ['frequencyPerWeek','intervalWeeks','cadence','visitCount','deliveryQty'])assert.equal(Object.hasOwn(data.simpleQuote,field),false);row.dateStyle=await p.locator('#simple-preferred-date').evaluate(el=>({font:getComputedStyle(el.querySelector('input')).fontFamily,fontSize:getComputedStyle(el.querySelector('input')).fontSize,smallToken:getComputedStyle(el).getPropertyValue('--type-small').trim(),fontWeight:getComputedStyle(el.querySelector('input')).fontWeight,parts:[...el.querySelectorAll('input')].map(x=>({part:x.dataset.orderDatePart,width:x.getBoundingClientRect().width,height:x.getBoundingClientRect().height,color:getComputedStyle(x).color})),calendarWidth:el.querySelector('[data-order-calendar-open]').getBoundingClientRect().width}));assert.equal(row.dateStyle.calendarWidth,44);assert.equal(row.dateStyle.fontWeight,'650');assert.ok(row.dateStyle.parts.every(x=>x.width>0&&x.height===36));await capture(p,'candidate-inline-q4-1440');await p.setViewportSize({width:390,height:900});await capture(p,'candidate-inline-q4-390');
  },{width:1440});
  await check('S83_17_INLINE_CALENDAR_OPEN_NAV_CLOSE_ZERO',async({p})=>{
-  await known(p);await order(p);const before=await raw(p),n=await writes(p),parts=await dateParts(p);await (await dateField(p)).locator('[data-order-calendar-open]').click();const next=p.locator('#order-common-calendar[open] [data-order-calendar-nav="1"]'),month=await p.locator('#order-calendar-title').innerText();assert.equal(await next.isEnabled(),true);await next.click();assert.notEqual(await p.locator('#order-calendar-title').innerText(),month);await p.locator('#order-common-calendar[open] [data-order-calendar-close]').click();await p.locator('#order-common-calendar').waitFor({state:'hidden'});assert.equal(await raw(p),before);assert.equal(await writes(p),n);assert.deepEqual(await dateParts(p),parts);await p.locator('#q4-next').click();await p.waitForFunction(()=>document.querySelector('#section-q4').dataset.open==='false');assert.equal(await raw(p),before);assert.equal(await writes(p),n);
+  await known(p);await order(p);const before=await raw(p),n=await writes(p),parts=await dateParts(p);await (await dateField(p)).locator('[data-order-calendar-open]').click();const next=p.locator('#order-common-calendar[open] [data-order-calendar-nav="1"]'),month=await p.locator('#order-calendar-title').innerText();assert.equal(await next.isEnabled(),true);await next.click();assert.notEqual(await p.locator('#order-calendar-title').innerText(),month);await p.locator('#order-common-calendar[open] [data-order-calendar-close]').click();await p.locator('#order-common-calendar').waitFor({state:'hidden'});assert.equal(await raw(p),before);assert.equal(await writes(p),n);assert.deepEqual(await dateParts(p),parts);await p.locator('#section-q4 > .accordion-trigger[data-open=q4]').click();await p.waitForFunction(()=>document.querySelector('#section-q4').dataset.open==='false');assert.equal(await raw(p),before);assert.equal(await writes(p),n);
  });
  await check('S83_18_SELECTED_DATE_ONE_SAME_ZERO_RELOAD_NEW_TAB_ZERO',async({p,context,row})=>{
   await known(p);await order(p);const before=await envelope(p),n=await writes(p),selected=await chooseDate(p);const saved=await envelope(p);assert.equal(saved.revision,before.revision+1);assert.equal(await writes(p),n+1);await chooseDate(p,selected);assert.equal(await writes(p),n+1);assert.deepEqual(await envelope(p),saved);await p.reload();await ready(p);assert.deepEqual(await envelope(p),saved);assert.equal(await writes(p),0);
   const tab=await context.newPage();await tab.goto(base+'/?mode=simple#/form');await ready(tab);assert.deepEqual(await envelope(tab),saved);assert.equal(await writes(tab),0);await stage(tab,'q4');assert.equal((await inspect(tab)).state.preferredDate,selected);await tab.close();row.selectedDate=selected;
  });
  await check('S83_19_PARTIAL_DATE_BLOCKS_NEXT_CLEAR_ONE_COMPLETE_ENTER_ONE',async({p})=>{
-  await known(p);await order(p);const selected=await chooseDate(p),before=await raw(p),n=await writes(p),field=await dateField(p);await field.locator('[data-order-date-part="month"]').fill('');await field.locator('[data-order-date-part="month"]').press('Enter');assert.equal(await raw(p),before);assert.equal(await writes(p),n);await p.locator('#q4-next').click();assert.equal(await p.locator('#section-q4').getAttribute('data-open'),'true');assert.equal((await dateParts(p)).month,'');assert.equal(await raw(p),before);
+  await known(p);await order(p);const selected=await chooseDate(p),before=await raw(p),n=await writes(p),field=await dateField(p);await field.locator('[data-order-date-part="month"]').fill('');await field.locator('[data-order-date-part="month"]').press('Enter');assert.equal(await raw(p),before);assert.equal(await writes(p),n);await p.locator('#section-q4 > .accordion-trigger[data-open=q4]').click();assert.equal(await p.locator('#section-q4').getAttribute('data-open'),'true');assert.equal((await dateParts(p)).month,'');assert.equal(await raw(p),before);
   await field.locator('[data-order-date-part="month"]').fill(String(Number(selected.split('-')[1])));
   await clearPreferredDay(p);assert.equal(await writes(p),n+1);
   await clearPreferredDay(p);await ready(p);assert.equal(await writes(p),n+1);
@@ -509,7 +509,7 @@ try{
   await clearPreferredDay(p);
   const before=await simple(p);
   await p.evaluate(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
-  await p.locator('#q4-next').click();
+  await p.locator('#section-q4 > .accordion-trigger[data-open=q4]').click();
   await p.waitForFunction(()=>document.querySelector('.accordion-trigger[data-open=q4]').getAttribute('aria-expanded')==='false');
   assert.deepEqual(await simple(p),before,'leaving the empty date field keeps the quote intact');
  });
@@ -552,7 +552,7 @@ try{
  });
 
  await check('S83_23_PENDING_Q4_NEXT_DATE_COMPOSITION_WITHOUT_TEXT_STAYS_LOCAL',async({p})=>{
-  await known(p);await order(p,'FLEX','MONTH');const n=await writes(p),parts=await dateParts(p);await holdSave(p);await p.locator('[data-simple-kind="FIXED"]').click();await p.waitForFunction(()=>document.documentElement.dataset.storagePending==='true');await p.locator('#q4-next').click();
+  await known(p);await order(p,'FLEX','MONTH');const n=await writes(p),parts=await dateParts(p);await holdSave(p);await p.locator('[data-simple-kind="FIXED"]').click();await p.waitForFunction(()=>document.documentElement.dataset.storagePending==='true');await p.locator('#section-q4 > .accordion-trigger[data-open=q4]').click();
   const year=(await dateField(p)).locator('[data-order-date-part="year"]');await year.evaluate(el=>{el.focus();el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));});assert.deepEqual(await dateParts(p),parts);await releaseSave(p);await waitSimple(p,'orderKind','FIXED');assert.equal(await p.locator('#section-q4').getAttribute('data-open'),'true');assert.equal(await writes(p),n+1);assert.equal((await simple(p)).preferredDate,'');
   await year.evaluate(el=>el.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:''})));await ready(p);assert.equal(await writes(p),n+1);
  });
