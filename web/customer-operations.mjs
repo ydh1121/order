@@ -119,7 +119,7 @@ export function renderOrderOperations({status,select,button,reference=()=>'',con
 export function prepareOrderPage(page,route,{signal,navigate,openPassOrder}){
   const doc=page.ownerDocument;
   const documents=route.screen==='trade-documents';
-  const ops=page.querySelector('[data-purchase-operations]'),shell=ops?.closest('.page');
+  const ops=page.querySelector('[data-purchase-operations]'),shell=ops?.closest('.page,[data-customer-screen=customer-orders]');
   if (!shell) throw Error('PURCHASE_OPERATIONS_MISSING');
   const head=doc.createElement('div'),title=doc.createElement('h1');
   head.className='page-title';title.textContent=documents?'거래 문서':'주문 내역';head.append(title);
@@ -137,7 +137,7 @@ export function prepareOrderPage(page,route,{signal,navigate,openPassOrder}){
     const reference=ops.querySelector('[data-cash-reference]');if(reference)reference.style.display='none';
   } else {
     button('오더 패스로 주문',openPassOrder,true);
-    button('내 오더 패스',()=>navigate({screen:'passes',state:'grid'}));
+    button('내 오더 패스',navigate&&(()=>navigate({screen:'passes',state:'grid'})));
   }
   const status=ops.querySelector('[data-order-status]');
   status.textContent='주문을 불러오는 중이에요.';
@@ -169,7 +169,8 @@ export function orderControls(shell,{read,adapter,onOrders,syncReference}){
       button.disabled=button.hidden;
     }
     syncReference?.(actions);
-    field('[data-order-documents-open]').disabled=!item||Array.isArray(item.actions)&&!actions.includes('documents');
+    const documents=field('[data-order-documents-open]');
+    if(documents)documents.disabled=!item||Array.isArray(item.actions)&&!actions.includes('documents');
   };
   const render=()=>{
     const {orders}=read(),selected=select.value||adapter?.selectedPurchaseId;
@@ -254,12 +255,12 @@ export function mountOrderHistory(shell,{adapter,navigate,signal}){
     for(let i=0;i<6;i++)thumb.append(el('i'));
     text.prepend(thumb);
     detail.append(box('cu-bar',el('span','cu-note',date),badge),text);
-    const view=btn('거래 문서',()=>{
+    const view=btn('거래 문서',open?()=>{
       if(!selectOrder(item))return;
       dismiss();container.append(owner);owner.hidden=false;form.hidden=true;
       if(open.disabled)return dismiss();
       open.click();
-    });
+    }:null);
     const manage=btn('주문 관리',()=>{
       if(busy())return;
       if(expanded===manage)return dismiss();
@@ -291,7 +292,7 @@ export function mountOrderHistory(shell,{adapter,navigate,signal}){
     const pending=busy();
     if(refresh&&!pending){refresh=false;filter();}
     tools.inert=pending;
-    for(const control of results.querySelectorAll('.cu-order-open,.cu-order>.cu-actions button'))control.disabled=pending;
+    for(const control of results.querySelectorAll('.cu-order-open,.cu-order>.cu-actions button'))control.disabled=pending||!control.onclick;
     if(receipt.hidden)share.clear();
     else if(receipt.querySelector('[data-document-id]').textContent!==select.value)receipt.hidden=true;
     else receipt.scrollIntoView?.({block:'nearest'});
@@ -432,7 +433,7 @@ export function mountDocumentList(shell,{bindToolbarMenu,mountToolbarSelect,sign
 // Scope support replies to the buyer and balance. Never write a payment marker into an order.
 const paymentChecks=new WeakMap();
 
-export function mountCustomerOperations(page,route,{adapter,navigate,signal,renderContent}){
+export function mountCustomerOperations(page,route,{adapter,navigate,canNavigate,signal,renderContent}){
   const doc=page.ownerDocument,win=doc.defaultView,life=new win.AbortController();
   const {el,btn,box,facts,icon,style}=ui(doc);
   const {screen,state}=route;
@@ -443,7 +444,7 @@ export function mountCustomerOperations(page,route,{adapter,navigate,signal,rend
   if(signal?.aborted){dispose();return dispose;}
   signal?.addEventListener('abort',dispose,{once:true});
   const alive=()=>!life.signal.aborted&&root.parentNode===page;
-  const go=(screen,state)=>navigate?()=>navigate({screen,state}):null;
+  const go=(screen,state)=>navigate&&(!canNavigate||canNavigate(screen,state))?()=>navigate({screen,state}):null;
   const home=go('store-home','normal'),orders=go('customer-orders','list'),documents=go('trade-documents','list');
   const booking=go('consultation','choose');
   const action=(label,run)=>btn(label,run,'primary');
@@ -813,6 +814,24 @@ export function mountCustomerOperations(page,route,{adapter,navigate,signal,rend
         items,btn,box,facts,action,note,group,row,heading,render,hero,result,request,
         empty,denied,home,orders,booking,alive,signal:life.signal,orderView,deliveryView,documentView,consultationForm
       });
+      if(screen==='customer-orders'&&state==='list'){
+        // This projection has no payment, receipt, cancellation or document transport.
+        // Reuse the order owner's card, selection, search and filters without action grants.
+        root.innerHTML=renderOrderOperations({
+          status:()=>'<p class="muted" data-order-status role="status" aria-live="polite"></p>',
+          select:()=>'<label hidden><select data-order-select></select></label>',
+          button:()=>''
+        });
+        const shell=prepareOrderPage(page,route,{signal:life.signal});
+        const history=mountOrderHistory(shell,{adapter,navigate,signal:life.signal});
+        const select=shell.querySelector('[data-order-select]');
+        const controls=orderControls(shell,{adapter,onOrders:history.orders,
+          read:()=>({orders:items,item:items.find(item=>item.id===select.value),actions:[]})});
+        select.onchange=()=>{adapter.selectedPurchaseId=select.value;controls.sync();};
+        controls.render();
+        shell.querySelector('[data-order-status]').textContent=items.length?'저장된 주문 정보입니다.':'조건에 맞는 주문이 없어요.';
+        return;
+      }
       if(screen==='customer-orders')return recurringView(items);
       if(screen==='delivery-schedule')return deliveryView(ordersForDelivery(items).filter(entry=>/^\d{4}-\d{2}-\d{2}$/.test(entry.day)));
       const selected=items.find(item=>item.id===adapter.selectedPurchaseId);

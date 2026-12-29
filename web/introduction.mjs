@@ -12,7 +12,7 @@ import {mountServiceCenter} from './service-center.mjs';
 import {mountCustomerOperations,orderDetailRoute} from './customer-operations.mjs';
 import {createCommonControlPaint,sharedArrowCss} from './notification-preferences-ui.mjs';
 import {createFieldControls} from './address-ui.mjs';
-import {bindQuantityMenu} from './quantity-menu.mjs';
+import {bindQuantityMenu,mountToolbarSelect} from './quantity-menu.mjs';
 import {mountBusinessDirectory,businessDirectoryCss,savedBusinessActionsCss,memberFormCss} from './business-directory.mjs';
 import * as regions from './region-reference.mjs';
 
@@ -115,12 +115,15 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
       function show(route,restoreParent){
         const {container,back,signal}=openPage();
         previous.restoreParent=restoreParent;
+        const canNavigate=(screen,state)=>buyer()&&(
+          screen==='help-center'&&['issue','contact'].includes(state)||
+          screen==='delivery-schedule'&&state==='calendar'||
+          screen==='customer-orders'&&state==='list'||
+          screen==='order-detail'&&purchases.selectedPurchaseId
+        );
         function navigate(next){
           if(signal.aborted)return false;
-          const form=next.screen==='help-center'&&['issue','contact'].includes(next.state);
-          const calendar=next.screen==='delivery-schedule'&&next.state==='calendar';
-          const detail=next.screen==='order-detail'&&purchases.selectedPurchaseId;
-          if(!buyer()||!(form||calendar||detail)){
+          if(!canNavigate(next.screen,next.state)){
             previous.restoreSupport=()=>{
               if(!company.isConnected)return;
               company.click();unavailable();opener.focus({preventScroll:true});
@@ -131,7 +134,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
           win.history.pushState({memberView:true},'',win.location.href);
           show(next,()=>buyer()?show(route,restoreParent):leavePage());
         }
-        const options={adapter:purchases,signal,back,navigate};
+        const options={adapter:purchases,signal,back,navigate,canNavigate,bindToolbarMenu:bindQuantityMenu,mountToolbarSelect};
         if(route.screen==='help-center')mountServiceCenter(container,route,options);
         else mountCustomerOperations(container,route,options);
       }

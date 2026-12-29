@@ -82,7 +82,7 @@
     {
       "source": "web/app.mjs",
       "output": "app.mjs",
-      "sha256": "39fa74a78ae9640f562a5d3aefcd53c2f1d1ec2816407b227c1fdbea05f6d282"
+      "sha256": "e32cdc31d1f6d121a813c9b0613ab561d7425a75ebb68eb8870d4dfb3f6b3add"
     },
     {
       "source": "web/common-ui.mjs",
@@ -272,7 +272,7 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "d92c0574d2777a853bc0cd1c5d9becc2bfcc60db40aa8da581bd1bd0b8b1d0fc"
+      "sha256": "1a0bd1e6450a053c8c82d2d7e5c1817d3aeb0aa35dac8874084683af96aba1d4"
     },
     {
       "source": "web/introduction.css",
@@ -317,7 +317,7 @@
     {
       "source": "web/customer-operations.mjs",
       "output": "customer-operations.mjs",
-      "sha256": "daa8dccddfa5822c54d3e889a54c92ffe37bc60dbd1ee2b3faac92dca97cd58b"
+      "sha256": "29b4bd5d0c2db17a6e99a847440c4635017827f7ce615f0d4693eee7636077b0"
     },
     {
       "source": "web/service-center.mjs",
