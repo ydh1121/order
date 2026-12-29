@@ -563,9 +563,9 @@ export const businessDirectoryCss = `
 .ds .mgmt-business .business-card>strong{font-size:17px;color:#1c263a;white-space:normal}
 .ds .mgmt-business .business-card>span:last-child{color:#697389;font-size:13px;line-height:1.5}
 .ds .mgmt-business .directory-move-action{font-size:13px;border-radius:10px;background:#f4f7fc;min-height:36px;padding:0 10px}
-.ds .mgmt-business .order-toolbar-field{min-width:0;flex:1;width:100%}.ds .mgmt-business .order-toolbar-trigger{width:100%;background:#f6f8fb;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;border:0;padding:0 14px;border-radius:12px;font-size:15px}
+.ds .mgmt-business .order-toolbar-field{min-width:0;flex:1;width:100%}.ds .mgmt-business .order-toolbar-trigger{min-height:48px}
 .ds .mgmt-business .order-toolbar-trigger span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds .mgmt-business .order-toolbar-trigger svg{flex:none}
-.ds .mgmt-business form .field{margin:10px 0;width:100%;display:block}.ds .mgmt-business .business-tools{gap:8px}.ds .mgmt-business .business-tools .btn{border-radius:12px;font-weight:600}
+.ds .mgmt-business form .field{margin:10px 0;width:100%;display:block}.ds .mgmt-business .business-tools{gap:8px}.ds .mgmt-business .business-tools .btn{width:auto;border-radius:12px;font-weight:600}
 .ds .store-empty{padding:52px 20px;text-align:center;background:#f6f8fc;border-radius:22px;margin-top:24px;word-break:keep-all}.ds .store-empty p{font-size:14px;line-height:1.6;color:#68758a}
 .ds .mgmt-business form .ui-phone-shell{display:flex;align-items:center;gap:6px;max-width:100%;width:100%;padding:0 15px;box-sizing:border-box;border-radius:14px;background:#f2f4f7;min-height:56px}
 .ds .mgmt-business form .ui-phone-shell input.ui-phone-part{flex:1;min-width:0;width:25%;padding:0;border:0;border-radius:0;background:transparent;text-align:center;box-shadow:none}
@@ -573,7 +573,7 @@ export const businessDirectoryCss = `
 .ds .mgmt-business form .ui-phone-shell:focus-within{outline:2px solid #345ce4;background:white}
 .ds .mgmt-business form .field>span:first-child{display:block;margin:0 0 6px;font-weight:600;font-size:14px;color:#354155}
 .ds .mgmt-business form .field{margin:16px 0}
-.ds .mgmt-business form :is(h2,[data-business-ref=business-title]){font-size:24px;margin:0 0 20px}
+.ds .mgmt-business form :is(h2,[data-business-ref=business-title]){font-size:24px;font-weight:700;line-height:1.4;margin:0 0 20px}
 `;
 
 // The directory supplies records. Only the quote owner can commit the selection.

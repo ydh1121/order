@@ -52,7 +52,7 @@
     {
       "source": "web/business-verification.css",
       "output": "business-verification.css",
-      "sha256": "fa5913e702d1fe0fa8b21a5d9c115fe33ecc01421632b90489abe18e2ca9cf03"
+      "sha256": "5b02b358125e869f6625030992e95b978e19bf45d1e67e6929d2150d5a3537b1"
     },
     {
       "source": "web/business-verification.mjs",
@@ -307,7 +307,7 @@
     {
       "source": "web/business-directory.mjs",
       "output": "business-directory.mjs",
-      "sha256": "6031e66e8b746f855e09af1bc019fb280816cd7e275e570c3584de68da73b566"
+      "sha256": "3dc443137fc2083e6c69c1a949e6dbe6b7dc820ef05bcac26a2b8459533cdca2"
     },
     {
       "source": "web/issued-pass.mjs",
