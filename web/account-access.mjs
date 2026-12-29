@@ -819,6 +819,7 @@ export function createAccountAccess(root,{signIn,policies}={}){
     if(opener){
       find('.access-body').hidden=true;
       find('[name=password]').type='password';
+      find('.password-eye').setAttribute('aria-label','비밀번호 표시');
       find('.password-eye').setAttribute('aria-pressed','false');
       session={checks:{},jump:opener.dataset.section,draft:{
         required:find('[name=required-consent]').checked,privacyAck:!!find('[name=privacy-ack]')?.checked,
@@ -880,6 +881,7 @@ export function createAccountAccess(root,{signIn,policies}={}){
     if(action==='password-visibility'){
       const password=find('[name=password]'),reveal=password.type==='password';
       password.type=reveal?'text':'password';
+      button.setAttribute('aria-label',password.type==='password'?'비밀번호 표시':'비밀번호 숨기기');
       button.setAttribute('aria-pressed',String(reveal));
       return;
     }

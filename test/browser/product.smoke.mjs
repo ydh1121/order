@@ -129,7 +129,9 @@ try{
   await password.fill('local-input-sentinel');
   const eye=sheet.locator('[data-action=password-visibility]');
   await eye.click();assert.equal(await password.getAttribute('type'),'text');
+  assert.equal(await eye.getAttribute('aria-label'),'비밀번호 숨기기');
   await eye.click();assert.equal(await password.getAttribute('type'),'password');
+  assert.equal(await eye.getAttribute('aria-label'),'비밀번호 표시');
   await submit.click();
   assert.match(await sheet.locator('.access-notice').innerText(),/연결되지 않았/);
   assert.equal(await page.locator('.header [data-authenticated=true]').count(),0);
@@ -183,6 +185,7 @@ try{
   await sheet.locator('[data-action=back]').click();
   assert.equal(await terms.evaluate(n=>n===document.activeElement),true);
   assert.equal(await sheet.locator('[name=password]').inputValue(),'');
+  assert.equal(await eye.getAttribute('aria-label'),'비밀번호 표시');
   assert.deepEqual(attempts,[]);page.off('request',observe);
   assert.equal(await page.evaluate(()=>/local-input-sentinel|synthetic-member/.test(JSON.stringify([location.href,history.state,localStorage,sessionStorage]))),false);
   assert.equal(await page.locator('#page-form.active').count(),0);
