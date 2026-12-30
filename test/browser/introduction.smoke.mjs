@@ -204,6 +204,11 @@ try{
   await access.locator('[data-action=submit-login]').click();
   await access.locator('[name=email]:focus').waitFor();
   const email=access.locator('[name=email]'),options=access.locator('.ui-email-suggestions [role=option]');
+  const motion=await email.evaluate(el=>{
+    const field=el.closest('.t-input');
+    return [field.classList.contains('is-error'),getComputedStyle(field).animationName,matchMedia('(prefers-reduced-motion: reduce)').matches];
+  });
+  assert.deepEqual(motion.slice(0,2),[true,motion[2]?'none':'t-input-shake']);
   // Pasting uses the shared editor rather than a native input event.
   await email.evaluate(el=>{
     const data=new DataTransfer();data.setData('text/plain','sample@na');

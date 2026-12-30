@@ -764,10 +764,10 @@ export function createAccountAccess(root,{signIn,policies}={}){
       const duration=now()==='login'?5000:now()==='signup'&&input.name==='email'?2500:1800;
       timers.set(input,setTimeout(()=>{wrapper.classList.remove('shows-message');timers.delete(input);},duration));
     }
-    if(message&&shake&&!reduced())wrapper.querySelector('.input-shell').animate({
-      transform:['translateX(0)','translateX(6px)','translateX(-6px)','translateX(4px)','translateX(0)'],
-      offset:[0,.2857,.5714,.7857,1]
-    },280);
+    const target=wrapper.querySelector('.t-input');
+    target.classList.toggle('is-error',!!message);
+    target.classList.remove('is-shaking');
+    if(message&&shake&&!reduced()){void target.offsetWidth;target.classList.add('is-shaking');}
     return !message;
   }
   function submit(){

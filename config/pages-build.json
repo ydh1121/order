@@ -23,7 +23,7 @@
     {
       "source": "web/account-controls.css",
       "output": "account-controls.css",
-      "sha256": "d512b818bba68bb05d04f67514233b8a5c268c7f5b9285bbc706c710ab0a347f"
+      "sha256": "5dde2ed642390f58204dfda0ac3305a08ed8d36c4cb1d69711cc49ea1e21d89e"
     },
     {
       "source": "web/quote-controls.mjs",
@@ -33,12 +33,12 @@
     {
       "source": "web/account-access.css",
       "output": "account-access.css",
-      "sha256": "fff099eeb61cae46eeb011bf4b8f707996f262ed0f35012dd8e0623295b45fff"
+      "sha256": "e85f51f75843223cc9eddbda08fc48118ffba4dda96cc8d6f545087b9898705a"
     },
     {
       "source": "web/account-access.mjs",
       "output": "account-access.mjs",
-      "sha256": "5799a8d51895be86e9d31eb89bad4094cddbec02d10206c009ae277143b1037c"
+      "sha256": "fc581044e636fc2c13baefcda4c1d61aa3ac2c991e46d7373060f7e3e338947a"
     },
     {
       "source": "web/quote-controls.css",
