@@ -293,7 +293,7 @@ function mountBuyerTools(){
     .replaceAll('#order-single[data-member-tools]','body[data-member-tools]:not(:has(#app:not([hidden]) #page-home.active))')
     .replaceAll('#order-app-quote #page-form.active','#app:not([hidden]) #page-form.active');
   style.textContent=quickToolsBaseCss+(quickToolsCss+body).replaceAll('#order-single','body[data-member-tools]')
-    .replaceAll('.research-quick','[data-product-gooey]')+eggMarketChartCss+passOrderCss+orderSelectCss+
+    +eggMarketChartCss+passOrderCss+orderSelectCss+
     'body>:is(#pass-order-dialog,#egg-market-chart,[data-product-gooey]){font:var(--type-label)/1.55 var(--font);letter-spacing:normal}'+
     'body[data-member-tools]:has(>.research-drawer)>[data-product-gooey]{display:none}'+
     'html:has(body>:is(#pass-order-dialog,#egg-market-chart)[open],body[data-member-tools]>.research-drawer){overflow:hidden;scrollbar-gutter:auto}'+

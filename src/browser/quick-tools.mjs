@@ -244,8 +244,7 @@ export const quickToolsBadgeCss=String.raw`#order-single{
   --dial-right:max(env(safe-area-inset-right,0px),clamp(18px,6.4%,40px),calc(50% - 280px));
   --dial-bottom:max(25px,env(safe-area-inset-bottom,0px))
 }
-#order-app-page .ob.member .ob-quick.pm-gooey-menu,
-#order-single .research-quick{
+#order-single [data-product-gooey]{
   position:fixed;top:auto;left:auto;right:var(--dial-right);bottom:calc(var(--dial-bottom) + var(--bar-lift,0px));z-index:12
 }
 #order-single[data-member-tools]::after{content:"";display:block;height:calc(64px + var(--dial-bottom))}
@@ -257,12 +256,13 @@ html:has(#order-single[data-member-tools]){scroll-padding-bottom:calc(96px + env
 #order-single[data-member-tools]:not(:has(>.research-drawer)) .oq-lock .oq-lock-consult{
   width:auto;margin-inline:var(--customer-inset,24px) calc(var(--customer-inset,24px) + 58px)
 }
-#order-single .research-quick{--pm-gooey-ink:white}
-#order-single .research-quick .pm-gooey-surface>g{filter:none}
-#order-single .research-quick>.pm-gooey-trigger{display:grid;place-items:center;position:relative;width:46px;height:46px;padding:0;border:0;border-radius:50%;color:white;background:none}
-#order-single .research-quick .pm-gooey-action{color:white}
-#order-single .research-quick .t-badge-dot{color:white;background:#bf2e43}
-#order-single .research-quick[inert] .pm-gooey-action{visibility:hidden!important}
+#order-single [data-product-gooey]{--pm-gooey-ink:white}
+#order-single [data-product-gooey] .pm-gooey-surface>g{filter:none}
+.ob-quick>button{position:relative;width:46px;height:46px;border:1px solid #e5e8ef;border-radius:100%;background:white;color:var(--ob-blue);display:grid;place-items:center;box-shadow:0 1px 4px #20272b12;cursor:pointer}
+#order-single .research-quick>.pm-gooey-trigger{display:grid;place-items:center;position:relative;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:none}
+#order-single [data-product-gooey] :is(.pm-gooey-trigger,.pm-gooey-action){color:white}
+#order-single [data-product-gooey] .t-badge-dot{color:white;background:#bf2e43}
+#order-single [data-product-gooey][inert] .pm-gooey-action{visibility:hidden!important}
 /* Transitions.dev 03-notification-badge. The badge owns its pop; the bell stays still. */
 #order-single{--badge-slide-dur:260ms;--badge-pop-dur:500ms;--badge-pop-close-dur:180ms;--badge-fade-dur:400ms;--badge-fade-close-dur:180ms;--badge-blur:2px;--badge-offset-x:-8.2px;--badge-offset-y:12.4px;--badge-slide-ease:cubic-bezier(0.22,1,0.36,1);--badge-pop-ease:cubic-bezier(0.34,1.36,0.64,1);--badge-close-ease:cubic-bezier(0.4,0,0.2,1)}
 @keyframes t-badge-slide-in {
@@ -303,10 +303,10 @@ html:has(#order-single[data-member-tools]){scroll-padding-bottom:calc(96px + env
 @media (prefers-reduced-motion: reduce) {
   .t-badge, .t-badge-dot { animation: none !important; transition: none !important; }
 }
-:is(#order-app-page .ob,#order-single .research-quick) .quick-unread.t-badge{top:-4px;right:-4px;min-width:0;padding:0;border:0;background:transparent;line-height:1;will-change:auto}
+:is(#order-app-page .ob,#order-single [data-product-gooey]) .quick-unread.t-badge{top:-4px;right:-4px;min-width:0;padding:0;border:0;background:transparent;line-height:1;will-change:auto}
 #order-app-page .ob .quick-unread[data-badge-reset],#order-app-page .ob .quick-unread[data-badge-reset] .t-badge-dot{animation:none;transition:none}
-:is(#order-app-page .ob,#order-single .research-quick) .quick-unread .t-badge-dot{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:20px;height:20px;padding:0;border:0;border-radius:999px;font:600 11px/1 var(--font,Pretendard);font-variant-numeric:tabular-nums;will-change:auto}
-:is(#order-app-page .ob,#order-single .research-quick) .quick-unread .t-badge-dot[data-capped=true]{font-size:9px}
+:is(#order-app-page .ob,#order-single [data-product-gooey]) .quick-unread .t-badge-dot{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:20px;height:20px;padding:0;border:0;border-radius:999px;font:600 11px/1 var(--font,Pretendard);font-variant-numeric:tabular-nums;will-change:auto}
+:is(#order-app-page .ob,#order-single [data-product-gooey]) .quick-unread .t-badge-dot[data-capped=true]{font-size:9px}
 `;
 
 export const quickToolsColumn=String.raw`      --customer-width:480px;
