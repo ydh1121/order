@@ -273,7 +273,7 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "245da0dbff0647bb4889790f8c6969aa3ab66c67c764dc5f3e6981145f175c2c"
+      "sha256": "15076b9db06c2cf4fcca02dfb8b9f64d7375ce1375b44847b4929470ba7b5ccc"
     },
     {
       "source": "web/introduction.css",
@@ -308,7 +308,7 @@
     {
       "source": "web/business-directory.mjs",
       "output": "business-directory.mjs",
-      "sha256": "caa011adacee634059a7243490c912a875e0c0934a684c92e4c6c8de82c28e3d"
+      "sha256": "a146127c913f17e705a459f3468b41edc9c92554cdbccb8328d58abb3517eed3"
     },
     {
       "source": "web/issued-pass.mjs",
