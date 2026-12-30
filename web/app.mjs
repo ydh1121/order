@@ -22,7 +22,7 @@ import {installRegularQuoteUI,CODE1_UI,CODE1_ORDER_VALIDATION,CODE1_ORDER_ERRORS
 import {regionSelection,listRegionRoots,listRegionLeaves} from './region-reference.mjs';
 import {addressFields,addressStatus,addressLines} from './address-contract.mjs';
 import {createAddressEditor} from './address-ui.mjs';
-import {mountQuoteLock,quoteLockMarkup,mountQuoteModePresentation,paintOneTimeOrders,focusQuoteStage,simpleSkuAction,showAddressReselection,focusQuotePhoneField,siteHeading,deliveryActions,deliverySubtitle,deliverySummary,bindSimplePriceViewport} from './quote-controls.mjs';
+import {choiceCheck,mountQuoteLock,quoteLockMarkup,mountQuoteModePresentation,paintOneTimeOrders,focusQuoteStage,simpleSkuAction,showAddressReselection,focusQuotePhoneField,siteHeading,deliveryActions,deliverySubtitle,deliverySummary,bindSimplePriceViewport} from './quote-controls.mjs';
 import {blankSimpleQuote,projectSimpleQuote,upgradeSimpleQuote,
 projectSimpleInput,inspectSimpleQuote as inspectSimpleDraft} from './simple-quote-contract.mjs';
 import {evaluateDate} from './order-date.mjs';
@@ -848,7 +848,7 @@ function renderSimpleQ1(){
  for(const group of editor.querySelectorAll(':scope > .subheading,:scope > .picks'))group.hidden=editingUnknown;
  $('simple-unknown-selection').hidden=!editingUnknown;$('simple-spec-unknown').hidden=editingUnknown;
  if(!$('simple-consultation-interest')){
-  const row=document.createElement('label');row.id='simple-consultation-row';row.className='q4-check-row';row.innerHTML='<input type="checkbox" id="simple-consultation-interest"><span class="q4-check-icon" aria-hidden="true">✓</span><span class="q4-check-copy">상담을 요청하고 싶어요</span>';$('added-lines').after(row);
+  const row=document.createElement('label');row.id='simple-consultation-row';row.className='q4-check-row order-choice-row';row.innerHTML='<input type="checkbox" id="simple-consultation-interest"><span class="q4-check-icon order-choice-mark" aria-hidden="true">'+choiceCheck+'</span><span class="q4-check-copy">상담을 요청하고 싶어요</span>';$('added-lines').after(row);
   $('simple-consultation-interest').onchange=async event=>{
    const checked=event.target.checked;
    if(editorMode==='edit'){editing.consultationInterest=checked;skuConsultationAdvance=checked;return;}
@@ -1416,7 +1416,7 @@ $('q3-sites').addEventListener('click',e=>{
 
 });
 const CONTACT_COPY_FIELDS=[['storePhone','매장 대표번호'],['contactPhone','담당자 전화번호'],['email','이메일']];
-function contactCopyCheckbox(key,label,attrs,{multiline=false}={}){return `<label class="q4-check-row${multiline?' q4-check-row--multiline':''}"><input type="checkbox" ${attrs}><span class="q4-check-icon" aria-hidden="true">✓</span><span class="q4-check-copy">${esc(label)}</span></label>`;}
+function contactCopyCheckbox(key,label,attrs,{multiline=false}={}){return `<label class="q4-check-row order-choice-row${multiline?' q4-check-row--multiline':''}"><input type="checkbox" ${attrs}><span class="q4-check-icon order-choice-mark" aria-hidden="true">${choiceCheck}</span><span class="q4-check-copy">${esc(label)}</span></label>`;}
 function openContactCopy(sourceId,trigger){
  if(!guardPendingEdits('contact-copy'))return;const source=locationById(sourceId);if(!source||S.locations.length<2)return;
  const validField=(key,value)=>String(value??'').trim()!==''&&(key==='email'?OrderSiteContract.email(value):OrderSiteContract.phone(value));

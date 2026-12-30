@@ -186,6 +186,24 @@ try{
   assert.equal(await terms.evaluate(n=>n===document.activeElement),true);
   assert.equal(await sheet.locator('[name=password]').inputValue(),'');
   assert.equal(await eye.getAttribute('aria-label'),'비밀번호 표시');
+  await terms.click();
+  const policyCheck=sheet.locator('[name=terms-check]');
+  for(const [topic,articles]of [['required',45],['privacy',12]]){
+   assert.equal(await sheet.locator('[data-term][aria-pressed=true]').getAttribute('data-term'),topic);
+   assert.equal(await sheet.locator('[data-policy-section]').count(),articles);
+   assert.equal(await sheet.locator('[data-action=terms-done]').isDisabled(),true);
+   await policyCheck.click();
+  }
+  assert.equal(await sheet.locator('[data-term=optional]').getAttribute('aria-pressed'),'true');
+  assert.equal(await sheet.locator('[data-policy-section]').count(),16);
+  assert.equal(await policyCheck.isChecked(),false);
+  await sheet.locator('[data-action=terms-done]').click();
+  const offer=sheet.locator('[data-opt-choice]');
+  await offer.waitFor();assert.equal(await offer.locator('h2').innerText(),'정보를 놓치지 마세요!');
+  await offer.locator('[data-action=skip-notices]').click();
+  assert.equal(await consent.isChecked()&&await notice.isChecked(),true);
+  assert.equal(await sheet.locator('[name=marketing-consent]').isChecked(),false);
+  assert.equal(await sheet.locator('[name=ad-use]').isChecked(),false);
   assert.deepEqual(attempts,[]);page.off('request',observe);
   assert.equal(await page.evaluate(()=>/local-input-sentinel|synthetic-member/.test(JSON.stringify([location.href,history.state,localStorage,sessionStorage]))),false);
   assert.equal(await page.locator('#page-form.active').count(),0);

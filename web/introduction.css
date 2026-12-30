@@ -359,6 +359,8 @@
   :is(#order-single,body) :is(.btn,.otp-meta .signup-mail-resend,.ob.member .ob-mode,.ob.guest .ob-mode.card,.ob-login,.stage-submit,.ui-choice,.q4-item-controls button,.ui-transaction-action,.code1-text-action,.oq-actions button,#page-form .primary):not(:disabled,[aria-disabled=true],[data-magnetic-action]):active{scale:none;transform:none}
 }
 /* End introduction */
+/* Reveal the existing header and route together, after the saved state is resolved. */
+html:not([data-storage-ready="true"]) body>.header:has(>.order-product-brand){visibility:hidden}
 html:not([data-storage-ready="true"]) #app:has(>#page-home.active){opacity:0;pointer-events:none}
 #app:has(>#page-home.active){padding-bottom:0;min-height:calc(100dvh - 78px)}
 #page-home:is(.active,.leaving){
@@ -371,7 +373,7 @@ html:has(.ob.footer-open){scrollbar-gutter:auto}
   #app.t-page-slide:has(>#page-home .ob.footer-open),
   #app.t-page-slide>#page-home.active:has(.ob.footer-open){position:static;overflow:visible;isolation:auto;container-type:normal}
 }
-.intro-signup,.company-handle button,#guest-close{display:grid;place-items:center;border:0;background:none;min-height:44px;padding:0;font:inherit;color:inherit}
+.intro-signup,.company-handle button{display:grid;place-items:center;border:0;background:none;min-height:44px;padding:0;font:inherit;color:inherit}
 .intro-signup{flex:none;min-width:48.40625px;margin-left:auto;color:#191f28;font-family:var(--font);font-size:14px;font-weight:500}
 
 @media(hover:hover) and (pointer:fine){.intro-signup:hover{color:var(--action-hover-blue,#284fbd)}}
@@ -385,7 +387,7 @@ html:has(.ob.footer-open){scrollbar-gutter:auto}
 #order-app-quote .ob-drawer{box-sizing:border-box;scrollbar-width:none}
 
 #order-app-quote .quote-company footer{font:400 15px/1.55 var(--font);letter-spacing:normal}
-@media(prefers-reduced-motion:reduce){.intro-signup,#guest-close{transition:none}}
+@media(prefers-reduced-motion:reduce){.intro-signup{transition:none}}
 /* The grip, shade and scrollport remain one native modal during the slide. */
 dialog.order-sheet[data-modal-variant=sheet]{
   --sheet-visible-height:calc(100dvh - var(--ui-modal-viewport-top,0px) - var(--ui-modal-viewport-bottom,0px));
@@ -416,10 +418,6 @@ dialog.order-sheet[data-modal-variant]::backdrop{
 #guest-access[data-auth-screen=terms]{--terms-height:calc(294px + min(330px,42dvh))}
 #guest-access[data-policy-reader]{--terms-height:calc(148px + min(330px,42dvh))}
 #guest-access[data-auth-screen=terms] .auth-sheet:not([data-keyboard-fit]){height:calc(var(--terms-height) + var(--sheet-extension,0px))}
-#guest-access[data-policy-reader] :is(#guest-message,#guest-close){display:none}
 #guest-access .company-handle button:after{margin-top:2px}
 #access-content{min-height:calc(100% - var(--grip-height))}
-#guest-message{text-align:center;margin:12px 0 8px;color:#526173;font-size:14px;line-height:1.5;word-break:keep-all}
-#guest-close{display:block;width:100%;padding:8px 0;border:0;min-height:44px;text-align:center;background:none;font-family:inherit;font-size:14px;font-weight:600;color:#315de6}
-#guest-close{color:#526173}
 body:has(> #business-verification:not([hidden])) > .header{display:flex}

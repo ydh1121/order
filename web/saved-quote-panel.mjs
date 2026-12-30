@@ -247,6 +247,7 @@ export function mountSavedQuotePanel({container,repository,readIssued,onOpenDraf
 }
 
 export const savedQuoteCss=`
+html:has(.saved-quote-panel>dialog[open]){overflow:hidden;scrollbar-gutter:auto}
 :is(#order-single,body[data-member-tools]) .saved-quote-panel{min-width:0;padding:0 4px;color:#20272b;font-family:var(--font);letter-spacing:-.025em}
 :is(#order-single,body[data-member-tools]) .saved-quote-panel :is(.sq-body,.sq-list,.sq-entry,.sq-status,.sq-copy){list-style:none;margin:0;padding:0;min-width:0}
 :is(#order-single,body[data-member-tools]) .saved-quote-panel :is(.sq-action,.sq-archive,.sq-resume,.sq-ticket,.sq-show-all,.sq-all-close){font:600 14px/1.45 var(--font);letter-spacing:inherit;cursor:pointer;padding:0;border:0;min-height:44px;text-align:left;box-shadow:none;color:inherit;background:transparent}

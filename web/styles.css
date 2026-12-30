@@ -821,7 +821,7 @@ dialog{color:var(--ui-title-color)}
  box-shadow:none;cursor:pointer;
 }
 :is(#page-form,#sku-dialog,#site-detail-dialog,#q4-regular-dialog) .ui-continue-action:disabled{opacity:.48;cursor:not-allowed}
-:is(#page-form,#sku-dialog,#site-detail-dialog,#q4-regular-dialog) .ui-continue-action:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+:is(#page-form,#sku-dialog,#site-detail-dialog,#q4-regular-dialog) .ui-continue-action:focus-visible{outline:revert;outline-offset:revert}
 @media(hover:hover){:is(#page-form,#sku-dialog,#site-detail-dialog,#q4-regular-dialog) .ui-continue-action:not(:disabled):hover{background:var(--pale)}}
 :is(#page-form,#sku-dialog,#site-detail-dialog,#q4-regular-dialog) .ui-continue-action:not(:disabled):active{background:var(--pale)}
 .q4-regular-dialog #qa-holiday>.ui-accordion__body{padding-inline:var(--ui-action-nested-inset);padding-bottom:var(--ui-action-nested-inset)}
@@ -1175,8 +1175,8 @@ dialog .code1-validation-shake{animation:code1-validation-shake .30s ease both}
 .q4-regular-dialog .qa-combo-editable[data-selected="true"] input{width:var(--ui-month-width,2ch);font-variant-numeric:tabular-nums}
 .q4-regular-dialog .qa-combo-editable>[data-combo]{grid-column:3;grid-row:1;width:2.75rem;height:2.625rem;border:0;background:transparent;padding:0 var(--ui-combo-inline) 0 0;display:grid;place-items:center end;color:inherit}
 .q4-regular-dialog .qa-combo-editable .t-acc-chevron{color:inherit!important}
-:is(.q4-regular-dialog,.simple-region-field) .qa-combo-editable:focus-within{border-color:transparent;background:#fff;outline:2px solid var(--ui-input-focus);outline-offset:-2px;box-shadow:none}
-:is(.q4-regular-dialog,.simple-region-field) .qa-combo-editable:is([aria-invalid="true"],[data-error="true"]):focus-within{border-color:var(--ui-danger);outline-color:var(--ui-danger)}
+:is(.q4-regular-dialog,.simple-region-field) .qa-combo-editable:has(input:focus){border-color:transparent;background:#fff;outline:2px solid var(--ui-input-focus);outline-offset:-2px;box-shadow:none}
+:is(.q4-regular-dialog,.simple-region-field) .qa-combo-editable:is([aria-invalid="true"],[data-error="true"],:has([data-month-date][aria-invalid="true"])):has(input:focus){border-color:var(--ui-danger);outline-color:var(--ui-danger)}
 /* Q3 uses the existing page width and accordion/editor tokens, not gallery layout. */
 #q3-sites{display:grid;gap:.6rem}
 .q3-site-information{display:grid;gap:var(--info-line-gap);padding:.25rem 0 .75rem;font-size:var(--type-small);overflow-wrap:anywhere;color:var(--text-primary);font-weight:400}
@@ -1338,8 +1338,8 @@ dialog .code1-validation-shake{animation:code1-validation-shake .30s ease both}
 .q4-regular-dialog .qa-mode-choices:has(>button:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;}
 .q4-regular-dialog .qa-mode-choices:has(>button:nth-child(4)) button{font-size:clamp(0.625rem,2.65vw,0.75rem);padding:5px 1px;letter-spacing:-.06em;}
 :is(.q4-regular-dialog,.simple-inline-order) .qa-date-anchor{position:relative;display:flex;align-items:center;min-height:44px;border:1px solid #d8e0e8;border-radius:10px;background:white;gap:4px;padding:2px 8px}
-:is(.q4-regular-dialog,.simple-inline-order) .qa-date-anchor:focus-within{border-color:transparent;background:#fff;outline:2px solid var(--ui-input-focus);outline-offset:-2px;box-shadow:none}
-:is(.q4-regular-dialog,.simple-inline-order) .qa-date-anchor[data-date-error="true"]:focus-within{outline-color:var(--ui-danger)}
+:is(.q4-regular-dialog,.simple-inline-order) .qa-date-anchor:has(input:focus){border-color:transparent;background:#fff;outline:2px solid var(--ui-input-focus);outline-offset:-2px;box-shadow:none}
+:is(.q4-regular-dialog,.simple-inline-order) .qa-date-anchor[data-date-error="true"]:has(input:focus){outline-color:var(--ui-danger)}
 :is(.q4-regular-dialog,.simple-inline-order) .qa-date-anchor[data-date-error=true]{border-color:#d92d48!important}
 :is(.q4-regular-dialog,.simple-inline-order) .qa-date-segments{display:flex;align-items:center;gap:3px;min-width:0;flex:1;white-space:nowrap}
 :is(.q4-regular-dialog,.simple-inline-order) .qa-date-segments input{width:52px;min-width:0;height:36px;text-align:center;border:0;background:transparent;outline:none;font-size:var(--type-small);font-weight:650;font-variant-numeric:tabular-nums;color:var(--text-primary);padding:0 2px;appearance:textfield}

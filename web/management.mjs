@@ -293,7 +293,8 @@ export const managementCss = `
 .obm-panel .obm-panel-content:has(.mgmt-summary)>.btn{width:100%;min-height:48px;font-size:16px;background:#222832;color:white}
 /* Match the reviewed account panels without changing invalid fields or menu navigation. */
 @media(forced-colors:none){
-  ${managementFocus}{outline:0}
+  ${managementFocus}{outline:revert;outline-offset:revert}
+  ${managementFocus}:where(.sq-ticket){outline-offset:-2px}
 }
 @media(forced-colors:active){
   ${managementFocus}{outline:2px solid Highlight;outline-offset:2px}

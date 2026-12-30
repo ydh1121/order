@@ -292,6 +292,8 @@ export function mountQuoteLock(host, markup, onAction) {
 export function mountQuoteModePresentation(root,environment){
   const dialog=root.querySelector('#quote-mode-dialog'),panel=dialog?.querySelector('.q1-confirm');
   if(!panel)return ()=>{};
+  const mark=dialog.querySelector('[data-mode-option] + .order-choice-mark');
+  if(mark&&!mark.firstElementChild)mark.innerHTML=choiceCheck;
   const description=dialog.querySelector('#quote-mode-description');
   if(description)description.textContent='간편 견적과 상세 견적은 각각 마지막으로 작성한 내용만 저장돼요.';
   const doc=root.ownerDocument,win=doc.defaultView,media=environment.matchMedia('(prefers-reduced-motion: reduce)');

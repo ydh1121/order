@@ -3,6 +3,7 @@ import {inspectOneTimeDate} from './q4-date.mjs';
 import {OrderHolidaySnapshot} from '../src/engine/reference/kr-holidays.mjs';
 import {validMonthlyQuantity} from './quantity-contract.mjs';
 import {addressStatus} from './address-contract.mjs';
+import {choiceCheck} from './quote-controls.mjs';
 import {createCadence,createApprovedCadence,inspectCadence} from './cadence-contract.mjs';
 import './contact-ui.mjs';
 /* MSG0481 reimplementation from verified MSG0478 bytes.
@@ -161,7 +162,8 @@ window.OrderDisclosure=Object.freeze((()=>{
 window.OrderCopyDialog=Object.freeze((()=>{
  const text=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  return {
- contactField({key,label,value,disabled=false}){return `<label class="q4-check-row q4-check-row--multiline ui-copy-field-row"><input type="checkbox" data-contact-copy-field="${text(key)}" ${disabled?'disabled':''}><span class="q4-check-icon" aria-hidden="true">✓</span><span class="q4-check-copy ui-copy-field-copy"><strong class="ui-copy-field-label">${text(label)}</strong> : <span class="ui-copy-field-value" data-copy-source-value="${text(key)}">${String(value??'').trim()?text(value):'미입력'}</span></span></label>`;},
+ choiceCheck,
+ contactField({key,label,value,disabled=false}){return `<label class="q4-check-row order-choice-row q4-check-row--multiline ui-copy-field-row"><input type="checkbox" data-contact-copy-field="${text(key)}" ${disabled?'disabled':''}><span class="q4-check-icon order-choice-mark" aria-hidden="true">${choiceCheck}</span><span class="q4-check-copy ui-copy-field-copy"><strong class="ui-copy-field-label">${text(label)}</strong> : <span class="ui-copy-field-value" data-copy-source-value="${text(key)}">${String(value??'').trim()?text(value):'미입력'}</span></span></label>`;},
  create({id='qa-copy-confirm',title,fields,targets,applyLabel='설정 복제',presentation='default'}){
   const host=document.createElement('dialog');host.id=id;host.className='ui-copy-dialog';host.dataset.copyPresentation=presentation;host.setAttribute('aria-label',title);
   const heading=text(title);

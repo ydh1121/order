@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {parse} from 'acorn';
+import {choiceCheck} from '../../web/quote-controls.mjs';
 import {validMonthlyQuantity,monthlyPlanSnapshot} from '../../web/quantity-contract.mjs';
 import {inspectStoredOrderQuantity} from '../../web/q4-planning.mjs';
 import {inspectMonthlyAllocations,inspectOnceAllocations} from '../../web/allocation-ui.mjs';
@@ -37,7 +38,7 @@ test('F01 initial and active selection remain neutral; explicit missing groups r
 });
 
 test('F05 shared comparison keeps labeled current→after semantics, escaping, and unique targets at 1/9/10/20 sites',()=>{
- const context={window:{},OrderIcons:{svg:()=>'<svg></svg>'}};
+ const context={window:{},choiceCheck,OrderIcons:{svg:()=>'<svg></svg>'}};
  vm.runInNewContext(assignment('OrderCopyDialog'),context);
  for(const count of [1,9,10,20]){
   const patches=Array.from({length:count},(_,i)=>({id:'S'+i,name:'한글 사업장 '+i,changes:[{label:'이메일',before:i%2?'a'.repeat(64)+'@example.com':'',after:'new@example.com<&>'}]}));

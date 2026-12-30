@@ -1,5 +1,6 @@
 import {bindBottomSheet,mountQuoteCompany,mountSheetViewport,createScrollMotion} from './bottom-sheet.mjs';
 import {createAccountAccess} from './account-access.mjs';
+import {reviewPolicy} from './service-policies.mjs';
 import {createBusinessVerification} from './business-verification.mjs';
 import {introMarkup,mountIntroScene} from './intro-pagination.mjs';
 
@@ -15,6 +16,13 @@ import {createFieldControls} from './address-ui.mjs';
 import {bindQuantityMenu,mountToolbarSelect} from './quantity-menu.mjs';
 import {mountBusinessDirectory,businessDirectoryCss,savedBusinessActionsCss,memberFormCss} from './business-directory.mjs';
 import * as regions from './region-reference.mjs';
+
+// Display only. This edition cannot publish terms or submit consent.
+export const developmentPolicies={
+  loadPolicy:reviewPolicy,
+  isPreview:p=>p?.version==='2026.12.21-r3'&&p.status==='fixture'&&
+    p.fixture?.kind==='dummy'&&p.fixture.commercial===false
+};
 
 export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDetailed,policies,loadBusinessClasses}={}) {
   const home=doc.getElementById('page-home');
@@ -32,6 +40,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   const markup=step=>introMarkup({step,member:member(),art:art[step-1]?.outerHTML,brand:mark});
   let page=win.history.state?.returnToModes&&win.performance.getEntriesByType('navigation')[0]?.type==='back_forward'?3:0;
   let mounted,dispose,restoreCompany;
+  if(!policies&&['order-ooo.pages.dev','127.0.0.1','localhost','[::1]'].includes(win.location.hostname))policies=developmentPolicies;
   const account=createAccountAccess(doc.getElementById('access-content'),{
     policies:policies&&{...policies,mountScrollIndex:createScrollMotion(win).mountScrollIndex},
     signIn:typeof signIn==='function'?(email,password)=>{
@@ -47,7 +56,6 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     if(restoreCompany){const restore=restoreCompany;restoreCompany=null;restore();}
     account.clear();
     delete access.dataset.policyReader;
-    access.setAttribute('aria-describedby','guest-message');
   }});
   let accessPrior,afterLogin=null;
   function showAccess(opener,mode='login',resume=null){
@@ -89,7 +97,6 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     }
     if(target==='terms'&&!access.open){
       access.dataset.policyReader='';
-      access.removeAttribute('aria-describedby');
       account.showPolicy(state==='privacy'?'privacy':'required');
       accessSheet.open(opener,()=>access.querySelector('[data-term][aria-pressed=true]'));
     }
@@ -180,7 +187,6 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   quote.addEventListener('order:footer-terms',policy);
   if(brand)new win.MutationObserver(syncRole).observe(brand,{attributes:true,attributeFilter:['data-authenticated']});
   signup.onclick=()=>showAccess(signup,'signup');
-  doc.getElementById('guest-close').onclick=()=>accessSheet.close();
   function finishLogin(next){
     // Retire the dialog's history entry before app.mjs pushes the form.
     // With reduced motion, closing a sheet can finish before history.back().

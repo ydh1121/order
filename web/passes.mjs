@@ -79,7 +79,7 @@ export function installPassCollection(win=window,bindToolbarMenu,{mountToolbarSe
           }
           .ds .passes-page .expired-reminder{position:static;gap:8px;padding:8px 12px}
           .ds .passes-page .expired-reminder button{min-height:44px}
-          .ds .passes-page .expired-reminder button:focus-visible{outline:2px solid white;outline-offset:2px}
+          .ds .passes-page .expired-reminder button:focus-visible{outline:revert;outline-offset:revert}
           .ds .passes-page .pass-toolbar{
             display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:8px 0
           }
