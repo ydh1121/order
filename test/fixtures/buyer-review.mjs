@@ -1,7 +1,10 @@
 // Only in the isolated buyer build. The public entry never imports this file.
 // All member state is synthetic. The host can retain only expiry and read state.
 import {createOrderApp as boot} from '../../web/app.mjs';
+import {mountOrderMenu} from '../../web/order-menu.mjs';
+import {mountQuoteModePresentation} from '../../web/quote-controls.mjs';
 import {mountIntroduction as mount} from '../../web/introduction.mjs';
+import {ordersForDelivery} from '../../web/management.mjs';
 import {installAvatar,mountSiteDirectoryChoice,prepareBusinessLogo,touchFieldCss} from '../../web/business-directory.mjs';
 import {directionArrow,validNotificationPreferences} from '../../web/notification-preferences-ui.mjs';
 import {installPassCollection,createWalletRenderer} from '../../web/passes.mjs';
@@ -41,7 +44,7 @@ let picture='';
 const accountData={revision:0,capabilities:{emailLogin:true},profile:{name:'테스트 구매 회원',email:buyer,phone:'010-0000-0000',connections:[]}};
 let chartId=0,pendingChart;
 const memberAdapter={
-  profilePanels:true,orderReadOnly:true,
+  profilePanels:true,orderReadOnly:true,localFile:true,
   currentDevice:()=>!ended&&account.authenticated===true,
   async readMarketChart(chart,{signal}){
     check(signal);
@@ -115,6 +118,15 @@ function receiveExamples(value){
   if(!['quotes','businesses','purchases','cases','notifications'].every(key=>Array.isArray(value?.[key]))||
     !validNotificationPreferences(value.preferences))return;
   examples=value;
+  if(Array.isArray(examples.calendar?.rows)){
+    // Reuse only the date projection for lines returned by this buyer's read.
+    memberAdapter.deliveryPage=({items,deliveryView,signal})=>{
+      check(signal);
+      const dates=new Map(examples.calendar.rows.map(row=>[row.key,row]));
+      const rows=ordersForDelivery(items).map(row=>({...row,day:dates.get(row.key)?.day??row.day}));
+      return deliveryView(rows,{initial:rows.find(row=>row.key===examples.calendar.initial),changeDates:row=>dates.get(row.key)?.choices});
+    };
+  }
   if(initial.active&&!initial.unread){
     for(const item of examples.notifications)if(!item.readAt){item.readAt=item.createdAt;item.revision++;}
   }
@@ -124,6 +136,7 @@ function receiveExamples(value){
 }
 function endSession(){
   ended=true;session.abort();code='';account.authenticated=false;account.unread=0;
+  delete memberAdapter.deliveryPage;
   picture='';accountData.profile=null;
   deviceAlerts=false;examples=preferences=null;replay.clear();logos.clear();resolveReady();
 }
@@ -306,13 +319,58 @@ window.fetch=async path=>{
   throw TypeError('OFFLINE_REVIEW_ONLY');
 };
 
-// A sandboxed document cannot carry an OWNER cookie to a new document.
-// Request only an existing mode. The authenticated parent supplies the fixed path.
-function onModeRequest(simple){
-  if(!ended)owner.postMessage(simple?'simple':'detailed');
+// The first member form is opened by the owner. Subsequent switches re-use
+// the editor and its two in-memory draft keys inside this one opaque frame.
+// No input, address, or session value is sent to the parent.
+let app,remount;
+const template=initial.active?[...document.querySelectorAll('#page-form,#page-result,body>dialog:not(#guest-access)')].map(node=>node.cloneNode(true)):[];
+async function onModeRequest(simple){
+  if(ended)return;
+  const quoteMode=simple?'simple':'detailed';
+  if(!initial.active){owner.postMessage(quoteMode);return;}
+  if(!account.authenticated)return;
+  app.editor.dispose();
+  for(const node of template)document.getElementById(node.id).replaceWith(node.cloneNode(true));
+  delete document.documentElement.dataset.quoteMode;
+  document.documentElement.dataset.storageReady='false';
+  await remount(quoteMode);
+  if(!ended)app.editor.navigate({page:'form',step:'q1'});
 }
-export function createOrderApp(options){return boot({...options,onModeRequest});}
-export function mountIntroduction(doc,options={}){
+export function createOrderApp(options){
+  if(!initial.active)return boot({...options,onModeRequest});
+  // Same listener lifetime as the research workspace. Disposing a form must
+  // leave the account, its buttons and the other mode's stored draft alone.
+  const life=new AbortController(),{signal}=life;
+  const scope=object=>object&&new Proxy(object,{get(target,key){
+    if(key==='addEventListener')return (type,listener,settings)=>{
+      const opts=typeof settings==='boolean'?{capture:settings}:settings;
+      target.addEventListener(type,listener,{...opts,signal:opts?.signal?AbortSignal.any([signal,opts.signal]):signal});
+    };
+    if(key==='fonts'||key==='visualViewport')return scope(target[key]);
+    const value=Reflect.get(target,key,target);
+    return typeof value==='function'&&!/^[A-Z]/.test(String(key))?value.bind(target):value;
+  }});
+  const menu=mountOrderMenu({simple:options.quoteMode==='simple',switchMode:()=>document.getElementById('quote-mode-switch').click()});
+  const release=mountQuoteModePresentation(document.body,window);
+  const dialogs=new Set(document.querySelectorAll('body>dialog'));
+  const environment={
+    document:scope(document),window:scope(window),
+    menuTrigger:()=>document.getElementById('order-trigger'),showModal:dialog=>dialog.showModal(),
+    canFocus:()=>!signal.aborted&&(document.hasFocus()||navigator.userActivation?.isActive===true),
+    get disposed(){return signal.aborted;},
+    dispose(){
+      life.abort();menu.destroy();release();
+      for(const node of document.querySelectorAll('body>dialog'))if(!dialogs.has(node))node.remove();
+    }
+  };
+  app=boot({...options,environment,onModeRequest});
+  return {...app,environment};
+}
+export function mountIntroduction(doc,{mountOrderEditor,...options}={}){
+  if(initial.active){
+    options.onHomeRequest=()=>app.showHome();
+    options.openDetailed=()=>app.openDetailed();
+  }
   function signIn(email,password){
     if(ended||account.authenticated||!code||email!==buyer||password!==code)return false;
     code='';account.authenticated=true;account.unread=1;
@@ -334,6 +392,7 @@ export function mountIntroduction(doc,options={}){
     check();await memberAdapter.ready;check();
     return examples.businessClasses;
   }});
+  remount=quoteMode=>mountOrderEditor({quoteMode,onAuthRequest:open});
   doc.getElementById('guest-message').textContent='테스트 계정만 사용할 수 있어요. 실제 개인정보는 입력하지 마세요.';
   owner.onmessage=({data})=>{
     if(data?.examples){receiveExamples(data.examples);return;}

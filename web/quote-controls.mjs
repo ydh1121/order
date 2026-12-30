@@ -49,12 +49,18 @@ export function showAddressReselection(trigger,issue,road=''){
   const blocked=!view||view.origin==='null';
   // Only a road goes to the map. An isolated document cannot open an external page.
   map.hidden=!street;
-  if(street&&!blocked){
-   map.href='https://map.kakao.com/link/search/'+encodeURIComponent(street);
-   map.removeAttribute('aria-disabled');
-  }else{
+  if(street&&blocked){
+   // The isolated preview keeps the same tab order without an outbound link.
    map.removeAttribute('href');
-   if(blocked)map.setAttribute('aria-disabled','true');
+   map.setAttribute('role','link');
+   map.setAttribute('aria-disabled','true');
+   map.tabIndex=0;
+  }else{
+   map.removeAttribute('role');
+   map.removeAttribute('aria-disabled');
+   map.removeAttribute('tabindex');
+   if(street)map.href='https://map.kakao.com/link/search/'+encodeURIComponent(street);
+   else map.removeAttribute('href');
   }
  }
  const previous=trigger.nextElementSibling;

@@ -1,3 +1,5 @@
+import {directionArrow} from './notification-preferences-ui.mjs';
+
 export function identity({root,identity,mountAvatar}){
   const box=root.ownerDocument.createElement('header');
   box.className='account-identity';
@@ -166,6 +168,7 @@ const U=(()=>{
   }
   return {esc,button,field,syncField,setFieldError};
 })();
+export const {setFieldError}=U;
 let panelSequence=0;
 export function mountProfilePanel({id,container,signal,push,adapter,services,onNavigate,onLogout,beforeSwitch,presentation,register}){
   if(!['profile.account','profile.personal','profile.connections'].includes(id)||!container?.ownerDocument||typeof adapter?.request!=='function'||!services)throw Error('ACCOUNT_PANEL_CONTEXT');
@@ -312,9 +315,11 @@ export function mountProfilePanel({id,container,signal,push,adapter,services,onN
           if(push)push('profile.sessions','연결된 기기',devices);
           else onNavigate?.({screen:'account-settings',state:'sessions'});
         });
-        const arrow=node('span','›','obm-chevron');
+        const arrow=node('span',undefined,'obm-chevron');
+        arrow.dataset.orderArrowEnhanced='right';
+        arrow.append(directionArrow(document,'right'));
         arrow.setAttribute('aria-hidden','true');
-        devices.className='obm-row';
+        devices.className='obm-row t-learn';
         devices.replaceChildren(node('span','연결된 기기','obm-label'),arrow);
         root.append(devices);
       }

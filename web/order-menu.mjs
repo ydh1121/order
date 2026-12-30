@@ -24,7 +24,7 @@ export function createOrderModeIcon(doc,mode,className='order-icon'){
 /** Both hosts retain their own header geometry and publication source.
  * Selecting a mode only hands off to the existing guarded navigation. */
 export function mountOrderSelector({brand,getRoute,onChoose,getAuthenticated,beforeOpen=()=>true,
-  prefix='order',menuId='order-mode-menu',triggerClass='order-menu-trigger',place}){
+  prefix='order',menuId='order-mode-menu',triggerClass='order-menu-trigger'}){
   const doc=brand.ownerDocument,win=doc.defaultView,ctl=new win.AbortController();
   const create=(tag,text,className)=>{const element=doc.createElement(tag);if(text!==undefined)element.textContent=text;if(className)element.className=className;return element;};
   const listen=(node,event,handler,options={})=>node.addEventListener(event,handler,{...options,signal:ctl.signal});
@@ -49,8 +49,19 @@ export function mountOrderSelector({brand,getRoute,onChoose,getAuthenticated,bef
     return button;
   });
   host.append(trigger,panel);
-  const syncWord=place?.(host,trigger,arrow);
-  if(!place)brand.after(host);
+  const word=brand.querySelector?.('.brand-word');
+  // The mode selector precedes the account menu in both the visual and Tab order.
+  function place(){
+    if(!word){brand.after(host);return;}
+    // Preserve the first SVG for the brand controller before its mount.
+    const originalMark=brand.querySelector('svg.brand-mark,svg[data-code1-jelly]');
+    if(originalMark?.parentNode===brand)originalMark.after(host);else word.after(host);
+    return enabled=>{
+      if(enabled&&word.parentNode!==trigger)trigger.insertBefore(word,arrow);
+      else if(!enabled&&word.parentNode===trigger)host.before(word);
+    };
+  }
+  const syncWord=place();
   let disposed=false,published=false,openEpoch=0,arrowAnimation=null,lastArrival=0;
   let brandState={arrival:'rest',arrivalCount:0};
   const reduced=()=>win.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;

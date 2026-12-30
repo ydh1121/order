@@ -183,8 +183,8 @@
 #page-form > .form-primary-actions button {
   font-size: var(--type-label);
 }
-body:not([data-member-tools]) #page-form #save-checkpoint { font-size: var(--type-body) }
 #page-form #save-checkpoint {
+  font-size: var(--type-body);
   border: 0;
   background: var(--ui-choice-bg);
   color: var(--ink);

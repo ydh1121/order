@@ -220,7 +220,7 @@ resetDialog.querySelector('[data-reset-confirm]').onclick=async()=>{
  if(resetAttempt?.pending)return;const attempt={pending:true,cancelled:false,transactionId:resetAttempt?.transactionId||ident('reset')};resetAttempt=attempt;storageEpoch++;checkpointAttempt=null;checkpointReceipt=null;clearCheckpointStatus();storagePending++;storagePaint();
  const run=async()=>{let result;try{result=await storage.reset({expectedRevision:storageRevision,expectedToken:storageToken,transactionId:attempt.transactionId,canCommit:()=>resetAttempt===attempt&&!attempt.cancelled&&resetDialog.open&&!resetDialog.classList.contains('is-closing')});}catch{result={ok:false,status:'WRITE_FAILED'};}
   document.documentElement.dataset.storageStatus=result.status;
-  if(result.ok){settleQ2Costs();storageRevision=result.revision;storageToken=result.versionToken;S=blank();lastCommitted=structuredClone(S);editing=empty();editorMode='initial';addingSku=false;inlineDraft=false;uncertainWrite=null;storageFailure=null;simpleConsultationGeneration++;skuConsultationAdvance=false;simpleUI?.resetLocal();err('form-error','');$('retry-input-save').hidden=true;OrderEmailLifecycle.reconcile();OrderModalShell.close(resetDialog,{after:()=>render()});}
+  if(result.ok){settleQ2Costs();storageRevision=result.revision;storageToken=result.versionToken;S=blank();lastCommitted=structuredClone(S);editing=empty();editorMode='initial';addingSku=false;inlineDraft=false;uncertainWrite=null;storageFailure=null;simpleConsultationGeneration++;skuConsultationAdvance=false;simpleUI?.resetLocal();err('form-error','');$('retry-input-save').hidden=true;OrderEmailLifecycle.reconcile();OrderModalShell.close(resetDialog,{after:()=>changeOpen('q1')});}
   else if(result.status!=='CANCELLED'){if(result.uncertain||['CONFLICT','CORRUPT','UNSUPPORTED','UNAVAILABLE'].includes(result.status))storageFailure=result;storageFeedback(result,'reset-input-error');}return result;
  };
  const result=storageTail.then(run,run);storageTail=result.catch(()=>{});await result;attempt.pending=false;storagePending--;storagePaint();
@@ -1765,7 +1765,7 @@ window.OrderValidationState=Object.freeze({snapshot:()=>JSON.parse(JSON.stringif
  const restored=await storageHydration;storageRevision=restored.revision;storageToken=restored.versionToken;document.documentElement.dataset.storageStatus=restored.status;if(restored.ok&&restored.data){S=ensureMigration(restored.data);lastCommitted=structuredClone(S);editorMode=S.lines.length?null:'initial';if(editorMode==='initial'&&S.bodyCheckpoint)editing={...empty(),...S.bodyCheckpoint.q1Selection};}else if(!restored.ok)storageFailure=restored;storageReady=true;$('app').inert=false;render();fromHash();if(storageFailure)storageFeedback(storageFailure);OrderEmailLifecycle.boot();document.documentElement.dataset.storageReady='true';storagePaint();openRequestedInput();
 
  const account=window.ORDER_BRAND_ACCOUNT_CONTEXT,adapter=account?.memberAdapter;
- if(!environment&&member()&&adapter?.roleRequest&&account.openBusiness){
+ if(!environment?.externalHeader&&member()&&adapter?.roleRequest&&account.openBusiness){
   if(!simpleMode)siteDirectory=adapter.mountSiteDirectory?.(document);
   mountBusinessSelection({savedBusinessBridge},{document,window,member:true,simple:simpleMode,
    mountFilter:select=>mountToolbarSelect(select,bindQuantityMenu,'saved-business-filter'),

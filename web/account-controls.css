@@ -212,6 +212,7 @@
 :is(#order-single,body[data-member-tools]) .account-personal-form .account-picture{margin:0 0 12px}
 :is(#order-single,body[data-member-tools]) .account-personal-form .field{margin:0}
 :where(body[data-member-tools]) .account-personal-form{--duration-quick:150ms;--duration-fast:250ms;--ease-smooth-out:cubic-bezier(.22,1,.36,1)}
+#business-verification .sr-only,
 .ds :where(.account-personal-form) .sr-only{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;visibility:visible!important;opacity:1!important;pointer-events:none!important}
 .ds :where(.account-personal-form) .field.is-floating{position:relative;display:block;min-width:0;font-size:13px;gap:0}
 .ds :where(.account-personal-form) .field.is-floating .input-shell{position:relative;display:flex;min-height:64px;height:64px;border-width:1.5px;border-style:solid;border-color:transparent;border-radius:14px;background:var(--surface);overflow:hidden;box-sizing:border-box}

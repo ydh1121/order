@@ -339,7 +339,7 @@
   #order-single:has(.ob.footer-open)>#order-app-header,
   body:has(>#app .ob.footer-open,>#order-app-quote .ob.footer-open)>.header,
   :is(#order-single,#order-app-quote) .ob.footer-open .ob-stage,
-  body:has(>#order-app-quote .ob.footer-open)>#app,
+  body:has(>#order-app-quote .ob.footer-open)>:is(#app,#business-verification),
   #order-app-quote:has(.ob.footer-open) #app{filter:blur(5px)}
 }
 
@@ -377,7 +377,9 @@ html:has(.ob.footer-open){scrollbar-gutter:auto}
 @media(hover:hover) and (pointer:fine){.intro-signup:hover{color:var(--action-hover-blue,#284fbd)}}
 #order-app-quote{display:none}
 #app:has(>#page-form.active){padding-bottom:0}
-#app:has(>#page-form.active:not([hidden])):not([hidden])+#order-app-quote{display:block}
+#app:has(>#page-form.active:not([hidden])):not([hidden])+#order-app-quote,
+#business-verification:not([hidden])+#order-app-quote{display:block}
+#business-verification+#order-app-quote .quote-company{letter-spacing:normal;padding-bottom:max(18px,env(safe-area-inset-bottom))}
 #order-app-quote .quote-company{width:100%;max-width:none;margin:auto 0 0;padding:12px 0 max(16px,env(safe-area-inset-bottom));box-sizing:border-box}
 #order-app-quote .quote-company footer{text-align:center}
 #order-app-quote .ob-drawer{box-sizing:border-box;scrollbar-width:none}

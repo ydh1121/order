@@ -291,7 +291,26 @@ export function mountServiceCenter(page,route,{adapter,navigate,back,signal:pare
     form.append(picks,siteArea);
     if(issue){form.append(orderArea);void loadOrders();}
     form.append(label('제목',input),label('문의 내용',body,count));
-    content.appendFields?.(form,{el,box,note,status,btn,style});
+    // The consultation contract accepts text only. File bytes never leave
+    // the browser or go through the unrelated business evidence endpoint.
+    function localFile(){
+      const section=box('sc-upload'),file=el('input'),guide=note('선택한 파일은 이 화면에서만 확인하며 문의에는 글만 접수돼요.');
+      const detail=status('PDF 또는 이미지 1개 · 최대 10MB');
+      const choose=btn('파일 확인',()=>file.click(),'plain'),remove=btn('삭제',()=>{
+        file.value='';detail.textContent='PDF 또는 이미지 1개 · 최대 10MB';remove.hidden=true;
+      },'plain');
+      remove.hidden=true;file.type='file';file.hidden=true;file.accept='application/pdf,image/jpeg,image/png,image/webp';
+      file.onchange=()=>{
+        const value=file.files?.[0];if(!value)return;
+        if(!file.accept.split(',').includes(value.type)||!value.size||value.size>10000000){
+          file.value='';detail.textContent='10MB 이하의 PDF, JPG, PNG, WebP 파일을 골라 주세요.';remove.hidden=true;return;
+        }
+        detail.textContent=value.name+' · '+Math.ceil(value.size/1000)+'KB';remove.hidden=false;
+      };
+      section.append(box('cu-bar',choose,remove),file,detail,guide);return section;
+    }
+    if(content.localFile)form.append(localFile());
+    if(content.contactNote)form.append(note(content.contactNote));
     form.append(message,submit);root.replaceChildren(title(issue?'어떤 문제가 있었나요?':'문의 내용을 알려주세요'),form);
     form.onsubmit=async event=>{
       event.preventDefault();if(!alive()||busy||!valid())return;
@@ -339,6 +358,9 @@ export function mountServiceCenter(page,route,{adapter,navigate,back,signal:pare
 }
 const styleScope=':is(#order-app-page,#member-view) .customer.service-center';
 export const serviceStyle=`
+${styleScope} .sc-upload{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid var(--cu-line);border-radius:14px}
+${styleScope} .sc-upload .cu-plain{padding:0;min-height:32px}
+${styleScope} .sc-upload p{font-size:13px}
 ${styleScope}.cu-page{max-width:760px;margin-inline:auto;padding-top:16px}
 ${styleScope} .sc-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--cu-control-gap)}
 ${styleScope} .sc-row{display:flex;align-items:center;min-width:0;width:100%;min-height:76px;gap:var(--cu-section-gap);border:1px solid var(--cu-line);border-radius:16px;padding:16px;text-align:left;color:inherit;background:white;cursor:pointer}

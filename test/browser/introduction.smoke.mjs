@@ -263,6 +263,8 @@ try{
     assert.equal(await menu.locator('button svg').count(),2);
     await p.keyboard.press('ArrowDown');await p.keyboard.press('Escape');
     assert.ok(await toggle.evaluate(e=>document.activeElement===e));
+    assert.equal(await toggle.locator(':scope > .brand-word').count(),1);
+    await p.keyboard.press('Tab');await p.locator('.obm-trigger:focus').waitFor();
     await toggle.click();await menu.getByText('상세 견적',{exact:true}).click();
     await p.locator('#page-form.active').waitFor();
     assert.equal(await access.count(),0);

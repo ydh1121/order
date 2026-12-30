@@ -421,7 +421,7 @@ try{
   const brandPage=await context.newPage();
   try{
    await brandPage.emulateMedia({reducedMotion:'no-preference'});await brandPage.goto(base);
-   const brand=brandPage.locator('.header>.brand'),svg=brand.locator('svg');
+   const brand=brandPage.locator('.header>.brand'),svg=brand.locator('svg.brand-mark[data-code1-jelly]');
    await brand.scrollIntoViewIfNeeded();await brandPage.waitForFunction(()=>document.documentElement.dataset.storageReady==='true');
    await svg.evaluate(el=>{window.__orderBrandTrace=[];el.addEventListener('code1:statechange',e=>window.__orderBrandTrace.push(e.detail));});
    await brand.press('Enter');

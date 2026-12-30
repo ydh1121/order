@@ -6,12 +6,13 @@
   --business-error: #d92d3e;
   width: min(480px,100%);
   margin-inline: auto;
-  padding: 0 24px max(28px,env(safe-area-inset-bottom));
+  padding: 0 24px;
   color: var(--business-ink);
   font: 400 15px/1.55 var(--font);
   letter-spacing: normal;
 }
-:is(#business-verification,#member-view) [data-app-back] {
+#business-verification > [data-app-back],
+.header > [data-app-back] {
   display: flex;
   align-items: center;
   width: 44px;
@@ -28,11 +29,23 @@
   --customer-inset: 26px;
   @media (min-width:481px) { --customer-inset:24px; }
 }
-#member-view > [data-app-back] {
-  margin-inline-start: calc(var(--customer-inset) - 8px);
+body:not(:has(#member-view .research-notifications-navigation:not([hidden]))) > .header:has(> [data-app-back]) {
+  height: 122px;
+  padding-bottom: 44px;
 }
-#member-view:has(.research-notifications-navigation:not([hidden])) > [data-app-back] { display: none }
-#business-verification .business-page { padding-top: 28px }
+body > .header > [data-app-back] {
+  position: absolute;
+  bottom: 0;
+  inset-inline-start: -8px;
+  justify-content: flex-start;
+  margin: 0;
+  color: #191f28;
+}
+body:has(#member-view .research-notifications-navigation:not([hidden])) > .header > [data-app-back] { display: none }
+#business-verification .business-page {
+  min-height: max(828px, calc(100dvh - 78px));
+  padding-block: 28px max(28px,env(safe-area-inset-bottom));
+}
 #business-verification h1 {
   margin: 0 0 28px;
   font-size: 28px;
@@ -41,9 +54,11 @@
   font-weight: 750;
 }
 #business-verification .business-fields { display: grid }
-#business-verification .field { display: block; position: relative; margin: 0; min-width: 0 }
+#business-verification .field { display: block; position: relative; margin: 0; min-width: 0; font-size: 13px; font-weight: 600 }
 #business-verification .input-shell {
+  will-change: transform;
   display: flex;
+  align-items: center;
   position: relative;
   height: 64px;
   border: 1px solid transparent;
@@ -66,12 +81,12 @@
   border: 0;
   border-radius: 0;
   font: 500 16px/24px var(--font);
-  font-variant-numeric: tabular-nums;
   color: var(--business-ink);
   background: transparent;
   outline: none;
   box-shadow: none;
 }
+#business-verification :is([name=business-number],.business-number-mask) { font-variant-numeric: tabular-nums }
 #business-verification input::placeholder { color: transparent }
 #business-verification input:focus::placeholder { color: #8b95a1 }
 #business-verification .business-number-mask {
@@ -90,16 +105,15 @@
   right: 38px;
   transform: translateY(-50%);
   pointer-events: none;
-  font: 400 15px/20px var(--font);
+  font: 400 1rem/20px var(--font);
 }
-#business-verification .float-caption b { display: none; color: var(--business-blue) }
+#business-verification .float-caption b { display: none; font-weight: 500; color: var(--business-blue) }
 #business-verification input:is(:focus,:not(:placeholder-shown)) ~ .float-caption {
   top: 8px;
   transform: none;
   font-size: 11px;
   font-weight: 500;
   line-height: 16px;
-  color: #617387;
 }
 #business-verification input:is(:focus,:not(:placeholder-shown)) ~ .float-caption b { display: inline }
 #business-verification .field-error-icon { display: none; position: absolute; right: 12px; top: 22px; pointer-events: none }
@@ -109,11 +123,11 @@
   box-shadow: none;
   color: var(--business-error);
 }
-#business-verification .is-error input { color: transparent }
-#business-verification .is-error input::placeholder { color: transparent }
-#business-verification .is-error .float-caption { visibility: hidden }
+#business-verification .shows-message input { color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--business-blue) }
+#business-verification .shows-message .float-caption { visibility: hidden }
 #business-verification .is-error .field-error-icon { display: block }
-#business-verification .inline-field-state { font-size: 16px; font-weight: 600; line-height: 1.2; word-break: keep-all }
+#business-verification .inline-field-state { display: none; font-size: 16px; font-weight: 600; line-height: 1.2; word-break: keep-all }
+#business-verification .shows-message .inline-field-state { display: block }
 #business-verification .btn {
   display: flex;
   align-items: center;
@@ -240,7 +254,7 @@
   #business-verification .btn.secondary:hover { background: #e7ecf3 }
   #business-verification .btn.primary:hover { background: var(--action-hover-blue,#284fbd) }
 }
-:is(#business-verification,#member-view) [data-app-back]:hover { color: var(--business-blue) }
+#business-verification [data-app-back]:hover { color: var(--business-blue) }
 @media (prefers-reduced-motion:no-preference) {
   #business-verification .input-shell { transition: border-color .28s ease-out }
   #business-verification .float-caption {
