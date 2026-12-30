@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><!-- MSG0497: scoped repair of exact226e3594; existing WO002; WORKING_UNVERIFIED. --><!-- MSG0494: minimal patch of verified MSG0491 3923c3e4; existing WO; WORKING_UNVERIFIED. --><!-- MSG0491 / ORDER-POST0487-20261031-R1: PATCHED_ACTUAL_39477F40; source lineage preserved, WORKING_UNVERIFIED, no promotion. --><!-- MSG0487: repaired actual MSG0485 e5bae4be; original bytes preserved; existing WO; no canonical approval or deployment. --><!-- MSG0485: RESUMED_REWRITTEN_FROM_VERIFIED_D41F24D2; interrupted0485source not recovered, reference screenshots preserved. A04+A03/B04; review only, no approval/deployment. --><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light"><title>order.ooo</title>
-<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/date-field.css"><link rel="stylesheet" href="/spinning-counter.css"><link rel="stylesheet" href="/introduction.css"><link rel="stylesheet" href="/quote-form.css"><link rel="stylesheet" href="/quote-controls.css"><link rel="stylesheet" href="/account-access.css"><link rel="stylesheet" href="/account-controls.css"><link rel="stylesheet" href="/business-verification.css"></head><body>
-<header class="header"><div class="brand" role="img" aria-label="Order."><span class="brand-word" aria-hidden="true">Order<span class="brand-dot">.</span></span><svg xmlns="http://www.w3.org/2000/svg" data-code1-jelly="v2" viewBox="-36 -40 572.045 280" width="572" height="280" class="brand-mark" aria-hidden="true" focusable="false">
+<link rel="preload" as="font" type="font/woff2" href="/assets/pretendard-variable-9599f12fd42f.woff2" crossorigin><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/date-field.css"><link rel="stylesheet" href="/spinning-counter.css"><link rel="stylesheet" href="/introduction.css"><link rel="stylesheet" href="/quote-form.css"><link rel="stylesheet" href="/quote-controls.css"><link rel="stylesheet" href="/account-access.css"><link rel="stylesheet" href="/account-controls.css"><link rel="stylesheet" href="/business-verification.css"></head><body>
+<header class="header"><div class="brand order-product-brand" role="img" aria-label="Order."><span class="brand-word" aria-hidden="true">Order<span class="brand-dot">.</span></span><svg xmlns="http://www.w3.org/2000/svg" data-code1-jelly="v2" viewBox="-36 -40 572.045 280" width="572" height="280" class="brand-mark" aria-hidden="true" focusable="false">
 <g transform="translate(100 100)"><path data-jelly="0" fill="#F5800B" d="M100 0C100 26.522 89.464 51.957 70.711 70.711C51.957 89.464 26.522 100 0 100C-26.522 100 -51.957 89.464 -70.711 70.711C-89.464 51.957 -100 26.522 -100 0C-100 -26.522 -89.464 -51.957 -70.711 -70.711C-51.957 -89.464 -26.522 -100 0 -100C26.522 -100 51.957 -89.464 70.711 -70.711C89.464 -51.957 100 -26.522 100 0Z"/></g>
 <g transform="translate(250.023 100)"><path data-jelly="1" fill="#F59E0B" d="M100 0C100 26.522 89.464 51.957 70.711 70.711C51.957 89.464 26.522 100 0 100C-26.522 100 -51.957 89.464 -70.711 70.711C-89.464 51.957 -100 26.522 -100 0C-100 -26.522 -89.464 -51.957 -70.711 -70.711C-51.957 -89.464 -26.522 -100 0 -100C26.522 -100 51.957 -89.464 70.711 -70.711C89.464 -51.957 100 -26.522 100 0Z"/></g>
 <g transform="translate(400.045 100)"><path data-jelly="2" fill="#FFCC00" d="M100 0C100 26.522 89.464 51.957 70.711 70.711C51.957 89.464 26.522 100 0 100C-26.522 100 -51.957 89.464 -70.711 70.711C-89.464 51.957 -100 26.522 -100 0C-100 -26.522 -89.464 -51.957 -70.711 -70.711C-51.957 -89.464 -26.522 -100 0 -100C26.522 -100 51.957 -89.464 70.711 -70.711C89.464 -51.957 100 -26.522 100 0Z"/></g>
@@ -86,17 +86,15 @@
 <script type="module" src="/main.mjs"></script><dialog id="reset-input-confirm" data-modal-role="confirm" class="q1-sku-dialog t-modal" aria-labelledby="reset-input-title"><div class="q1-confirm"><h2 id="reset-input-title">입력을 초기화할까요?</h2><p>저장한 계란·사업장·납품 설정이 모두 삭제됩니다.</p><p id="reset-input-error" class="err" role="alert" hidden></p><div class="ui-transaction-group"><button type="button" class="ui-transaction-action" data-reset-cancel>취소</button><button type="button" class="ui-transaction-action ui-transaction-action--danger" data-reset-confirm>초기화</button></div></div></dialog>
 <dialog id="quote-mode-dialog" data-modal-role="confirm" class="q1-sku-dialog t-modal" aria-labelledby="quote-mode-title" aria-describedby="quote-mode-description">
   <div class="q1-confirm"><h2 id="quote-mode-title" data-mode-title></h2><p id="quote-mode-description"></p>
-  <label class="q4-check-row"><input type="checkbox" data-mode-option><span class="q4-check-icon" aria-hidden="true">✓</span><span class="q4-check-copy" data-mode-option-label></span></label><p class="err" id="quote-mode-error" role="alert" data-mode-error hidden></p>
+  <label class="q4-check-row order-choice-row"><input type="checkbox" data-mode-option><span class="q4-check-icon order-choice-mark" aria-hidden="true"></span><span class="q4-check-copy" data-mode-option-label></span></label><p class="err" id="quote-mode-error" role="alert" data-mode-error hidden></p>
   <div class="ui-transaction-group"><button type="button" class="ui-transaction-action" data-mode-cancel>계속 입력</button><button type="button" class="ui-transaction-action ui-transaction-action--primary" data-mode-confirm>전환</button></div></div>
 </dialog>
-<dialog id="guest-access" class="product-auth-sheet" aria-label="로그인" aria-describedby="guest-message">
+<dialog id="guest-access" class="product-auth-sheet" aria-label="로그인">
   <div class="sheet-dim" aria-hidden="true"></div>
   <div class="auth-scene">
    <section class="auth-sheet order-sheet" tabindex="-1">
-    <div class="sheet-handle company-handle"><button type="button" aria-label="닫기" autofocus></button></div>
+    <div class="sheet-handle" aria-hidden="true"></div>
     <div id="access-content"></div>
-    <p id="guest-message">계정 연결을 준비하고 있어요. 입력 내용은 전송하거나 저장하지 않아요.</p>
-    <button type="button" id="guest-close">돌아가기</button>
    </section>
   </div>
 </dialog>

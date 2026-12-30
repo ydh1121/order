@@ -16,6 +16,22 @@ import {bindQuantityMenu,mountToolbarSelect} from './quantity-menu.mjs';
 import {mountBusinessDirectory,businessDirectoryCss,savedBusinessActionsCss,memberFormCss} from './business-directory.mjs';
 import * as regions from './region-reference.mjs';
 
+// Display only. This edition cannot publish terms or submit consent.
+let sampleDocuments;
+export const developmentPolicies={
+  async loadPolicy(id,{signal}){
+    if(!sampleDocuments){
+      const response=await fetch('/service-policies.json',{credentials:'omit',referrerPolicy:'no-referrer',signal});
+      if(!response.ok)throw Error('POLICY_NOT_FOUND');
+      sampleDocuments=await response.json();
+    }
+    const policy=sampleDocuments[id];
+    return this.isPreview(policy)?structuredClone(policy):undefined;
+  },
+  isPreview:p=>p?.version==='2026.12.21-r3'&&p.status==='fixture'&&
+    p.fixture?.kind==='dummy'&&p.fixture.commercial===false
+};
+
 export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDetailed,policies,loadBusinessClasses}={}) {
   const home=doc.getElementById('page-home');
   const frame=home?.querySelector('#order-app-page');
@@ -32,6 +48,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   const markup=step=>introMarkup({step,member:member(),art:art[step-1]?.outerHTML,brand:mark});
   let page=win.history.state?.returnToModes&&win.performance.getEntriesByType('navigation')[0]?.type==='back_forward'?3:0;
   let mounted,dispose,restoreCompany;
+  if(!policies&&['order-ooo.pages.dev','127.0.0.1','localhost','[::1]'].includes(win.location.hostname))policies=developmentPolicies;
   const account=createAccountAccess(doc.getElementById('access-content'),{
     policies:policies&&{...policies,mountScrollIndex:createScrollMotion(win).mountScrollIndex},
     signIn:typeof signIn==='function'?(email,password)=>{
@@ -47,7 +64,6 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     if(restoreCompany){const restore=restoreCompany;restoreCompany=null;restore();}
     account.clear();
     delete access.dataset.policyReader;
-    access.setAttribute('aria-describedby','guest-message');
   }});
   let accessPrior,afterLogin=null;
   function showAccess(opener,mode='login',resume=null){
@@ -89,7 +105,6 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     }
     if(target==='terms'&&!access.open){
       access.dataset.policyReader='';
-      access.removeAttribute('aria-describedby');
       account.showPolicy(state==='privacy'?'privacy':'required');
       accessSheet.open(opener,()=>access.querySelector('[data-term][aria-pressed=true]'));
     }
@@ -103,7 +118,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         note.querySelector('p').textContent='고객센터 연락처가 아직 등록되지 않았어요.';
         modal.querySelector('[data-action=delivery-policy]').setAttribute('aria-expanded','false');
       };
-      if(state!=='home'&&!(state==='contact'&&buyer()))return unavailable();
+      if(state!=='home'&&!(state==='contact'&&(!member()||buyer())))return unavailable();
       if(previous?.view)return;
       const company=modal.closest('.ob').querySelector('[data-company-open]');
       (quote.contains(modal)?quote:frame).dispatchEvent(new win.Event('order:leave'));
@@ -123,10 +138,14 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         if(!buyer()||path!=='/purchases'||body!==null||signal.aborted)throw new win.DOMException('Closed','AbortError');
         return adapter.request('/purchases',null,signal);
       }};
+      // Only the shared service center's signed-out view is available to guests.
+      const guestSupport=Boolean(company)&&!member();
+      if(guestSupport)purchases.context={actor:{authenticated:false}};
       function show(route,restoreParent){
         const {container,back,signal}=openPage(company?undefined:opener,panel);
         previous.restoreParent=restoreParent;
-        const canNavigate=(screen,state)=>buyer()&&(
+        const canNavigate=(screen,state)=>
+          guestSupport?screen==='help-center'&&state==='contact':buyer()&&(
           screen==='help-center'&&['issue','contact'].includes(state)||
           screen==='price-policy'&&typeof adapter.mountPriceGuide==='function'&&['overview','validity','conditions'].includes(state)||
           screen==='delivery-schedule'&&state==='calendar'||
@@ -135,6 +154,9 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         );
         function navigate(next){
           if(signal.aborted)return false;
+          if(guestSupport&&next.screen==='login'&&next.state==='empty'){
+            return select('login','empty',container.querySelector('[data-mf-go="login/empty"]'));
+          }
           if(!canNavigate(next.screen,next.state)){
             if(!company)return false;
             previous.restoreSupport=()=>{
@@ -144,7 +166,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
             back.click();
             return false;
           }
-          show(next,()=>buyer()?show(route,restoreParent):leavePage());
+          show(next,()=>guestSupport||buyer()?show(route,restoreParent):leavePage());
           win.history.pushState({memberView:true},'',win.location.href);
         }
         const options={adapter:purchases,signal,back,navigate,canNavigate,bindToolbarMenu:bindQuantityMenu,mountToolbarSelect};
@@ -180,7 +202,6 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   quote.addEventListener('order:footer-terms',policy);
   if(brand)new win.MutationObserver(syncRole).observe(brand,{attributes:true,attributeFilter:['data-authenticated']});
   signup.onclick=()=>showAccess(signup,'signup');
-  doc.getElementById('guest-close').onclick=()=>accessSheet.close();
   function finishLogin(next){
     // Retire the dialog's history entry before app.mjs pushes the form.
     // With reduced motion, closing a sheet can finish before history.back().

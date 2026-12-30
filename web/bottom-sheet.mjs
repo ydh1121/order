@@ -199,9 +199,9 @@ export function sheetMotionSpec(kind,opening,from){
 // focus, page locking, keyboard geometry, back navigation and nested dialogs.
 export function bindBottomSheet(dialog,{kind='auth',onClose}={}) {
   const win=dialog.ownerDocument.defaultView,shell=win.OrderModalShell;
-  const grip=dialog.querySelector('.company-handle button');
   const auth=kind==='auth',company=kind==='company';
   const sheet=auth?dialog.querySelector('.auth-sheet'):dialog;
+  const grip=sheet.querySelector(auth?'.sheet-handle':'.company-handle button');
   const dim=auth?dialog.querySelector('.sheet-dim'):null;
   let editor;
   dim?.addEventListener('click',()=>shell.requestClose(dialog,'backdrop'));
@@ -210,7 +210,7 @@ export function bindBottomSheet(dialog,{kind='auth',onClose}={}) {
     reduced:()=>win.matchMedia('(prefers-reduced-motion: reduce)').matches,
     close:()=>shell.requestClose(dialog,'close')
   });
-  grip.addEventListener('click',()=>shell.requestClose(dialog,'close'));
+  if(!auth)grip.addEventListener('click',()=>shell.requestClose(dialog,'close'));
   dialog.addEventListener('focusin',e=>{
     if(sheet.dataset.sheetSnap==='peek'&&e.target!==grip)gesture.reset();
   });

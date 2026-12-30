@@ -36,7 +36,7 @@ test('S05 local LAB reuses a fixed Git product graph and isolates every controll
  const imagePaths=[...html.matchAll(/<img\b[^>]*\bsrc="(\/assets\/[a-zA-Z0-9_.-]+\.(?:svg|webp))"/g)].map(m=>'web'+m[1]);
  const fontPath='web/assets/pretendard-variable-9599f12fd42f.woff2';
  const controls=['egg-market-chart','egg-market-chart-style','pass-order','quick-tools','r3-customer-controls'].map(name=>'src/browser/'+name+'.mjs');
- controls.push('web/passes.mjs');
+ controls.push('web/passes.mjs','test/fixtures/service-policies.mjs');
  const paths=[...modules.keys(),...controls,'test/fixtures/buyer-review.mjs','web/index.html',...stylePaths,...imagePaths,fontPath,'scripts/build-qa-lab.mjs','scripts/engine/build-browser-reference.mjs','scripts/engine/update-iana.mjs','src/engine/reference/iana.mjs','package.json','package-lock.json','src/engine/reference/iana-manifest.json','src/engine/reference/'+manifest.rawFile];
  for(const path of paths){await mkdir(dirname(resolve(directory,path)),{recursive:true});await writeFile(resolve(directory,path),await readFile(resolve(root,path)));}
  const git=args=>execFileSync('git',args,{cwd:directory,encoding:'utf8',stdio:['ignore','pipe','ignore']});

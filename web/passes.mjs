@@ -52,7 +52,6 @@ export function installPassCollection(win=window,bindToolbarMenu,{mountToolbarSe
         const style=document.createElement('style');
         style.textContent=`
           .ds .pass-search .quote-search-row{gap:8px;padding:16px 0;scroll-margin-block:8px calc(88px + env(safe-area-inset-bottom))}
-          .ds .pass-search .quote-search-row:focus-visible{outline:2px solid var(--order-control-active,#315de6);outline-offset:2px}
           .ds .pass-search .row-copy{overflow-wrap:anywhere;word-break:keep-all}
           .ds .pass-search :is(.pass-branch,.row-copy small){color:#52616f;font-size:14px;font-weight:500;line-height:1.5}
           .ds .pass-search .row-end>span{display:grid;justify-items:end;gap:4px}
@@ -79,7 +78,7 @@ export function installPassCollection(win=window,bindToolbarMenu,{mountToolbarSe
           }
           .ds .passes-page .expired-reminder{position:static;gap:8px;padding:8px 12px}
           .ds .passes-page .expired-reminder button{min-height:44px}
-          .ds .passes-page .expired-reminder button:focus-visible{outline:2px solid white;outline-offset:2px}
+          .ds .passes-page .expired-reminder button:focus-visible{outline:revert;outline-offset:revert}
           .ds .passes-page .pass-toolbar{
             display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:8px 0
           }

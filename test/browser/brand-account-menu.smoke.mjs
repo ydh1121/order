@@ -42,6 +42,8 @@ test.showResult=(state='saving')=>{
 };
 test.returnHome=()=>{test.result?.clear();document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',el.id==='page-home'));};
 test.receipt=()=>({arrivalConsumed,rendered:[...test.rendered]});
+// This isolated menu fixture strips the app scripts, including storage startup.
+document.documentElement.dataset.storageReady='true';
 document.documentElement.dataset.brandFixtureReady='true';
 `;
 async function check(id,fn){const item={id,status:'RUNNING'};checks.push(item);try{await fn();item.status='PASS';}catch(error){

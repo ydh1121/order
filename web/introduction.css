@@ -77,10 +77,9 @@
 .ob .ob-policy{border-top:1px solid #505659;border-bottom:1px solid #505659;padding:4px 0}
 .ob .ob-policy p{margin:4px 0}
 .ob [hidden]{display:none!important}
-.ob button:focus-visible{outline:3px solid #78adff;outline-offset:2px}
 @media(min-width:650px){.ob .ob-mode-grid{max-width:380px}}
 @media(max-height:720px){.ob .ob-main{grid-template-rows:auto minmax(140px,1fr) 54px}.ob .ob-copy{padding-top:20px}.ob .ob-visual{padding-top:12px}.ob .ob-art{max-height:170px}.ob .step-4 .ob-visual{padding-top:36px}.ob.member .step-4 .ob-visual{padding-top:70px}}
-@media(prefers-reduced-motion:no-preference){.ob .ob-mode.card svg{transition:transform .18s}.ob .ob-mode.card:hover svg,.ob .ob-mode.card:focus-visible svg{transform:translateY(-2px)}.ob .ob-drawer{animation:ob-reveal .18s ease-out}@keyframes ob-reveal{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}}
+@media(prefers-reduced-motion:no-preference){.ob .ob-mode.card svg{transition:transform .18s}.ob .ob-mode.card:hover svg{transform:translateY(-2px)}.ob .ob-drawer{animation:ob-reveal .18s ease-out}@keyframes ob-reveal{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}}
 
 .ob.member .ob-wordmark{background:none;color:#24292e}
 .ob .ob-period{opacity:1}
@@ -102,7 +101,7 @@
  @keyframes ob-modes-arrive{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
 }
 .ob .ob-mode.card [data-intro-icon]{transition:none;animation:none}
-.ob .ob-mode.card:is(:hover,:focus-visible) [data-intro-icon]{transform:none}
+.ob .ob-mode.card:hover [data-intro-icon]{transform:none}
 .ob .ob-mark-btn .ob-dots-logo{animation:none}
 
 .ob .ob-pages{position:relative}
@@ -316,9 +315,12 @@
 :is(#order-single,body)>.product-auth-sheet .auth-sheet{--grip-height:34px;padding-top:0;scroll-padding-top:calc(var(--grip-height) + 8px)}
 :is(#order-single,body)>.product-auth-sheet .auth-sheet>.sheet-handle{
   position:sticky;top:0;left:auto;transform:none;z-index:4;width:100%;height:var(--grip-height);
-  border-radius:0;background:white;box-shadow:-24px 0 white,24px 0 white
+  border-radius:0;background:white;box-shadow:-24px 0 white,24px 0 white;touch-action:none;cursor:grab
 }
-:is(#order-single,body)>.product-auth-sheet .auth-sheet>.sheet-handle::before{top:16px;left:50%;margin:0;transform:translateX(-50%)}
+:is(#order-single,body)>.product-auth-sheet .auth-sheet>.sheet-handle::before{
+  content:"";position:absolute;width:38px;height:4px;background:#d1d6db;border-radius:3px;
+  top:16px;left:50%;margin:0;transform:translateX(-50%)
+}
 /* Login and signup have the same top edge. A new notice, an invalid input or
    the privacy acknowledgement changes the scrollable body, never the handle. */
 :is(#order-single,body)>.product-auth-sheet:not([data-auth-screen=terms]) .auth-sheet:has(form:is([data-submit-action=submit-login],[data-submit-action=submit-signup])):not([data-keyboard-fit]){
@@ -359,6 +361,8 @@
   :is(#order-single,body) :is(.btn,.otp-meta .signup-mail-resend,.ob.member .ob-mode,.ob.guest .ob-mode.card,.ob-login,.stage-submit,.ui-choice,.q4-item-controls button,.ui-transaction-action,.code1-text-action,.oq-actions button,#page-form .primary):not(:disabled,[aria-disabled=true],[data-magnetic-action]):active{scale:none;transform:none}
 }
 /* End introduction */
+/* Reveal the existing header and route together, after the saved state is resolved. */
+html:not([data-storage-ready="true"]) body>.header:has(>.order-product-brand){visibility:hidden}
 html:not([data-storage-ready="true"]) #app:has(>#page-home.active){opacity:0;pointer-events:none}
 #app:has(>#page-home.active){padding-bottom:0;min-height:calc(100dvh - 78px)}
 #page-home:is(.active,.leaving){
@@ -371,7 +375,7 @@ html:has(.ob.footer-open){scrollbar-gutter:auto}
   #app.t-page-slide:has(>#page-home .ob.footer-open),
   #app.t-page-slide>#page-home.active:has(.ob.footer-open){position:static;overflow:visible;isolation:auto;container-type:normal}
 }
-.intro-signup,.company-handle button,#guest-close{display:grid;place-items:center;border:0;background:none;min-height:44px;padding:0;font:inherit;color:inherit}
+.intro-signup,.company-handle button{display:grid;place-items:center;border:0;background:none;min-height:44px;padding:0;font:inherit;color:inherit}
 .intro-signup{flex:none;min-width:48.40625px;margin-left:auto;color:#191f28;font-family:var(--font);font-size:14px;font-weight:500}
 
 @media(hover:hover) and (pointer:fine){.intro-signup:hover{color:var(--action-hover-blue,#284fbd)}}
@@ -385,7 +389,7 @@ html:has(.ob.footer-open){scrollbar-gutter:auto}
 #order-app-quote .ob-drawer{box-sizing:border-box;scrollbar-width:none}
 
 #order-app-quote .quote-company footer{font:400 15px/1.55 var(--font);letter-spacing:normal}
-@media(prefers-reduced-motion:reduce){.intro-signup,#guest-close{transition:none}}
+@media(prefers-reduced-motion:reduce){.intro-signup{transition:none}}
 /* The grip, shade and scrollport remain one native modal during the slide. */
 dialog.order-sheet[data-modal-variant=sheet]{
   --sheet-visible-height:calc(100dvh - var(--ui-modal-viewport-top,0px) - var(--ui-modal-viewport-bottom,0px));
@@ -416,10 +420,5 @@ dialog.order-sheet[data-modal-variant]::backdrop{
 #guest-access[data-auth-screen=terms]{--terms-height:calc(294px + min(330px,42dvh))}
 #guest-access[data-policy-reader]{--terms-height:calc(148px + min(330px,42dvh))}
 #guest-access[data-auth-screen=terms] .auth-sheet:not([data-keyboard-fit]){height:calc(var(--terms-height) + var(--sheet-extension,0px))}
-#guest-access[data-policy-reader] :is(#guest-message,#guest-close){display:none}
-#guest-access .company-handle button:after{margin-top:2px}
 #access-content{min-height:calc(100% - var(--grip-height))}
-#guest-message{text-align:center;margin:12px 0 8px;color:#526173;font-size:14px;line-height:1.5;word-break:keep-all}
-#guest-close{display:block;width:100%;padding:8px 0;border:0;min-height:44px;text-align:center;background:none;font-family:inherit;font-size:14px;font-weight:600;color:#315de6}
-#guest-close{color:#526173}
 body:has(> #business-verification:not([hidden])) > .header{display:flex}

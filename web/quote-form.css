@@ -197,7 +197,7 @@
 }
 
 /* Editors and confirmations share OrderModalShell's type and actions. */
-:is(#reset-input-confirm,#quote-mode-dialog,#site-editor-dialog,#address-editor-dialog) {
+:is(#reset-input-confirm,#quote-mode-dialog,#site-editor-dialog,#address-editor-dialog,#order-common-calendar,#order-quantity-menu) {
   font-family: var(--font);
   font-size: var(--type-control);
   letter-spacing: -.025em;
@@ -217,6 +217,7 @@
   :is(#cancel-site,#address-cancel):not(:disabled):hover { background: var(--ui-choice-hover-bg) }
 }
 #reset-input-confirm [data-reset-confirm]:not(:disabled) { background: #fff0f2 }
+.q4-check-row.order-choice-row > input[type=checkbox] { margin: 0; cursor: inherit }
 #quote-mode-dialog .q4-check-icon { border-radius: 5px }
 #quote-mode-dialog input:not(:checked) + .q4-check-icon { border-color: #617387 }
 @media (resolution: 1dppx) {

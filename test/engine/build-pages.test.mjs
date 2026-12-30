@@ -49,8 +49,19 @@ test('production absent UX handoff fails explicitly and emits no placeholder or 
 
 test('production integrated allowlist requires file hash and excludes unlisted files',async t=>{
  const f=await fixture(t);const index='<!doctype html><title>Synthetic build test</title>';await f.put('web/index.html',index);await f.put('web/private.html','unlisted');
- await f.writeConfig({status:'INTEGRATED',uxHandoff:{sha256:sha(index)},frontendFiles:[{source:'web/index.html',output:'index.html',sha256:sha(index)}]});
+ const policy='test/fixtures/service-policies.mjs',source=await readFile(new URL('../fixtures/service-policies.mjs',import.meta.url),'utf8');
+ await f.put(policy,source);
+ await f.writeConfig({status:'INTEGRATED',uxHandoff:{sha256:sha(index)},developmentPolicySha256:sha(source),frontendFiles:[{source:'web/index.html',output:'index.html',sha256:sha(index)}]});
  const id=await buildPages({root:f.root,now:freshNow,commitSha});assert.equal(id.scope,'INTEGRATED_PRODUCT');
+ assert.ok(!id.files.some(item=>item.path.includes('service-policies')));
+ const options={root:f.root,now:freshNow,commitSha,developmentPolicies:true};
+ const dev=await buildPages(options);
+ assert.deepEqual(dev.files.filter(item=>item.path.includes('service-policies')).map(item=>item.path),['service-policies.json']);
+ const samples=JSON.parse(await readFile(join(f.root,'dist/service-policies.json'),'utf8'));
+ assert.deepEqual(Object.values(samples).map(p=>[p.id,p.sections.length,p.fixture.commercial]),[['required',45,false],['privacy',12,false],['optional',16,false]]);
+ await f.put(policy,source+'\n');await assert.rejects(buildPages(options),/DEVELOPMENT_POLICY_HASH_MISMATCH/);
+ await buildPages({root:f.root,now:freshNow,commitSha});
+ assert.equal('service-policies.json' in await fileTree(join(f.root,'dist')),false);
  assert.equal(await readFile(join(f.root,'dist/index.html'),'utf8'),index);assert.equal('private.html' in await fileTree(join(f.root,'dist')),false);
  await f.put('web/index.html','changed without manifest approval');await assert.rejects(buildPages({root:f.root,now:freshNow,commitSha}),/BUILD_FRONTEND_HASH_MISMATCH/);
  assert.equal(await readFile(join(f.root,'dist/index.html'),'utf8'),index,'failed build retains previous output');

@@ -183,7 +183,7 @@
 :is(#order-single,body[data-member-tools]) .obm-panel .account-avatar .avatar-photo span{width:100%;height:100%;border-radius:50%;background:#edf1f7;color:#b2bfce}
 :is(#order-single,body[data-member-tools]) .obm-panel .account-avatar .avatar-photo span svg{width:100%;height:100%}
 :is(#order-single,body[data-member-tools]) .obm-panel .account-avatar .avatar-photo>svg{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;box-sizing:border-box;border:2px solid white;border-radius:50%;padding:4px;background:#424e62;color:white;pointer-events:none}
-:is(#order-single,body[data-member-tools]) .obm-panel .account-avatar .avatar-photo:is(:hover,:focus-visible)>svg{background:#315de6}
+:is(#order-single,body[data-member-tools]) .obm-panel .account-avatar .avatar-photo:hover>svg{background:#315de6}
 :is(#order-single,body[data-member-tools]) .obm-panel .account-avatar .avatar-photo:focus-visible{outline:revert;outline-offset:revert}
 :is(#order-single,body[data-member-tools]) .obm-panel .account-avatar button+button{grid-column:3;justify-self:end;justify-content:center;font-size:14px;min-height:44px;min-width:44px}
 :is(#order-single,body[data-member-tools]) .obm-panel .account-avatar small{grid-column:1/-1;color:var(--panel-muted);font-size:12px}
@@ -259,7 +259,7 @@
 :is(#order-single,body[data-member-tools]) .account-personal-form .account-email-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:0 0 12px;padding:0 0 0 4px}
 :is(#order-single,body[data-member-tools]) .account-personal-form .account-login-summary dd{letter-spacing:0;line-height:24px;font-weight:500}
 :is(#order-single,body[data-member-tools]) .account-personal-form button.account-email-toggle{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;color:var(--panel-muted);border:0;border-radius:12px;background:transparent}
-:is(#order-single,body[data-member-tools]) .account-personal-form .account-email-toggle:is(:hover,:focus-visible){background:var(--panel-bg);color:#315de6}
+:is(#order-single,body[data-member-tools]) .account-personal-form .account-email-toggle:hover{background:var(--panel-bg);color:#315de6}
 :is(#order-single,body[data-member-tools]) .account-personal-form .account-edit-actions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:24px}
 :is(#order-single,body[data-member-tools]) .account-personal-form .account-edit-actions button{min-height:48px;padding:8px 12px;font-size:16px;line-height:20px;word-break:keep-all}
 :is(#order-single,body[data-member-tools]) .account-personal-form .account-edit-actions button:disabled{background:#f2f4f6;color:#687483;opacity:1;cursor:default}

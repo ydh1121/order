@@ -111,7 +111,10 @@ try{
   assert.equal(await password.getAttribute('aria-invalid'),'true');
   // Only synthetic values. No client-side login, transport or saved credentials.
   const attempts=[];
-  const observe=request=>attempts.push(request.method());
+  const observe=request=>attempts.push({
+    method:request.method(),sample:request.url()===base+'/service-policies.json',
+    noBody:request.postData()===null,noReferrer:!request.headers().referer
+  });
   page.on('request',observe);
   assert.equal(await sheet.locator('[data-action=password-visibility]').isVisible(),false);
   await email.fill('sample@na');
@@ -146,7 +149,7 @@ try{
   await email.fill('sample@example.invalid');await email.press('Enter');
   assert.match(await sheet.locator('.access-notice').innerText(),/보내지 않았/);
   assert.equal(await sheet.locator('[data-action=login]').count(),0);
-  await sheet.locator('#guest-close').click();await sheet.waitFor({state:'hidden'});
+  await page.keyboard.press('Escape');await sheet.waitFor({state:'hidden'});
   await page.locator('#start:focus').waitFor();
   await page.locator('#start').click();await sheet.waitFor();
   assert.equal(await sheet.locator('.sheet-title h1').innerText(),'로그인');
@@ -170,27 +173,58 @@ try{
   };
   await invalidMark(consent);
   await sheet.locator('[data-action=submit-signup]').click();
+  assert.notEqual(await notice.getAttribute('aria-invalid'),'true');
+  await email.fill('synthetic-member@example.com');
+  await password.fill('Example-Only123');
+  await sheet.locator('[data-action=submit-signup]').click();
   await invalidMark(notice);
+  await email.fill('');await password.fill('');
   await consent.uncheck();
   assert.equal(await notice.count(),0);
   await consent.check();
   assert.equal(await notice.isChecked(),false);
   await consent.uncheck();
   assert.equal(await notice.count(),0);
+  await sheet.locator('[data-action=submit-signup]').click();
+  assert.equal(await password.getAttribute('aria-invalid'),'true');
   const terms=sheet.locator('[data-action=open-terms]');
+  assert.deepEqual(attempts,[]);
   await terms.click();
+  await sheet.locator('.terms-body[aria-busy=false]').waitFor();
   assert.ok(await sheet.locator('.terms-page button.primary').isDisabled());
   await sheet.locator('[data-term=privacy]').click();
   assert.equal(await sheet.locator('[data-term=privacy]').getAttribute('aria-pressed'),'true');
   await sheet.locator('[data-action=back]').click();
   assert.equal(await terms.evaluate(n=>n===document.activeElement),true);
+  assert.equal(await sheet.locator('[aria-invalid=true]').count(),0);
   assert.equal(await sheet.locator('[name=password]').inputValue(),'');
   assert.equal(await eye.getAttribute('aria-label'),'비밀번호 표시');
-  assert.deepEqual(attempts,[]);page.off('request',observe);
+  await terms.click();
+  const policyCheck=sheet.locator('[name=terms-check]');
+  for(const [topic,articles]of [['required',45],['privacy',12]]){
+   assert.equal(await sheet.locator('[data-term][aria-pressed=true]').getAttribute('data-term'),topic);
+   await sheet.locator('.terms-body[aria-busy=false]').waitFor();
+   assert.equal(await sheet.locator('[data-policy-section]').count(),articles);
+   assert.equal(await sheet.locator('[data-action=terms-done]').isDisabled(),true);
+   await policyCheck.click();
+  }
+  assert.equal(await sheet.locator('[data-term=optional]').getAttribute('aria-pressed'),'true');
+  await sheet.locator('.terms-body[aria-busy=false]').waitFor();
+  assert.equal(await sheet.locator('[data-policy-section]').count(),16);
+  assert.equal(await policyCheck.isChecked(),false);
+  await sheet.locator('[data-action=terms-done]').click();
+  const offer=sheet.locator('[data-opt-choice]');
+  await offer.waitFor();assert.equal(await offer.locator('h2').innerText(),'정보를 놓치지 마세요!');
+  await offer.locator('[data-action=skip-notices]').click();
+  assert.equal(await consent.isChecked()&&await notice.isChecked(),true);
+  assert.equal(await sheet.locator('[name=marketing-consent]').isChecked(),false);
+  assert.equal(await sheet.locator('[name=ad-use]').isChecked(),false);
+  assert.deepEqual(attempts,[{method:'GET',sample:true,noBody:true,noReferrer:true}]);
+  page.off('request',observe);
   assert.equal(await page.evaluate(()=>/local-input-sentinel|synthetic-member/.test(JSON.stringify([location.href,history.state,localStorage,sessionStorage]))),false);
   assert.equal(await page.locator('#page-form.active').count(),0);
   assert.equal(await page.locator('#guest-detailed').count(),0);
-  await sheet.locator('#guest-close').click();await sheet.waitFor({state:'hidden'});
+  await page.keyboard.press('Escape');await sheet.waitFor({state:'hidden'});
   assert.equal(await page.locator('#page-home.active').isVisible(),true);
   await page.addInitScript(()=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};});
   await page.goto(base);await storageSettled();

@@ -3,7 +3,8 @@
 import {createOrderApp as boot} from '../../web/app.mjs';
 import {mountOrderMenu} from '../../web/order-menu.mjs';
 import {mountQuoteModePresentation} from '../../web/quote-controls.mjs';
-import {mountIntroduction as mount} from '../../web/introduction.mjs';
+import {mountIntroduction as mount,developmentPolicies} from '../../web/introduction.mjs';
+import {reviewPolicy} from './service-policies.mjs';
 import {ordersForDelivery} from '../../web/management.mjs';
 import {installAvatar,mountSiteDirectoryChoice,prepareBusinessLogo,touchFieldCss} from '../../web/business-directory.mjs';
 import {directionArrow,validNotificationPreferences} from '../../web/notification-preferences-ui.mjs';
@@ -380,27 +381,14 @@ export function mountIntroduction(doc,{mountOrderEditor,...options}={}){
     requestExamples();
     return true;
   }
-  // The owner-only parent supplies the retained review edition before signup.
-  // It grants neither a buyer session nor publication rights.
-  const records=new Map();
-  const isPreview=p=>p?.version==='2026.12.21-r3'&&p.status==='fixture'&&
-    p.fixture?.kind==='dummy'&&p.fixture.commercial===false;
-  const policies={isPreview,loadPolicy(id){
-    if(!ended&&!account.authenticated&&['required','privacy','optional'].includes(id))return records.get(id);
-  }};
-  const open=mount(doc,{...options,signIn,onModeRequest,policies,async loadBusinessClasses(){
+  const open=mount(doc,{...options,signIn,onModeRequest,policies:{...developmentPolicies,loadPolicy:reviewPolicy},async loadBusinessClasses(){
     check();await memberAdapter.ready;check();
     return examples.businessClasses;
   }});
   remount=quoteMode=>mountOrderEditor({quoteMode,onAuthRequest:open});
-  doc.getElementById('guest-message').textContent='테스트 계정만 사용할 수 있어요. 실제 개인정보는 입력하지 마세요.';
   owner.onmessage=({data})=>{
     if(data?.examples){receiveExamples(data.examples);return;}
     if(!ended&&account.authenticated&&Object.hasOwn(data??{},'chart')){pendingChart?.(data);return;}
-    if(Array.isArray(data?.policies)&&!ended&&!account.authenticated&&!records.size){
-      for(const policy of data.policies)if(isPreview(policy)&&['required','privacy','optional'].includes(policy.id))records.set(policy.id,policy);
-      return;
-    }
     if(data!=='fill'||account.authenticated||ended)return;
     if(!doc.querySelector('dialog[open]'))doc.getElementById('start').click();
     const root=doc.querySelector('#guest-access[open] #access-content[data-auth-screen="login"]');
@@ -416,7 +404,6 @@ export function mountIntroduction(doc,{mountOrderEditor,...options}={}){
   window.addEventListener('pagehide',()=>{endSession();owner.close();},{once:true});
   window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
   owner.postMessage('ready');ready=true;
-  if(!account.authenticated)owner.postMessage('policies');
   requestExamples();
   return open;
 }

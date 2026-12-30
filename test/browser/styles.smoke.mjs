@@ -125,12 +125,22 @@ try{
  const context=await browser.newContext({reducedMotion:'reduce'});
  await context.route('**/*',async route=>{externalRequests.push(route.request().url());await route.abort('blockedbyclient');});
  const page=await context.newPage();page.setDefaultTimeout(6000);page.on('pageerror',e=>pageErrors.push(String(e)));
+ // Compare keyboard focus with this browser's unstyled button. The rest of
+ // the pinned fixture, including invalid borders and geometry, stays exact.
+ const native=await observe(page,'','<button data-probe="control">확인</button>',
+   {id:'native-button',kind:'button',target:'control',state:'focus-visible',width:390});
+ const outlineKeys=['outlineColor','outlineStyle','outlineWidth','outlineOffset'];
+ check('NATIVE_KEYBOARD_FOCUS',native.control.pseudo.focusVisible&&native.control.style.outlineStyle==='auto');
  async function compare(id,html,options){
   const before=await observe(page,parent.toString(),html,{...options,id:id+'-before'});
   const after=await observe(page,current.toString(),html,{...options,id:id+'-after'});
   const delta=differences(before,after),egg=options.kind==='input'&&options.owner!=='q3',pair=options.kind==='pair';
-  const accepted=egg?eggContract(after,options):pair?pairContract(after,options):delta.length===0;
-  observations.push({id,...options,before,after,delta,classification:egg?(approved0540?'EXPECTED_MSG0540_N1_SINGLE_UNDERLINE':'EXPECTED_MSG0528_EGG_COMPACT_VARIANT'):pair?(approved0540?'EXPECTED_MSG0540_A23_QUANTITY_PRICE_TRACK':'EXPECTED_MSG0528_COMMON_PAIR_GAP'):delta.length?'UNEXPECTED_STYLE_OR_GEOMETRY_CHANGE':'UNCHANGED'});
+  const keyboardButton=options.state==='focus-visible'&&(options.kind==='button'||options.owner==='dropdown');
+  const accepted=egg?eggContract(after,options):pair?pairContract(after,options):keyboardButton
+   ? outlineKeys.every(key=>after[options.target].style[key]===native.control.style[key])&&
+     delta.every(change=>outlineKeys.some(key=>change.path===options.target+'.style.'+key))
+   : delta.length===0;
+  observations.push({id,...options,before,after,delta,classification:egg?(approved0540?'EXPECTED_MSG0540_N1_SINGLE_UNDERLINE':'EXPECTED_MSG0528_EGG_COMPACT_VARIANT'):pair?(approved0540?'EXPECTED_MSG0540_A23_QUANTITY_PRICE_TRACK':'EXPECTED_MSG0528_COMMON_PAIR_GAP'):keyboardButton&&accepted?'NATIVE_BUTTON_FOCUS':delta.length?'UNEXPECTED_STYLE_OR_GEOMETRY_CHANGE':'UNCHANGED'});
   check(id+':COMPARISON',accepted,{deltaCount:delta.length,eggVariant:egg,sharedPair:pair});
   if(options.target&&['hover','active','focus-visible','disabled'].includes(options.state)){
    const key={'focus-visible':'focusVisible',hover:'hover',active:'active',disabled:'disabled'}[options.state];

@@ -1,7 +1,8 @@
 /* Account content only. The dialog owns the handle, backdrop, height and scrollport. */
 #access-content {
   --access-ink:#191f28;--access-blue:#315de6;--access-muted:#6b7684;--access-error:#d92d3e;
-  display:flow-root;min-height:100%;color:var(--access-ink);font:400 15px/1.55 var(--font);letter-spacing:normal;
+  --blue:var(--access-blue);--ink:var(--access-ink);
+  display:flow-root;color:var(--access-ink);font:400 15px/1.55 var(--font);letter-spacing:normal;
   word-break:keep-all;overflow-wrap:anywhere;text-align:left;
 }
 #access-content :is(button,input):not([data-term]){letter-spacing:normal;font-family:inherit}
@@ -32,7 +33,7 @@
 .order-sheet .access-button.primary{background:var(--access-blue,#315de6);color:white}
 #access-content .auth-layout .primary{border-radius:999px}
 .order-sheet .access-button.text{background:transparent;color:var(--access-muted,#6b7684);min-height:44px;padding:8px;font-size:12px}
-.order-sheet .access-button.secondary{background:#f2f4f6;color:var(--access-ink,#191f28)}
+.order-sheet .access-button.secondary{background:#f2f4f6;color:#333d4b}
 #access-content :is(button,.access-check):active{scale:.97}
 @media(hover:hover){
   .order-sheet .access-button.primary:hover{background:var(--action-hover-blue,#284fbd)}
@@ -48,13 +49,13 @@
 #guest-access .r3-input-glyphs>span{display:inline-block;white-space:pre;transform-origin:50% 80%}
 #guest-access .r3-input-caret{position:absolute;pointer-events:none;width:2px;border-radius:2px;background:currentColor;transform-origin:left center}
 .order-sheet .access-field .input-shell{
-  --access-end:38px;position:relative;display:flex;align-items:center;height:64px;min-width:0;width:100%;
+  --access-end:38px;position:relative;display:flex;align-items:center;height:64px;min-height:64px;min-width:0;width:100%;
   background:#f2f4f6;border:1.5px solid transparent;border-radius:14px;transition:border-color .15s ease-out
 }
 .order-sheet .access-field.shows-message .password-eye{visibility:hidden}
 .order-sheet .access-field .input-shell:focus-within{background:white;border-color:var(--access-blue,#315de6)}
 .order-sheet .access-field input{
-  display:block;min-width:0;width:100%;height:100%;border:0;border-radius:inherit;outline:none;background:transparent;
+  display:block;min-width:0;min-height:0;width:100%;height:100%;border:0;border-radius:inherit;outline:none;background:transparent;
   font-size:16px;font-weight:500;line-height:24px;padding:25px var(--access-end) 8px 14px;color:var(--access-ink,#191f28)
 }
 .order-sheet .access-field .input-shell>input{border-radius:0;caret-color:var(--access-blue,#315de6)}
@@ -94,16 +95,16 @@
 /* Checkbox and recovery radio controls retain a native keyboard target. */
 .order-sheet .access-check{display:flex;align-items:center;position:relative;min-width:0;min-height:44px;gap:8px;padding:2px 0;font-size:13px;font-weight:400;line-height:20px;cursor:pointer}
 .order-sheet .access-check input{position:absolute;width:20px;height:20px;opacity:0;margin:0;cursor:pointer}
-:is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row) .order-choice-mark{
+:is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row, .q4-check-row.order-choice-row) .order-choice-mark{
   position:relative;pointer-events:none;display:grid;place-items:center;flex:0 0 20px;width:20px;height:20px;color:white;background:white;
   border:1.5px solid #617387;border-radius:5px;transition:background-color .15s ease-out,border-color .15s ease-out
 }
-:is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row) .order-choice-mark svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-:is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row) .order-choice-mark path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .15s cubic-bezier(.22,1,.36,1)}
-:is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row) input:checked+.order-choice-mark{background:var(--access-blue,#315de6);border-color:var(--access-blue,#315de6)}
-:is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row) input:checked+.order-choice-mark path{stroke-dashoffset:0;transition-duration:.35s}
+:is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row, .q4-check-row.order-choice-row) .order-choice-mark svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+:is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row, .q4-check-row.order-choice-row) .order-choice-mark path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .15s cubic-bezier(.22,1,.36,1)}
+:is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row, .q4-check-row.order-choice-row) input:checked+.order-choice-mark{background:var(--access-blue,#315de6);border-color:var(--access-blue,#315de6)}
+:is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row, .q4-check-row.order-choice-row) input:checked+.order-choice-mark path{stroke-dashoffset:0;transition-duration:.35s}
 @media(resolution:1dppx){
-  :is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row) input[type=checkbox]+.order-choice-mark::after{
+  :is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row, .q4-check-row.order-choice-row) input[type=checkbox]+.order-choice-mark::after{
     content:"";position:absolute;left:50%;top:50%;box-sizing:border-box;width:40px;height:40px;
     transform:translate(-50%,-50%) scale(.5);border:3px solid;border-color:inherit;border-radius:10px
   }
@@ -120,7 +121,7 @@
 #access-content .integrated-provider{display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;overflow:hidden;background:transparent;padding:0}
 #access-content .integrated-provider img{display:block;width:48px;height:48px}
 #access-content [data-action=social-google] img{clip-path:circle(calc(50% - .4px))}
-#access-content .auth-footer{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--access-muted)}
+#access-content .auth-footer{display:flex;align-items:center;justify-content:center;gap:0 6px;font-size:12px;color:var(--access-muted)}
 #access-content .auth-footer .btn{padding:8px 5px;color:var(--access-blue)}
 
 /* Registration and original password meter. */
@@ -141,7 +142,7 @@
 #access-content .meter-label{font-size:12px;line-height:1.55;margin:5px 0 0}
 #access-content .meter-label [data-requirement=met]{color:var(--access-blue)}
 #access-content .meter-label [data-requirement=missing]{display:inline-block;color:var(--access-error)}
-:is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block{display:grid;grid-template-columns:minmax(0,1fr) var(--order-choice-target,44px);grid-auto-rows:auto;align-items:center;container-type:inline-size}
+:is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block{position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--order-choice-target,44px);grid-auto-rows:auto;align-items:center;container-type:inline-size}
 :is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block .privacy-ack:has([aria-invalid=true]){color:var(--order-control-error,#d33443)}
 :is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block .check-row{min-width:0;min-height:var(--order-choice-target,44px);padding:2px 0;font-size:13px;line-height:max(20px,1.5em);word-break:keep-all;overflow-wrap:anywhere}
 :is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block .consent-details{display:flex;align-items:center;justify-content:flex-end;padding:0 7px 0 0;height:var(--order-choice-target,44px);contain:layout paint;border:0;background:none;color:var(--order-control-neutral,#617387)}
@@ -168,10 +169,10 @@
 #access-content .terms-body h2{font-size:18px;line-height:1.4;margin:0 0 12px}
 #access-content .terms-body [data-policy-status]{font-size:15px;line-height:1.55;color:#4e5968;margin:0}
 @media(prefers-reduced-motion:reduce){
-  :is(#q3-sites,#q4-regular-dialog) .order-choice-mark path{transition:none}
+  :is(#q3-sites,#q4-regular-dialog,.q4-check-row.order-choice-row) .order-choice-mark path{transition:none}
   #access-content *,#access-content :is(button,.access-check):active{transition:none!important;scale:none}
 }
 @media(forced-colors:active){
-  :is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row) input:checked+.order-choice-mark{background:Highlight;border-color:Highlight;color:HighlightText;forced-color-adjust:none}
+  :is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row, .q4-check-row.order-choice-row) input:checked+.order-choice-mark{background:Highlight;border-color:Highlight;color:HighlightText;forced-color-adjust:none}
   .order-sheet .access-check input:focus-visible+.order-choice-mark{outline:2px solid Highlight;outline-offset:2px}
 }

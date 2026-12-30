@@ -285,7 +285,7 @@ export const managementCss = `
 .obm-panel .account-preview article+article{margin-top:8px}
 .obm-panel .account-preview .account-record-link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;width:100%;min-height:72px;text-align:left;overflow-wrap:anywhere;border-radius:12px;border:1px solid #e1e5eb;padding:12px 16px}
 .obm-panel .account-preview .account-record-link::after{grid-column:2;grid-row:1/3;color:var(--panel-muted,#596577)}
-.obm-panel .account-preview button:is(:hover,:focus-visible){color:#263854;border-color:#8995a5}
+.obm-panel .account-preview button:hover{color:#263854;border-color:#8995a5}
 .obm-panel .account-preview button:focus-visible{outline:revert;outline-offset:revert}
 .obm-panel .account-preview strong{font-size:16px;line-height:20px;font-weight:650}
 .obm-panel .account-preview :is(span,p){font-size:12px;color:var(--panel-muted,#596577);line-height:20px}
@@ -293,7 +293,7 @@ export const managementCss = `
 .obm-panel .obm-panel-content:has(.mgmt-summary)>.btn{width:100%;min-height:48px;font-size:16px;background:#222832;color:white}
 /* Match the reviewed account panels without changing invalid fields or menu navigation. */
 @media(forced-colors:none){
-  ${managementFocus}{outline:0}
+  ${managementFocus}:not(input){outline:0}
 }
 @media(forced-colors:active){
   ${managementFocus}{outline:2px solid Highlight;outline-offset:2px}

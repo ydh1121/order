@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {parse} from 'acorn';
+import {choiceCheck} from '../../web/quote-controls.mjs';
 
 const source=await readFile(new URL('../../web/common-ui.mjs',import.meta.url),'utf8');
 const ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});
 const assignment=name=>{const node=ast.body.find(item=>item.declaration?.id?.name==='installRegularQuoteUI').declaration.body.body.find(n=>n.type==='ExpressionStatement'&&n.expression.type==='AssignmentExpression'&&n.expression.left.property?.name===name);return source.slice(node.start,node.end);};
 const harness=()=>{
- const context={window:{},CODE1_UI:{accordion:({content})=>`<button type="button" data-ui-subaccordion>복제할 항목</button>${content}`},document:{createElement:()=>({dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v;}})}};
+ const context={window:{},choiceCheck,CODE1_UI:{accordion:({content})=>`<button type="button" data-ui-subaccordion>복제할 항목</button>${content}`},document:{createElement:()=>({dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v;}})}};
  vm.runInNewContext(assignment('OrderIcons'),context);context.OrderIcons=context.window.OrderIcons;
  vm.runInNewContext(assignment('OrderCopyDialog'),context);return context.window;
 };
@@ -16,6 +17,8 @@ const harness=()=>{
 test('C28-08 contact field presentation merges real values with choices, escapes input and preserves Q4 default',()=>{
  const {OrderCopyDialog:copy}=harness();
  const field=copy.contactField({key:'email',label:'이메일',value:'<img src=x onerror=alert(1)>'});
+ assert.equal(copy.choiceCheck,choiceCheck);
+ assert.ok(field.includes(choiceCheck));
  assert.match(field,/data-contact-copy-field="email"/);assert.match(field,/ui-copy-field-label">이메일<\/strong> : /);assert.match(field,/data-copy-source-value="email">&lt;img/);assert.doesNotMatch(field,/<img/);
  const contact=copy.create({id:'contacts',title:'사업장 A 연락처 복사',fields:field,targets:'<label>사업장 B</label>',presentation:'contact'});
  assert.equal(contact.dataset.copyPresentation,'contact');assert.doesNotMatch(contact.innerHTML,/data-copy-accordion|data-ui-subaccordion/);assert.match(contact.innerHTML,/qa-copy-count/);assert.match(contact.innerHTML,/qa-copy-accordion-area/);assert.match(contact.innerHTML,/qa-copy-targets/);

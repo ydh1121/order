@@ -1,4 +1,5 @@
 import {mountToolbarSelect} from './quantity-menu.mjs';
+import {choiceCheck} from './quote-controls.mjs';
 
 // Product-owned business directory form and client. Transport/session is injected.
 export function bootBusinessDirectory(connect,regions,options={}){
@@ -782,9 +783,9 @@ export function mountBusinessSelection(app,env,folders=attachSavedFolderView){
    const rows=await readBusinesses();if(!currentSession(current))return;
    records=rows;trigger.hidden=!records.length;
    for(const record of records){
-    const label=document.createElement('label');label.className='q4-check-row q4-check-row--multiline';
+    const label=document.createElement('label');label.className='q4-check-row order-choice-row q4-check-row--multiline';
     const check=document.createElement('input');check.type='checkbox';check.value=record.id;
-    const icon=document.createElement('span');icon.className='q4-check-icon';icon.setAttribute('aria-hidden','true');icon.textContent='✓';
+    const icon=document.createElement('span');icon.className='q4-check-icon order-choice-mark';icon.setAttribute('aria-hidden','true');icon.innerHTML=copy.choiceCheck;
     const text=document.createElement('span');text.className='q4-check-copy';
     const name=document.createElement('strong');name.textContent=record.profile.name;
     const address=document.createElement('span');address.className='q4-regular-muted';address.textContent=[record.profile.road,record.profile.detail].filter(Boolean).join(' ')||record.profile.region||'소재지 미입력';
@@ -869,7 +870,7 @@ export function sameQuoteBusiness(left,right){
 export function mountSiteDirectoryChoice(root,{active,adapter,signal,lockName}){
   const anchor=root.querySelector?.('#site-editor-error');
   if(!anchor||!active())return null;
-  if(!root.querySelector('#site-save-directory'))anchor.insertAdjacentHTML('beforebegin','<label hidden class="q4-check-row" id="site-directory-choice"><input type="checkbox" id="site-save-directory" aria-describedby="site-directory-error"><span class="q4-check-icon" aria-hidden="true">✓</span><span class="q4-check-copy">내 사업장에 저장</span></label><p id="site-directory-error" class="ui-field-error" role="alert" hidden></p>');
+  if(!root.querySelector('#site-save-directory'))anchor.insertAdjacentHTML('beforebegin','<label hidden class="q4-check-row order-choice-row" id="site-directory-choice"><input type="checkbox" id="site-save-directory" aria-describedby="site-directory-error"><span class="q4-check-icon order-choice-mark" aria-hidden="true">'+choiceCheck+'</span><span class="q4-check-copy">내 사업장에 저장</span></label><p id="site-directory-error" class="ui-field-error" role="alert" hidden></p>');
   const check=root.querySelector('#site-save-directory'),owner=check.closest('label'),error=root.querySelector('#site-directory-error');
   const window=anchor.ownerDocument.defaultView;
   let attempt=null;

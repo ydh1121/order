@@ -12,7 +12,6 @@
 :is(.q4-regular-dialog,.simple-inline-order) .order-date-anchor[data-date-error="true"] .qa-date-segments input[data-order-date-part][aria-invalid=true]:enabled{color:var(--ui-danger);-webkit-text-fill-color:var(--ui-danger);caret-color:var(--ui-danger)}
 :is(.q4-regular-dialog,.simple-inline-order) .order-date-anchor[data-date-error="true"] .qa-date-segments input[data-order-date-part]:enabled::placeholder{color:var(--ui-danger);-webkit-text-fill-color:var(--ui-danger)}
 :is(.q4-regular-dialog,.simple-inline-order) .order-date-anchor .qa-calendar-trigger{width:44px;min-width:44px;height:44px;min-height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--ui-primary);padding:0;flex:none}
-:is(.q4-regular-dialog,.simple-inline-order) .order-date-anchor .qa-calendar-trigger:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
 .order-date-anchor [data-order-date-empty]{padding-inline:4px;font-size:var(--type-small);line-height:36px;color:var(--text-secondary);white-space:nowrap}
 .order-date-notices{font-size:var(--type-body);line-height:1.55;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
 .order-date-notices p{margin:0}.order-date-notices p+p{margin-top:4px}
@@ -25,7 +24,6 @@
 .q4-regular-dialog.order-calendar-dialog .qa-calendar-heading strong{white-space:nowrap;text-align:center}
 .q4-regular-dialog.order-calendar-dialog .qa-calendar-heading .ui-icon-button{position:static;width:44px;min-width:44px;height:44px;min-height:44px;border:0;background:transparent;box-shadow:none;color:var(--ui-primary);opacity:1;cursor:pointer;outline:0}
 .q4-regular-dialog.order-calendar-dialog .qa-calendar-heading .ui-icon-button:disabled{color:var(--ui-disabled-color);opacity:.42;cursor:default}
-.q4-regular-dialog.order-calendar-dialog .qa-calendar-heading .ui-icon-button:focus-visible:not(:disabled){background:var(--pale);outline:2px solid var(--ui-primary);outline-offset:0}
 .q4-regular-dialog.order-calendar-dialog .order-calendar-guidance{box-sizing:border-box;padding-inline-start:var(--order-calendar-note-inset,12px);padding-inline-end:0;font-size:var(--type-xs);line-height:1.55;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
 .order-calendar-guidance p{margin:0}.order-calendar-guidance p+p{margin-top:4px}
 .q4-regular-dialog.order-calendar-dialog .qa-calendar-grid button:disabled[data-day-kind="saturday"]{opacity:1;color:color-mix(in srgb,var(--blue) var(--order-disabled-blue-mix,30%),white)}
