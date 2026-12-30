@@ -272,7 +272,7 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "595d9bbefc0568ddc5eb42e1189f7f1d68918a3e864f081b69c9787a9d77d5e8"
+      "sha256": "bccad2e033d2fbedd879743b9f03c0898b9b1a7f2ada8cfafd2a5d8aef3ea3bf"
     },
     {
       "source": "web/introduction.css",
@@ -307,7 +307,7 @@
     {
       "source": "web/business-directory.mjs",
       "output": "business-directory.mjs",
-      "sha256": "2585f0770a929f186e44acd933d33f792e2f3e49349476462bcff51dbb510d9a"
+      "sha256": "619907bcf7750b0851559b3c3094830a84b40b23631a83c324a7769ee219c479"
     },
     {
       "source": "web/issued-pass.mjs",
@@ -322,7 +322,7 @@
     {
       "source": "web/service-center.mjs",
       "output": "service-center.mjs",
-      "sha256": "6d4ecfc1e1e9ccaf848525a7187a67245a7485885d783f5cd44a3924e6e4eed0"
+      "sha256": "23b6af03c4e2707d9edb5d42ee2fffe6052a94799b34700caade3c12dbccc49a"
     },
     {
       "source": "web/passes.mjs",

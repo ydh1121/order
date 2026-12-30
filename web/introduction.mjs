@@ -149,7 +149,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         }
         const options={adapter:purchases,signal,back,navigate,canNavigate,bindToolbarMenu:bindQuantityMenu,mountToolbarSelect};
         if(route.screen==='delivery-schedule')options.renderContent=adapter?.deliveryPage;
-        if(route.screen==='help-center')mountServiceCenter(container,route,options);
+        if(route.screen==='help-center')mountServiceCenter(container,route,{...options,content:{localFile:adapter?.localFile===true}});
         else if(route.screen==='price-policy')adapter.mountPriceGuide(container,route.state,{signal,back,navigate,begin(){
           if(signal.aborted||!buyer())return;
           if(quote.contains(modal))leavePage();

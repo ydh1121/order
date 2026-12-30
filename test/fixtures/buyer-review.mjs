@@ -44,7 +44,7 @@ let picture='';
 const accountData={revision:0,capabilities:{emailLogin:true},profile:{name:'테스트 구매 회원',email:buyer,phone:'010-0000-0000',connections:[]}};
 let chartId=0,pendingChart;
 const memberAdapter={
-  profilePanels:true,orderReadOnly:true,
+  profilePanels:true,orderReadOnly:true,localFile:true,
   currentDevice:()=>!ended&&account.authenticated===true,
   async readMarketChart(chart,{signal}){
     check(signal);
