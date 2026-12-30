@@ -149,7 +149,7 @@ try{
   await email.fill('sample@example.invalid');await email.press('Enter');
   assert.match(await sheet.locator('.access-notice').innerText(),/보내지 않았/);
   assert.equal(await sheet.locator('[data-action=login]').count(),0);
-  await sheet.locator('#guest-close').click();await sheet.waitFor({state:'hidden'});
+  await page.keyboard.press('Escape');await sheet.waitFor({state:'hidden'});
   await page.locator('#start:focus').waitFor();
   await page.locator('#start').click();await sheet.waitFor();
   assert.equal(await sheet.locator('.sheet-title h1').innerText(),'로그인');
@@ -216,7 +216,7 @@ try{
   assert.equal(await page.evaluate(()=>/local-input-sentinel|synthetic-member/.test(JSON.stringify([location.href,history.state,localStorage,sessionStorage]))),false);
   assert.equal(await page.locator('#page-form.active').count(),0);
   assert.equal(await page.locator('#guest-detailed').count(),0);
-  await sheet.locator('#guest-close').click();await sheet.waitFor({state:'hidden'});
+  await page.keyboard.press('Escape');await sheet.waitFor({state:'hidden'});
   assert.equal(await page.locator('#page-home.active').isVisible(),true);
   await page.addInitScript(()=>{window.ORDER_BRAND_ACCOUNT_CONTEXT={authenticated:true};});
   await page.goto(base);await storageSettled();

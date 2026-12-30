@@ -316,9 +316,12 @@
 :is(#order-single,body)>.product-auth-sheet .auth-sheet{--grip-height:34px;padding-top:0;scroll-padding-top:calc(var(--grip-height) + 8px)}
 :is(#order-single,body)>.product-auth-sheet .auth-sheet>.sheet-handle{
   position:sticky;top:0;left:auto;transform:none;z-index:4;width:100%;height:var(--grip-height);
-  border-radius:0;background:white;box-shadow:-24px 0 white,24px 0 white
+  border-radius:0;background:white;box-shadow:-24px 0 white,24px 0 white;touch-action:none;cursor:grab
 }
-:is(#order-single,body)>.product-auth-sheet .auth-sheet>.sheet-handle::before{top:16px;left:50%;margin:0;transform:translateX(-50%)}
+:is(#order-single,body)>.product-auth-sheet .auth-sheet>.sheet-handle::before{
+  content:"";position:absolute;width:38px;height:4px;background:#d1d6db;border-radius:3px;
+  top:16px;left:50%;margin:0;transform:translateX(-50%)
+}
 /* Login and signup have the same top edge. A new notice, an invalid input or
    the privacy acknowledgement changes the scrollable body, never the handle. */
 :is(#order-single,body)>.product-auth-sheet:not([data-auth-screen=terms]) .auth-sheet:has(form:is([data-submit-action=submit-login],[data-submit-action=submit-signup])):not([data-keyboard-fit]){
@@ -418,6 +421,5 @@ dialog.order-sheet[data-modal-variant]::backdrop{
 #guest-access[data-auth-screen=terms]{--terms-height:calc(294px + min(330px,42dvh))}
 #guest-access[data-policy-reader]{--terms-height:calc(148px + min(330px,42dvh))}
 #guest-access[data-auth-screen=terms] .auth-sheet:not([data-keyboard-fit]){height:calc(var(--terms-height) + var(--sheet-extension,0px))}
-#guest-access .company-handle button:after{margin-top:2px}
 #access-content{min-height:calc(100% - var(--grip-height))}
 body:has(> #business-verification:not([hidden])) > .header{display:flex}

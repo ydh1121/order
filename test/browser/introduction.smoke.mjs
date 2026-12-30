@@ -168,7 +168,8 @@ try{
     assert.equal(await access.locator('[data-action^=social-]').count(),3);
     assert.equal(await access.locator('form').getAttribute('method'),'dialog');
     assert.equal(await access.locator('#guest-message').count(),0);
-    assert.equal(await access.locator('.sheet-handle #guest-close[aria-label="닫기"]').count(),1);
+    assert.equal(await access.locator('.sheet-handle[aria-hidden="true"]').count(),1);
+    assert.equal(await access.locator('.sheet-handle button,#guest-close').count(),0);
     assert.equal(await access.locator('#access-content ~ *').count(),0);
     assert.doesNotMatch(await access.innerText(),/계정 연결을 준비하고 있어요|입력 내용은 전송하거나 저장하지 않아요|돌아가기/);
     assert.equal(await access.locator('#guest-detailed').count(),0);
@@ -215,7 +216,11 @@ try{
   await p.goBack();await closed('#start');
   await prompt(detail,'로그인');
   await access.locator('.auth-sheet').evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
-  await shot('guest');await p.locator('#guest-close').click();await closed('.ob-mode-grid .ob-mode.card.detail');
+  await shot('guest');
+  const handle=access.locator('.sheet-handle');
+  if(width===390)await handle.tap();else await handle.click();
+  assert.equal(await access.isVisible(),true);
+  await p.keyboard.press('Escape');await closed('.ob-mode-grid .ob-mode.card.detail');
   await simple.click();await p.locator('#page-form.active').waitFor();
   assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');
   await shot('simple');
@@ -233,7 +238,7 @@ try{
   assert.equal(await p.evaluate(()=>window.introShownBeforeForm),false);
   await p.locator('#intro-signup').click();await access.waitFor();
   assert.equal(await access.locator('#guest-detailed').isVisible(),false);
-  await p.locator('#guest-close').click();await access.waitFor({state:'hidden'});
+  await access.locator('.sheet-dim').click({position:{x:5,y:5}});await access.waitFor({state:'hidden'});
   await p.locator('#quote-company').click();
   await company.waitFor();
   assert.equal(await grip.evaluate(el=>el===document.activeElement),true);

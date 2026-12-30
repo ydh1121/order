@@ -48,7 +48,7 @@
     {
       "source": "web/bottom-sheet.mjs",
       "output": "bottom-sheet.mjs",
-      "sha256": "3f8d1e81932d48eab28657f8c9b61e8eeadabfad5f5fdeefceeac745cf5bd6f5"
+      "sha256": "ba09ef5bbd9224bab8674498516b060a07e149afea2a94e768b4bb1a873584e3"
     },
     {
       "source": "web/business-verification.css",
@@ -98,7 +98,7 @@
     {
       "source": "web/index.html",
       "output": "index.html",
-      "sha256": "e2bbe94b2507e8d0426ef9d8a648bc6a833d3b68f611ffe5af31f09389bd1b0f"
+      "sha256": "92b26fd98160b6e34711af2fd150d018a01c7327df73d154ae361f58cb51f0a1"
     },
     {
       "source": "web/main.mjs",
@@ -278,7 +278,7 @@
     {
       "source": "web/introduction.css",
       "output": "introduction.css",
-      "sha256": "72502e7f5b574564071339c24430756cbac1ad358e2db56b2e76a3ed2c6ac9d4"
+      "sha256": "442484f68990eb7a755950f94262eb3f15eaa5556d36488353999f19f638317e"
     },
     {
       "source": "web/assets/egg-cup.webp",
@@ -338,7 +338,7 @@
     {
       "source": "web/management.mjs",
       "output": "management.mjs",
-      "sha256": "4369e5776d80e9796067e1e45ad6e71d0b9a3b7692dfab26dbc650e03515e52f"
+      "sha256": "538c932921b95f6cc93d3ab8ebc9d7df65283388c5a1e91079dec95cbd2bd3b8"
     },
     {
       "source": "web/notification-preferences-ui.mjs",
