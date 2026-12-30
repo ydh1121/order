@@ -190,7 +190,7 @@
 #order-app-page .ob .ob-mode.card [data-intro-icon=file-search]{width:60px;height:60px}
 #order-app-page .ob .ob-mode.card:not(:disabled,[aria-disabled=true]){cursor:pointer}
 :is(#order-single,body)>.product-auth-sheet{position:fixed;inset:0;z-index:80;isolation:isolate}
-:is(#order-single,body)>.product-auth-sheet>.auth-scene{position:absolute;inset:0;width:100%;height:100%;background:transparent;pointer-events:none}
+:is(#order-single,body)>.product-auth-sheet>.auth-scene{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:transparent;pointer-events:none}
 /* The canonical gesture and WAAPI own translation; generic modal transitions must not trail them. */
 :is(#order-single,body)>.product-auth-sheet .auth-sheet{bottom:0;left:0;right:0;width:min(100%,460px);max-width:460px;max-height:calc(100% - 20px);margin-inline:auto;overscroll-behavior:contain;transition:none;pointer-events:auto}
 :is(#order-single,body)>.product-auth-sheet .sheet-dim{position:absolute;inset:0}
@@ -292,10 +292,10 @@
 }
 /* Keep the drag surface in the same scrollport as the body so the existing
    pointer capture and dismissal animation continue to move the whole sheet. */
-:is(#order-single,#order-app-quote) :is(.ob-drawer,.functional-drawer,[data-withdraw-dialog] .auth-sheet){
+:is(#order-single,#order-app-quote,body[data-member-tools]) :is(.ob-drawer,.functional-drawer,[data-withdraw-dialog] .auth-sheet){
   scroll-padding-top:48px
 }
-:is(#order-single,#order-app-quote) :is(.ob-drawer>.ob-grip,.functional-drawer>.drawer-handle,[data-withdraw-dialog] .auth-sheet>.sheet-handle){
+:is(#order-single,#order-app-quote,body[data-member-tools]) :is(.ob-drawer>.ob-grip,.functional-drawer>.drawer-handle,[data-withdraw-dialog] .auth-sheet>.sheet-handle){
   position:sticky;top:0;left:auto;transform:none;z-index:5;display:grid;place-items:center;width:100%;
   min-height:32px;margin:0 auto;border-radius:0;background-color:var(--sheet-paper,#fff);
   box-shadow:-40px 0 var(--sheet-paper,#fff),40px 0 var(--sheet-paper,#fff)

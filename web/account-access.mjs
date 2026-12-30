@@ -151,6 +151,23 @@ function social(mode){
   return `<div class="social-buttons integrated-providers" role="group" aria-label="간편 ${purpose}">${Object.entries(providers).map(([id,[name,svg]])=>
     `<button type="button" class="integrated-provider" data-action="social-${id}" aria-label="${name}${signup?' 계정으로':''} ${purpose}"><img width="48" height="48" alt="" src="data:image/svg+xml;base64,${svg}"></button>`).join('')}</div>`;
 }
+export function mountLookupProviders(dialog,onSelect,signal){
+  const doc=dialog.ownerDocument,get=q=>dialog.querySelector(q),social=get('[data-step=social]');
+  social.replaceChildren();
+  for(const [i,[provider,label]] of [['kakao','카카오'],['naver','네이버'],['google','구글']].entries()){
+    const choice=doc.createElement('button'),image=get('[data-choose=social] img:nth-child('+(i+1)+')');
+    choice.type='button';choice.className='lookup-action';
+    choice.addEventListener('click',onSelect,{signal});
+    choice.dataset.provider=provider;choice.dataset.social='';
+    if(image)choice.append(image.cloneNode(true));
+    choice.setAttribute('aria-label',label+'로 확인');
+    const name=doc.createElement('span');name.textContent=label;
+    choice.append(name);social.append(choice);
+  }
+  const note=doc.createElement('p');note.className='lookup-note';
+  note.textContent='가입할 때 연결한 소셜 계정을 선택해 주세요.';social.append(note);
+}
+
 function lookupPicker(){
   const art=(content,stroke)=>`<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${content}</svg>`;
   const choices=[
@@ -164,6 +181,9 @@ function lookupPicker(){
       <header><h2>가입 이메일 찾기</h2><button type="button" data-close aria-label="닫기">${window.OrderIcons.svg('close')}</button></header>
       <section data-step="methods">${choices.map(([method,label,particle,icon])=>
         `<button type="button" data-choose="${method}" aria-label="${label}${particle} 찾기"><span class="recovery-art" aria-hidden="true">${icon}</span><span>${label}</span></button>`).join('')}</section>
+      <section data-step="social" hidden></section>
+      <p role="status" data-lookup-state></p>
+      <button type="button" data-back hidden>다른 방법 선택</button>
     </dialog></div>`;
 }
 
@@ -221,6 +241,23 @@ export function mountOptionalChoice(root,signal){
 }
 
 export function createAccountViews({field,button,social,mark='',arrow='',meter,note,head,uid}){
+  function prepareProviders(root,signal){
+    const group=root.querySelector('.integrated-providers');
+    if(!group)return;
+    const doc=root.ownerDocument,popup=doc.createElement('section');
+    popup.className='consent-choice';popup.dataset.providerIssue='';popup.hidden=true;
+    popup.innerHTML='<h2>간편 로그인 점검 중이에요</h2><p></p><button class="btn access-button primary" type="button">확인</button>';
+    popup.setAttribute('aria-label',popup.querySelector('h2').textContent);
+    popup.querySelector('button').addEventListener('click',()=>{popup.hidden=true;},{signal});
+    group.after(popup);
+  }
+  function providerIssue(root,name,purpose){
+    const popup=root.querySelector('[data-provider-issue]');
+    if(!popup)return;
+    popup.querySelector('p').textContent=name+' 연결을 잠시 사용할 수 없어요. 이메일로 '+(purpose==='signup'?'가입하거나':'로그인하거나')+' 잠시 후 다시 시도해 주세요.';
+    popup.hidden=false;
+  }
+
   const readerTitles={required:'오더 서비스 이용약관',privacy:'개인정보 처리방침',optional:'마케팅 수신 동의 및 기타 고지'};
   const privacyCaption='[필수] 개인정보 수집 및 이용 안내를 확인했습니다';
   const separator='<div class="auth-separator"><span>또는</span></div>';
@@ -694,10 +731,10 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
         setFieldError(email,validEmail(email.value)?'':'이메일 양식을 확인해 주세요');
     },{signal});
   }
-  return {login,signup,terms,bindTerms,bindNotice,answerNotice,offerNotice,bindPrivacy,reportConsentError,recovery,bindRecovery,newPassword,otp,bindOtp,bindPasswordRules,ruleSpans,meetsPasswordRule,bindSignupEditing};
+  return {prepareProviders,providerIssue,login,signup,terms,bindTerms,bindNotice,answerNotice,offerNotice,bindPrivacy,reportConsentError,recovery,bindRecovery,newPassword,otp,bindOtp,bindPasswordRules,ruleSpans,meetsPasswordRule,bindSignupEditing};
 }
 
-const views=createAccountViews({field,button,social,mark,arrow:`<span class="t-learn-chevron" aria-hidden="true">${chevron}</span>`,
+const views=createAccountViews({field,button,social,mark,arrow:`<span class="order-arrow-direction" data-direction="right" aria-hidden="true"><span class="t-learn-chevron">${chevron}</span></span>`,
   meter:()=>`<div class="password-meter" data-level="0"><div class="liquid-segments">${'<i><b></b><em aria-hidden="true"></em></i>'.repeat(4)}</div><p class="meter-label" aria-live="polite">${meterText[0]}</p></div>`,
   head:()=>'<div class="page-head">'+button('뒤로','back','secondary')+'</div>',
   uid:id=>'access-'+id,
@@ -743,10 +780,10 @@ export function createAccountAccess(root,{signIn,policies}={}){
   function focusEntry(){
     (matchMedia('(pointer:coarse)').matches?scroll:find('[name=email]')).focus({preventScroll:true});
   }
-  function notice(text,anchor){
+  function notice(text){
     const status=find('.access-notice');
     if(!text){status.hidden=true;status.textContent='';return;}
-    anchor.after(status);status.hidden=false;
+    status.hidden=false;
     status.textContent=text;
     status.scrollIntoView({block:'nearest',behavior:'instant'});
   }
@@ -784,7 +821,6 @@ export function createAccountAccess(root,{signIn,policies}={}){
       error(password,message);
       if(signup)checkPassword();
     }
-    const primary=find('.primary');
     const required=signup&&find('[name=required-consent]'),privacy=signup&&find('[name=privacy-ack]');
     if(signup)required.setAttribute('aria-invalid',String(!required.checked));
     if(!emailOK||password?.getAttribute('aria-invalid')==='true'){
@@ -803,12 +839,12 @@ export function createAccountAccess(root,{signIn,policies}={}){
       const accepted=signIn(email.value.trim(),password.value);
       password.value='';
       if(accepted!==true){
-        notice('이메일 또는 비밀번호를 확인해 주세요.',primary);
+        notice('이메일 또는 비밀번호를 확인해 주세요.');
         password.focus({preventScroll:true});
       }
       return;
     }
-    notice(signup?'회원가입과 이메일 인증은 아직 연결되지 않았어요. 가입 정보와 동의 내역은 전송되지 않았어요.':password?'로그인 기능이 아직 연결되지 않았어요. 입력한 정보는 전송되지 않았어요.':'비밀번호 찾기는 아직 연결되지 않았어요. 이메일을 보내지 않았어요.',primary);
+    notice(signup?'회원가입과 이메일 인증은 아직 연결되지 않았어요. 가입 정보와 동의 내역은 전송되지 않았어요.':password?'로그인이 연결되지 않았어요. 전송된 정보는 없어요.':'비밀번호 찾기는 아직 연결되지 않았어요. 이메일을 보내지 않았어요.');
   }
 
   function readTerms(opener,topic){
@@ -862,6 +898,11 @@ export function createAccountAccess(root,{signIn,policies}={}){
       choice.dataset.fromTerms='true';choice.hidden=false;
     }
   }
+  function lookupStep(dialog,id){
+    const back=dialog.querySelector('[data-back]'),notice=dialog.querySelector('[data-lookup-state]');
+    for(const section of dialog.querySelectorAll('[data-step]'))section.hidden=section.dataset.step!==id;
+    back.hidden=id==='methods';notice.textContent='';(dialog.querySelector('[data-step]:not([hidden]) button,[data-step]:not([hidden]) input')||back).focus();
+  }
   function click(event){
     if(now()==='password'&&event.target.matches('.access-field input'))error(event.target);
     const button=event.target.closest('button');
@@ -869,9 +910,13 @@ export function createAccountAccess(root,{signIn,policies}={}){
     const picker=button.closest('#access-lookup');
     if(picker){
       if(button.hasAttribute('data-close'))window.OrderModalShell.requestClose(picker,'cancel');
-      else if(button.dataset.choose)window.OrderModalShell.close(picker,{
-        after:()=>notice(button.getAttribute('aria-label')+' 기능은 아직 연결되지 않았어요.',picker.parentElement)
-      });
+      else if(button.hasAttribute('data-back'))lookupStep(picker,'methods');
+      else if(button.dataset.choose){
+        lookupStep(picker,button.dataset.choose);
+        // The public editor has no device identity or evidence transport.
+        if(button.dataset.choose!=='social')picker.querySelector('[data-lookup-state]').textContent=button.dataset.choose==='document'
+          ?'첨부 기능을 열 수 없어요. 잠시 후 다시 시도해 주세요.':'간편 비밀번호를 확인하지 못했어요';
+      }
       return;
     }
     if(now()==='terms'||button.closest('.terms-page'))return;
@@ -891,9 +936,11 @@ export function createAccountAccess(root,{signIn,policies}={}){
     }
     if(action?.startsWith('social-')){
       const name=providers[action.slice(7)][0];
-      notice(name+' 계정으로 '+(now()==='signup'?'가입하는':'로그인하는')+' 기능이 아직 연결되지 않았어요.',button.parentElement);
+      notice('');
+      views.providerIssue(root,name,now());
     }else if(action==='lookup'){
       const dialog=find('#access-lookup');
+      lookupStep(dialog,'methods');
       window.OrderModalShell.open(dialog,{history:true,returnFocus:button,initialFocus:dialog.querySelector('[data-choose]')});
       button.setAttribute('aria-expanded','true');
       dialog.addEventListener('close',()=>button.setAttribute('aria-expanded','false'),{once:true});
@@ -915,7 +962,7 @@ export function createAccountAccess(root,{signIn,policies}={}){
     stage(mode,mode==='login'?'로그인':mode==='signup'?'회원가입':'비밀번호 재설정');
     const body=mode==='password'?views.recovery()+lookupPicker():mode==='signup'?views.signup():views.login();
     root.innerHTML=`<div class="access-body">${body}
-      <p class="access-notice" role="status" aria-live="polite" hidden></p></div>`;
+      <p class="access-notice" data-auth-feedback role="status" aria-live="polite" hidden></p></div>`;
     const email=find('[name=email]');
     const choices=window.OrderEmailUI.mount(email,{suggestionsOnly:true});
     const motion=bindInputMotion(email);
@@ -923,13 +970,19 @@ export function createAccountAccess(root,{signIn,policies}={}){
     if(mode==='password'){
       views.bindRecovery(root,life.signal);
       const picker=find('#access-lookup'),shell=window.OrderModalShell;
+      mountLookupProviders(picker,event=>{
+        const name=providers[event.currentTarget.dataset.provider][0];
+        picker.querySelector('[data-lookup-state]').textContent=name+' 연결을 잠시 사용할 수 없어요. 다른 방법을 선택해 주세요.';
+      },life.signal);
       shell.bind(picker,()=>shell.close(picker),{beforeClose:reason=>reason!=='backdrop'});
+    }else{
+      views.prepareProviders(root,life.signal);
+      mountOptionalChoice(sheet,life.signal);
     }
     if(mode==='signup'){
       linkStrength(root,life,{reduced},{strength,meterText,uid:key=>'access-'+key});
       views.bindPrivacy(root,life.signal);
       views.bindNotice(root);
-      mountOptionalChoice(sheet,life.signal);
       checkPassword=views.bindPasswordRules(root,life.signal,{reduced});
       views.bindSignupEditing(root,life.signal,{
         setFieldError:(input,message)=>error(input,message,false),

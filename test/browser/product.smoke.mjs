@@ -117,6 +117,9 @@ try{
   });
   page.on('request',observe);
   assert.equal(await sheet.locator('[data-action=password-visibility]').isVisible(),false);
+  // The inline copy times out. The field remains invalid until editing.
+  await sheet.locator('.field.is-error:not(.shows-message) [name=password]').waitFor({state:'attached',timeout:9000});
+  assert.equal(await sheet.locator('[data-action=password-visibility]').isVisible(),false);
   await email.fill('sample@na');
   const suggestions=sheet.locator('[data-email-suggestion]');
   assert.deepEqual(await suggestions.allTextContents(),['sample@naver.com','sample@nate.com']);
@@ -137,9 +140,17 @@ try{
   assert.equal(await eye.getAttribute('aria-label'),'비밀번호 표시');
   await submit.click();
   assert.match(await sheet.locator('.access-notice').innerText(),/연결되지 않았/);
+  assert.ok(await sheet.locator('[data-auth-feedback]').evaluate(el=>
+    el.getBoundingClientRect().top>=el.parentElement.querySelector('.auth-footer').getBoundingClientRect().bottom));
   assert.equal(await page.locator('.header [data-authenticated=true]').count(),0);
-  await sheet.locator('[data-action=social-kakao]').click();
-  assert.match(await sheet.locator('.access-notice').innerText(),/연결되지 않았/);
+  const provider=sheet.locator('[data-action=social-kakao]'),issue=sheet.locator('[data-provider-issue]');
+  await provider.click();await issue.waitFor();
+  assert.match(await issue.innerText(),/카카오 연결을 잠시 사용할 수 없어요/);
+  await issue.locator('button:focus').waitFor();
+  await page.keyboard.press('Escape');await issue.waitFor({state:'hidden'});
+  await sheet.locator('[data-action=social-kakao]:focus').waitFor();
+  assert.equal(await email.inputValue(),'synthetic-member@example.com');
+  assert.equal(await page.locator('.header [data-authenticated=true]').count(),0);
   await sheet.locator('[data-action=reset-password]').click();
   const reset=sheet.locator('[data-action=send-reset]');
   assert.equal(await email.inputValue(),'');

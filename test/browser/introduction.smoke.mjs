@@ -230,6 +230,14 @@ try{
   const lookup=access.locator('[data-action=lookup]'),choices=access.locator('#access-lookup[open]');
   await lookup.click();await choices.waitFor();
   assert.equal(await choices.locator('[data-choose]').count(),3);
+  await choices.locator('[data-choose=social]').click();
+  assert.equal(await choices.locator('[data-provider]:visible').count(),3);
+  await choices.locator('[data-provider=kakao]:focus').waitFor();
+  await choices.locator('[data-provider=naver]').click();
+  assert.match(await choices.locator('[data-lookup-state]').innerText(),/네이버 연결을 잠시 사용할 수 없어요/);
+  await choices.locator('[data-back]').click();
+  await choices.locator('[data-choose=passkey]:focus').waitFor();
+  assert.equal(await choices.locator('[data-lookup-state]').innerText(),'');
   if(width===390)await p.touchscreen.tap(4,10);else await p.mouse.click(4,10);
   assert.equal(await choices.isVisible(),true);
   await p.keyboard.press('Escape');await choices.waitFor({state:'hidden'});

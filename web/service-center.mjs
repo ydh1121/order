@@ -151,6 +151,9 @@ export function mountServiceCenter(page,route,{adapter,navigate,back,signal:pare
   }
   // History is read through the current member's grants. Keep only the open
   // case ID in memory. Never pass a message body through the URL or host.
+  const archive=!signedOut&&content.localFile===true?content.contactHistory:undefined;
+  // Static examples have no transport. Any live request still needs buyer grants.
+  const displayOnly=archive&&adapter.roleRequest===undefined;
   function contactHistory(){
     loading();
     const seen=new Set(),rows=box('sc-grid'),more=btn('문의 더 보기',()=>load(next)),notice=status('');
@@ -163,6 +166,9 @@ export function mountServiceCenter(page,route,{adapter,navigate,back,signal:pare
         },states[record.state]);
       open.dataset.mfGo='help-center/detail';rows.append(open);
     };
+    const header=()=>root.replaceChildren(box('page-title',title('문의 내역'),action('문의하기','help-center/contact','plain')),rows,notice,more);
+    const showArchive=()=>{archive.items.forEach(show);notice.textContent=archive.notice;};
+    if(displayOnly){header();more.hidden=true;showArchive();return;}
     async function load(after){
       more.disabled=true;
       try{
@@ -170,38 +176,21 @@ export function mountServiceCenter(page,route,{adapter,navigate,back,signal:pare
         if(!alive())return;
         const grants=buyerGrants(data);
         if(!grants.length)return failure({status:403});
-        if(!after)root.replaceChildren(box('page-title',title('문의 내역'),action('문의하기','help-center/contact','plain')),rows,notice,more);
+        if(!after)header();
         for(const item of data.cases||[]){
           if(item.kind!=='consult'||!Object.hasOwn(states,item.state)||!allowed(item,grants)||seen.has(item.id))continue;
           seen.add(item.id);show(item);
         }
         next=data.next&&data.next!==after?data.next:null;
         more.disabled=false;more.hidden=!next;
-        if(content.emptyHistory&&!seen.size&&!next)content.emptyHistory(show,notice);
+        if(content.caseDetail&&archive&&!seen.size&&!next)showArchive();
         else notice.textContent=seen.size?seen.size+'건의 문의':next?'다음 페이지에서 문의를 더 찾아보세요.':'아직 접수한 문의가 없어요.';
       }catch(e){failure(e,contactHistory);}
     }
     void load();
   }
   async function contactDetail(){
-    loading();
-    try{
-      const data=await adapter.roleRequest('?context=1',null,signal);if(!alive())return;
-      const grants=buyerGrants(data);
-      if(!grants.length)return failure({status:403});
-      let current=data.cases?.find(r=>r.kind==='consult'&&(!selected.id||r.id===selected.id)&&Object.hasOwn(states,r.state)&&allowed(r,grants));
-      let notes=[],events=[],caption='';
-      if(content.caseDetail){
-        ({current,notes=[],events=[],caption=''}=content.caseDetail(current,selected.id));
-      }else if(current||selected.id){
-        // On the real adapter a listed case has no text. Request its scoped
-        // detail only when opened, including cases beyond the first page.
-        const id=current?.id||selected.id;
-        const info=await adapter.roleRequest('?context=1&id='+encodeURIComponent(id),null,signal);
-        if(!alive())return;
-        if(info.case?.id!==id||info.case.kind!=='consult'||!allowed(info.case,grants))return failure({status:403});
-        current=info.case;notes=info.notes||[];events=info.events||[];
-      }
+    function show(current,notes=[],events=[],caption=''){
       if(!current)return result('doc','문의 내역을 찾을 수 없어요','문의 목록에서 다시 선택해 주세요.',action('문의 목록','help-center/history','primary'));
       const original=current.context||notes.find(n=>n.revision===1);
       const card=(name,value)=>box('cu-hero cu-muted',heading(name),el('p','sc-note',value));
@@ -214,6 +203,32 @@ export function mountServiceCenter(page,route,{adapter,navigate,back,signal:pare
       }
       if(current.state==='OPEN')root.append(note('답변이 등록되면 이곳에서 확인할 수 있어요.'));
       const footer=action('문의 목록','help-center/history');footer.dataset.mfState='history';root.append(footer);
+    }
+    function showArchive(){
+      const record=selected.id?archive.items.find(item=>item.id===selected.id):archive.items[0];
+      show(record,record?.notes,record?.events,archive.caption);
+    }
+    if(displayOnly)return showArchive();
+    loading();
+    try{
+      const data=await adapter.roleRequest('?context=1',null,signal);if(!alive())return;
+      const grants=buyerGrants(data);
+      if(!grants.length)return failure({status:403});
+      let current=data.cases?.find(r=>r.kind==='consult'&&(!selected.id||r.id===selected.id)&&Object.hasOwn(states,r.state)&&allowed(r,grants));
+      let notes=[],events=[],caption='';
+      if(content.caseDetail){
+        if(archive&&!current)return showArchive();
+        ({current,notes=[],events=[],caption=''}=content.caseDetail(current,selected.id));
+      }else if(current||selected.id){
+        // On the real adapter a listed case has no text. Request its scoped
+        // detail only when opened, including cases beyond the first page.
+        const id=current?.id||selected.id;
+        const info=await adapter.roleRequest('?context=1&id='+encodeURIComponent(id),null,signal);
+        if(!alive())return;
+        if(info.case?.id!==id||info.case.kind!=='consult'||!allowed(info.case,grants))return failure({status:403});
+        current=info.case;notes=info.notes||[];events=info.events||[];
+      }
+      show(current,notes,events,caption);
     }catch(e){failure(e,contactDetail);}
   }
   function contactForm(issue){
@@ -369,7 +384,7 @@ ${styleScope} .sc-row :is(strong,small){display:block;word-break:keep-all;overfl
 ${styleScope} .sc-row strong{font-size:16px;line-height:23px;letter-spacing:-.03em;font-weight:650}
 ${styleScope} .sc-row small{font-size:13px;line-height:19px;color:var(--cu-gray);margin-top:4px}
 ${styleScope} .sc-row>.sc-copy{flex:1;min-width:0}
-${styleScope} .sc-row::after{content:'';height:8px;width:8px;border-right:1.7px solid #8592a4;border-top:1.7px solid #8592a4;rotate:45deg;margin-right:3px;flex:none;transition:translate .16s ease}
+${styleScope} .sc-row::after{content:'';box-sizing:border-box;height:8px;width:8px;border-right:1.7px solid #8592a4;border-top:1.7px solid #8592a4;rotate:45deg;margin-right:3px;flex:none;transition:translate .16s ease}
 ${styleScope} .sc-row .cu-count{font-size:12px;white-space:nowrap}
 ${styleScope} .sc-picks{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--cu-control-gap)}
 ${styleScope} .sc-picks .btn{min-height:44px;font-size:14px;padding-inline:2px;white-space:normal;word-break:keep-all}

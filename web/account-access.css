@@ -31,7 +31,7 @@
 }
 .order-sheet .access-button.wide{width:100%}
 .order-sheet .access-button.primary{background:var(--access-blue,#315de6);color:white}
-#access-content .auth-layout .primary{border-radius:999px}
+#access-content .auth-layout .primary.wide{border-radius:999px}
 .order-sheet .access-button.text{background:transparent;color:var(--access-muted,#6b7684);min-height:44px;padding:8px;font-size:12px}
 .order-sheet .access-button.secondary{background:#f2f4f6;color:#333d4b}
 #access-content :is(button,.access-check):active{scale:.97}
@@ -52,7 +52,7 @@
   --access-end:38px;position:relative;display:flex;align-items:center;height:64px;min-height:64px;min-width:0;width:100%;
   background:#f2f4f6;border:1.5px solid transparent;border-radius:14px
 }
-.order-sheet .access-field.shows-message .password-eye{visibility:hidden}
+.order-sheet .access-field.is-error .password-eye{visibility:hidden}
 .order-sheet .access-field .input-shell:focus-within{background:white;border-color:var(--access-blue,#315de6)}
 .order-sheet .access-field input{
   display:block;min-width:0;min-height:0;width:100%;height:100%;border:0;border-radius:inherit;outline:none;background:transparent;
@@ -72,7 +72,7 @@
   pointer-events:none;position:absolute;top:50%;left:14px;right:var(--access-end);transform:translateY(-50%);
   font-size:16px;line-height:24px;font-weight:400;color:#637081
 }
-.order-sheet .access-field .float-caption{transition:top .25s cubic-bezier(.22,1,.36,1),transform .25s cubic-bezier(.22,1,.36,1),font-size .25s cubic-bezier(.22,1,.36,1),color .15s}
+.order-sheet .access-field .float-caption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:top .25s cubic-bezier(.22,1,.36,1),transform .25s cubic-bezier(.22,1,.36,1),font-size .25s cubic-bezier(.22,1,.36,1),color .15s}
 .order-sheet .access-field .float-name,.order-sheet .access-field .inline-field-state{display:none}
 .order-sheet .access-field .input-shell:has(input:is(:focus,:not(:placeholder-shown)))>.float-caption{top:8px;transform:none;font-size:11px;line-height:16px;font-weight:500}
 .order-sheet .access-field .input-shell:has(input:is(:focus,:not(:placeholder-shown)))>.float-caption .float-hint{display:none}
@@ -86,7 +86,7 @@
 .order-sheet .access-field.shows-message .inline-field-state{display:block;flex:1;min-width:0;position:relative;inset:auto;margin:7px var(--access-end) 7px 14px;transform:none;font-weight:500;line-height:24px;color:var(--access-error,#d92d3e)}
 .order-sheet .access-field.shows-message input{position:absolute;inset:0;color:transparent;caret-color:transparent;-webkit-text-fill-color:transparent}
 .order-sheet .access-field .password-eye{
-  display:grid;place-items:center;position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:50px;
+  display:grid;place-items:center;position:absolute;right:0;top:6px;flex:none;min-width:44px;width:44px;height:50px;
   border:0;background:transparent;color:var(--access-muted,#6b7684)
 }
 .order-sheet .password-eye svg g{transform-origin:center;transition:opacity .16s,transform .18s cubic-bezier(.22,1,.36,1)}
@@ -94,9 +94,9 @@
 
 /* Checkbox and recovery radio controls retain a native keyboard target. */
 .order-sheet .access-check{display:flex;align-items:center;position:relative;min-width:0;min-height:44px;gap:8px;padding:2px 0;font-size:13px;font-weight:400;line-height:20px;cursor:pointer}
-.order-sheet .access-check input{position:absolute;width:20px;height:20px;opacity:0;margin:0;cursor:pointer}
+.order-sheet .access-check input{position:absolute;flex:none;accent-color:var(--access-blue,#315de6);width:20px;height:20px;opacity:0;margin:0;cursor:pointer}
 :is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row, .q4-check-row.order-choice-row) .order-choice-mark{
-  position:relative;pointer-events:none;display:grid;place-items:center;flex:0 0 20px;width:20px;height:20px;color:white;background:white;
+  position:relative;pointer-events:none;display:inline-grid;place-items:center;align-self:center;flex:0 0 20px;width:20px;height:20px;color:white;background:white;
   border:1.5px solid #617387;border-radius:5px;transition:background-color .15s ease-out,border-color .15s ease-out
 }
 :is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row, .q4-check-row.order-choice-row) .order-choice-mark svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -119,7 +119,7 @@
 #access-content .auth-separator::before,#access-content .auth-separator::after{content:"";flex:1;height:1px;background:#edf0f3}
 #access-content .integrated-providers{display:flex;align-items:center;justify-content:center}
 #access-content .integrated-provider{display:grid;color:inherit;place-items:center;width:48px;height:48px;border:0;border-radius:50%;overflow:hidden;background:transparent;padding:0}
-#access-content .integrated-provider img{display:block;width:48px;height:48px}
+#access-content .integrated-provider img{display:block;width:48px;height:48px;object-fit:contain}
 #access-content [data-action=social-google] img{clip-path:circle(calc(50% - .4px))}
 #access-content .auth-footer{display:flex;align-items:center;justify-content:center;gap:0 6px;font-size:12px;color:var(--access-muted)}
 #access-content .auth-footer .btn{padding:8px 5px;color:var(--access-blue)}
@@ -145,11 +145,11 @@
 :is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block{position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--order-choice-target,44px);grid-auto-rows:auto;align-items:center;container-type:inline-size}
 :is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block .privacy-ack:has([aria-invalid=true]){color:var(--order-control-error,#d33443)}
 :is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block .check-row{min-width:0;min-height:var(--order-choice-target,44px);padding:2px 0;font-size:13px;line-height:max(20px,1.5em);word-break:keep-all;overflow-wrap:anywhere}
-:is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block .consent-details{display:flex;align-items:center;justify-content:flex-end;padding:0 7px 0 0;height:var(--order-choice-target,44px);contain:layout paint;border:0;background:none;color:var(--order-control-neutral,#617387)}
+:is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block .consent-details{display:flex;gap:4px;min-width:32px;min-height:32px;align-items:center;justify-content:flex-end;padding:0 7px 0 0;height:var(--order-choice-target,44px);contain:layout paint;border:0;background:none;color:var(--order-control-neutral,#617387)}
 @container(max-width:304px){:is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block .check-row{font-size:12px}}
 :is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block .consent-details:enabled:hover{color:var(--order-control-active,#315de6)}
 :is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block .consent-details:disabled{color:var(--order-control-disabled,#8b95a1)}
-#access-content .consent-details span{display:flex}
+#access-content .consent-details span{display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:0;width:20px;height:20px}
 #access-content .consent-details :is(.t-learn-arm,.t-learn-chevron){transition:transform .35s cubic-bezier(.22,1,.36,1)}
 #access-content .consent-details .t-learn-arm{transform-box:view-box;transform-origin:10px 8px;vector-effect:non-scaling-stroke}
 @media(hover:hover){
@@ -163,7 +163,7 @@
 #access-content .recovery-methods .order-choice-mark{border-radius:50%}
 #access-content .auth-account-lookup{margin-top:14px;text-align:center}
 #access-content .lookup-link{font-size:14px;font-weight:400;line-height:1.55;padding:6px 12px;color:#425d9d}
-#access-content .access-notice{margin:12px 0;padding:12px 16px;background:#f2f4f6;color:#333d4b;border-radius:12px;font-size:14px;line-height:1.5}
+#access-content [data-auth-feedback]{font-size:14px;line-height:1.5;color:var(--access-muted);margin:12px 0 0}
 #access-content .terms-page{word-break:normal}
 #access-content .terms-page .bottom-actions :disabled{opacity:.45;cursor:default}
 #access-content .terms-body h2{font-size:18px;line-height:1.4;margin:0 0 12px}

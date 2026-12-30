@@ -23,7 +23,7 @@
     {
       "source": "web/account-controls.css",
       "output": "account-controls.css",
-      "sha256": "5dde2ed642390f58204dfda0ac3305a08ed8d36c4cb1d69711cc49ea1e21d89e"
+      "sha256": "1c7bb96a7069d8acc5eeea45c0c5c43000b4eb0ffd66209449596ce59ec89b9d"
     },
     {
       "source": "web/quote-controls.mjs",
@@ -33,12 +33,12 @@
     {
       "source": "web/account-access.css",
       "output": "account-access.css",
-      "sha256": "e85f51f75843223cc9eddbda08fc48118ffba4dda96cc8d6f545087b9898705a"
+      "sha256": "d6582197a9b368c768f42708b4700a451a24733339908655090799950bfe037c"
     },
     {
       "source": "web/account-access.mjs",
       "output": "account-access.mjs",
-      "sha256": "fc581044e636fc2c13baefcda4c1d61aa3ac2c991e46d7373060f7e3e338947a"
+      "sha256": "de6f5855bda66d061919c39ef05e9ca737e537e0f4412cdf3bf0841f7b602991"
     },
     {
       "source": "web/quote-controls.css",
@@ -83,7 +83,7 @@
     {
       "source": "web/app.mjs",
       "output": "app.mjs",
-      "sha256": "69dc67a706dfbebda24553a24fd426d02b5f8dbb28760a73008431bda4e76e2a"
+      "sha256": "7a85319c58232ab671a28427a1ddddab26d31719b4f87a5b231a9dc6ce6ec293"
     },
     {
       "source": "web/common-ui.mjs",
@@ -133,7 +133,7 @@
     {
       "source": "web/styles.css",
       "output": "styles.css",
-      "sha256": "ad31746033f8fdfd7f450bbc3505f8a777c2d355955c52296792512d56c80d30"
+      "sha256": "73d92cd6b19bb4ff800872df8edd4754cf372ad5561da1809b5a0d36a08fae2c"
     },
     {
       "source": "web/cadence-contract.mjs",
@@ -158,7 +158,7 @@
     {
       "source": "web/date-field.css",
       "output": "date-field.css",
-      "sha256": "5d575c4487cf2affbbac8359fbc1df5edd1a80b633ee1135b41ed32fa3b82b27"
+      "sha256": "a81d468c195b1f9ce03a27ff1531672e63d8403c557959fdca76864839b38b9e"
     },
     {
       "source": "web/quantity-menu.mjs",
@@ -273,12 +273,12 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "c5c22e4d0ebca2e46684112a25bcb7d0c1f8401a2c6739aadc427be984fd059c"
+      "sha256": "245da0dbff0647bb4889790f8c6969aa3ab66c67c764dc5f3e6981145f175c2c"
     },
     {
       "source": "web/introduction.css",
       "output": "introduction.css",
-      "sha256": "3cb353301da84f8a65a13e5c05872f3d6c1c75b6d8dd8346e1e8e50938d05711"
+      "sha256": "bf4e6a7815a2704ddab5ab8f7177ac3d5b18d50b85e4a73b9c9736147738c0a0"
     },
     {
       "source": "web/assets/egg-cup.webp",
@@ -308,7 +308,7 @@
     {
       "source": "web/business-directory.mjs",
       "output": "business-directory.mjs",
-      "sha256": "b21fdbd58ca1529a7b597fac2dcbb5737c0647376c0970d5b5fb2e975b216cb7"
+      "sha256": "caa011adacee634059a7243490c912a875e0c0934a684c92e4c6c8de82c28e3d"
     },
     {
       "source": "web/issued-pass.mjs",
@@ -323,7 +323,7 @@
     {
       "source": "web/service-center.mjs",
       "output": "service-center.mjs",
-      "sha256": "23b6af03c4e2707d9edb5d42ee2fffe6052a94799b34700caade3c12dbccc49a"
+      "sha256": "5077c5a20c1bc86e97c77227e72a4d2b4e6b02e8f4865eebef45f1624d127e5f"
     },
     {
       "source": "web/passes.mjs",
