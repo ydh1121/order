@@ -220,7 +220,7 @@ async function openBuyerConsultation(opener,signal){
   const sum=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source));
   if(signal.aborted||!account.authenticated||!opener.isConnected)return true;
   const hash=Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('');
-  if(hash!=='70293ab6790b1193d9b06afd1078df2f2d9e876db827b30c2c20eaf9014f76cb')return false;
+  if(hash!=='a644dc897644b8e288ba4693333eec73c153a24f17331488572794f234d3d3e6')return false;
   if(document.querySelector('[data-research-drawer]'))return true;
   const {info,booking,style}=JSON.parse(source);
   const adapter={roleRequest:read,consultation:{readOnly:true,load({signal}){
