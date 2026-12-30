@@ -180,9 +180,17 @@ export function positionQuickTools(root,menu,life){
   // Prefer the lower right. At rest, place above a submit bar, a form
   // control, or a price rather than stealing the user's tap. The open
   // fan never moves, even if another section expands underneath it.
+  // The application can stay viewport-height while the quote accordions resize.
+  const resize=win.ResizeObserver?new win.ResizeObserver(place):null;
+  let form=null;
   function place(){
     if(life.signal.aborted||menu.dataset.open==='true'||menu.inert)return;
-    const form=root.querySelector('#page-form.active');
+    const current=root.querySelector('#page-form.active');
+    if(form!==current){
+      if(form)resize?.unobserve(form);
+      form=current;
+      if(form)resize?.observe(form);
+    }
     if(!form?.getClientRects().length){menu.style.removeProperty('--bar-lift');return;}
     const edge=menu.getBoundingClientRect();
     const anchor=edge.bottom+(parseFloat(menu.style.getPropertyValue('--bar-lift'))||0);
@@ -206,8 +214,7 @@ export function positionQuickTools(root,menu,life){
   win.addEventListener('resize',place,options);
   win.addEventListener('scrollend',place,options);
   root.addEventListener('close',place,{...options,capture:true});
-  if(win.ResizeObserver){
-    const resize=new win.ResizeObserver(place);
+  if(resize){
     resize.observe(root);
     life.signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
   }
