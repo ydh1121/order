@@ -22,7 +22,7 @@
     {
       "source": "web/account-controls.css",
       "output": "account-controls.css",
-      "sha256": "7ec193530cf4b5ac597b53e6c5ed6fbd8d869c03784b576c101226abb2f98ed1"
+      "sha256": "d413fcd2588e3561e4ee779e53780982a04acfd427518b62dd6634b9083cdd13"
     },
     {
       "source": "web/quote-controls.mjs",
@@ -52,12 +52,12 @@
     {
       "source": "web/business-verification.css",
       "output": "business-verification.css",
-      "sha256": "2251bfde7ae4ff8a8c4a374902fc8aae6b770577d77b46a915e4789bdb64eb8d"
+      "sha256": "d8a76127a097a9cc6eefa68a1f057231c89a6660da720b7ed85cfbead7863279"
     },
     {
       "source": "web/business-verification.mjs",
       "output": "business-verification.mjs",
-      "sha256": "a029ac9c7111b6e2c0ea1e02cab53b914e2cb4fc6b760aa22475a6e3cd6fcfaf"
+      "sha256": "56f12ef0562869f64f6945d4631fa9721c665ed665aefb35d291938f288f80c2"
     },
     {
       "source": "web/address-contract.mjs",
@@ -332,7 +332,7 @@
     {
       "source": "web/account-panels.mjs",
       "output": "account-panels.mjs",
-      "sha256": "a68ff91633f14bf9907984fcc79b35392cb54dab2e7cdd44f498796968a63220"
+      "sha256": "dad4337bf877e123e3dced425e6e79e92756dbf9b6b27f6632b41d02eecac010"
     },
     {
       "source": "web/management.mjs",

@@ -168,6 +168,7 @@ const U=(()=>{
   }
   return {esc,button,field,syncField,setFieldError};
 })();
+export const {setFieldError}=U;
 let panelSequence=0;
 export function mountProfilePanel({id,container,signal,push,adapter,services,onNavigate,onLogout,beforeSwitch,presentation,register}){
   if(!['profile.account','profile.personal','profile.connections'].includes(id)||!container?.ownerDocument||typeof adapter?.request!=='function'||!services)throw Error('ACCOUNT_PANEL_CONTEXT');

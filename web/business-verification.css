@@ -123,11 +123,11 @@ body:has(#member-view .research-notifications-navigation:not([hidden])) > .heade
   box-shadow: none;
   color: var(--business-error);
 }
-#business-verification .is-error input { color: transparent }
-#business-verification .is-error input::placeholder { color: transparent }
-#business-verification .is-error .float-caption { visibility: hidden }
+#business-verification .shows-message input { color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--business-blue) }
+#business-verification .shows-message .float-caption { visibility: hidden }
 #business-verification .is-error .field-error-icon { display: block }
-#business-verification .inline-field-state { font-size: 16px; font-weight: 600; line-height: 1.2; word-break: keep-all }
+#business-verification .inline-field-state { display: none; font-size: 16px; font-weight: 600; line-height: 1.2; word-break: keep-all }
+#business-verification .shows-message .inline-field-state { display: block }
 #business-verification .btn {
   display: flex;
   align-items: center;
