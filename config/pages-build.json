@@ -52,7 +52,7 @@
     {
       "source": "web/business-verification.css",
       "output": "business-verification.css",
-      "sha256": "d8a76127a097a9cc6eefa68a1f057231c89a6660da720b7ed85cfbead7863279"
+      "sha256": "5a7ad6e53c2f4519c452320f13c3d0c272abb8d37b298a239e6cc0a1d6baba88"
     },
     {
       "source": "web/business-verification.mjs",
@@ -132,7 +132,7 @@
     {
       "source": "web/styles.css",
       "output": "styles.css",
-      "sha256": "31cb7a1fd0f5b0e4755230c75887095ea75a3f992448a695cbdb4bcee333dc82"
+      "sha256": "842d7d48aed70239c767a068b249b1244651672c19cf47c8390662ce175f7cc6"
     },
     {
       "source": "web/cadence-contract.mjs",
