@@ -1,8 +1,74 @@
 /* The account sheet keeps the same inputs, choices and reading controls across providers. */
+:root {
+  /* Error state shake */
+  --shake-distance: 6px;
+  --shake-overshoot: 4px;
+  --shake-dur-a: 80ms;
+  --shake-dur-b: 60ms;
+  --shake-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --revert-hold: 3000ms;
+  --revert-dur: 280ms;
+}
+/* Border-color tween. Define your input's default / focused
+   / error border-color in your own component CSS — this rule
+   only owns the interpolation. Use a constant border-width
+   across states so the tween never shifts inner content. */
+.t-input {
+  transition: border-color 150ms ease-out;
+  will-change: transform;
+}
+.t-input.is-error {
+  /* Error border auto-reverts on the hold timer, so the
+     fade-out uses the slower revert duration (matches the
+     message fade). */
+  transition: border-color var(--revert-dur, 280ms) ease-out;
+}
+
+/* Error message reveal. Visibility is delayed by --revert-dur
+   on hide so the message stays painted for the full opacity
+   fade-out. Entering .is-error drops the delay to 0 so the
+   message becomes visible immediately. */
+.t-error-msg {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity    var(--revert-dur, 280ms) ease-out,
+    visibility 0s linear var(--revert-dur, 280ms);
+}
+.t-input-wrap.is-error .t-error-msg {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity    var(--revert-dur, 280ms) ease-out,
+    visibility 0s linear 0s;
+}
+
+/* Multi-segment keyframe with per-stop easing so each leg
+   of the shake follows its own cubic-bezier independently.
+   %-stops are cumulative durations as a fraction of the
+   total (80, 60, 80, 60 = 280ms): 28.57%, 57.14%, 78.57%,
+   100%. Recompute if any segment duration changes. */
+.t-input.is-shaking {
+  animation: t-input-shake calc(
+      var(--shake-dur-a) * 2 + var(--shake-dur-b) * 2
+    ) linear;
+}
+@keyframes t-input-shake {
+  0%      { transform: translateX(0);                                 animation-timing-function: var(--shake-ease); }
+  28.57%  { transform: translateX(var(--shake-distance));             animation-timing-function: var(--shake-ease); }
+  57.14%  { transform: translateX(calc(var(--shake-distance) * -1)); animation-timing-function: var(--shake-ease); }
+  78.57%  { transform: translateX(var(--shake-overshoot));            animation-timing-function: var(--shake-ease); }
+  100%    { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-input { animation: none !important; transform: none !important; }
+}
 :root .auth-sheet .field.is-floating .input-shell.t-input:has(>.ui-email-field){overflow:visible}
 .auth-sheet :is(.field,.access-field):has(.ui-email-suggestions:not([hidden])){z-index:2}
 .auth-sheet .input-shell>.ui-email-field{position:relative;flex:1 1 0%;width:100%;min-width:0;height:100%;border-radius:inherit}
 #access-content .access-field .float-name b{color:var(--access-blue);font-weight:500}
+:root .product-auth-sheet .auth-sheet .float-hint,:root .product-auth-sheet .auth-sheet input::placeholder{font-size:16px;font-weight:400;line-height:1.5}
 #access-content .access-field:not(.shows-message) input::placeholder{color:#8b95a1}
 #access-content .access-field:not(.shows-message):focus-within input::placeholder{opacity:.65}
 @media(prefers-reduced-motion:no-preference){#access-content .access-field:not(.shows-message) input::placeholder{transition:opacity .15s}}
@@ -38,6 +104,7 @@
 :root .auth-sheet .terms-page .bottom-actions>[data-action=back]{flex:0 0 32%;background:#eff2f5;border:0;color:#485463}
 @media(max-width:350px){
   :root .auth-sheet .terms-page>.segmented>button{padding-inline:2px;font-size:12px}
+  :root .auth-sheet .terms-page .bottom-actions>button{padding-inline:10px;font-size:13px}
 }
 
 /* The 36px selection stays inside the 44px target in both reading and signup. */
@@ -55,7 +122,7 @@
 :root .product-auth-sheet .auth-sheet .terms-page>.page-title,:root .product-auth-sheet .auth-sheet .terms-page>[data-policy-meta]{display:none}
 /* Reserve the reading viewport before the async policy body is mounted.
    The sheet measures this height at the start of its horizontal transition. */
-.pm-index-reading{position:relative}.pm-index-reading .terms-body{padding-right:64px}.pm-scroll-index{position:absolute;right:8px;top:24px;width:34px;touch-action:none;user-select:none}.pm-scroll-index[hidden]{display:none}.pm-scroll-index:before{content:'';position:absolute;top:0;bottom:0;left:16px;border-left:1px solid #e0e5ed}.pm-scroll-tick{position:absolute;left:0;width:34px;height:20px;margin-top:0;translate:0 -50%;padding:0;border:0;background:none;cursor:pointer}.pm-scroll-tick:after{content:'';display:block;margin-left:auto;width:var(--tick-width,12px);height:2px;background:#b4bfce;border-radius:2px;transform:scaleX(var(--swell,1));transform-origin:right center}.pm-scroll-tick[data-position=passed]:after{background:#7c95b6}.pm-scroll-tick[data-position=current]:after{background:#355fd0}.pm-scroll-index .pm-scroll-tick:focus-visible{outline:0}@media(forced-colors:active){.pm-scroll-index .pm-scroll-tick:focus-visible{outline:2px solid Highlight;outline-offset:2px}}.pm-scroll-head{position:absolute;right:-4px;top:-3px;width:6px;height:6px;border-radius:50%;background:#355fd0;pointer-events:none}.pm-scroll-label{position:absolute;right:39px;top:0;max-width:180px;font-size:11px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:6px 9px;border-radius:7px;color:#fff;background:#243952;opacity:0;pointer-events:none}.terms-body [data-policy-content] section{margin:0 0 28px}.terms-body [data-policy-content] p{font-size:13px;line-height:1.85;white-space:pre-wrap}.pm-policy-meta,.pm-policy-status{font-size:12px;line-height:1.6;color:#62758b}.pm-policy-meta{margin:12px 0}
+.pm-index-reading{position:relative}.pm-index-reading .terms-body{padding-right:64px}.pm-scroll-index{position:absolute;right:8px;top:24px;width:34px;touch-action:none;user-select:none}.pm-scroll-index[hidden]{display:none}.pm-scroll-index:before{content:'';position:absolute;top:0;bottom:0;left:16px;border-left:1px solid #e0e5ed}.pm-scroll-tick{position:absolute;left:0;width:34px;height:28px;font-size:12px;color:#8b95a1;margin-top:0;translate:0 -50%;padding:0;border:0;background:none;cursor:pointer}.pm-scroll-tick:after{content:'';display:block;margin-left:auto;width:var(--tick-width,12px);height:2px;background:#b4bfce;border-radius:2px;transform:scaleX(var(--swell,1));transform-origin:right center}.pm-scroll-tick[data-position=passed]:after{background:#7c95b6}.pm-scroll-tick[data-position=current]:after{background:#355fd0}.pm-scroll-index .pm-scroll-tick:focus-visible{outline:0}@media(forced-colors:active){.pm-scroll-index .pm-scroll-tick:focus-visible{outline:2px solid Highlight;outline-offset:2px}}.pm-scroll-head{position:absolute;right:-4px;top:-3px;width:6px;height:6px;border-radius:50%;background:#355fd0;pointer-events:none}.pm-scroll-label{position:absolute;right:39px;top:0;max-width:180px;font-size:11px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:6px 9px;border-radius:7px;color:#fff;background:#243952;opacity:0;pointer-events:none}.terms-body [data-policy-content] section{margin:0 0 28px}.terms-body [data-policy-content] p{font-size:13px;line-height:1.85;white-space:pre-wrap}.pm-policy-meta,.pm-policy-status{font-size:12px;line-height:1.6;color:#62758b}.pm-policy-meta{margin:12px 0}
 :root .product-auth-sheet .terms-page .terms-body{flex:1;min-width:0;max-height:330px;padding-right:6px;scrollbar-width:none;height:min(330px,42dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c5ccd5 transparent}
 :root .product-auth-sheet .terms-page .terms-reading{display:flex;gap:14px;position:relative;margin:0 0 12px}
 :root .product-auth-sheet .terms-page .terms-body [data-policy-content]{padding-inline-end:52px;min-width:0;box-sizing:border-box}

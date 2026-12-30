@@ -142,7 +142,7 @@ function field(label,name,hint){
   const toggle=secret?`<button type="button" class="field-icon password-eye" data-action="password-visibility" aria-controls="${id}" aria-label="비밀번호 표시" aria-pressed="false">${eye}</button>`:'';
   return `<label class="field access-field is-floating t-input-wrap" for="${id}"><span class="access-sr" id="${id}-label">${label} 필수</span>
     <span class="input-shell t-input"><input id="${id}" name="${name}" ${attrs} required autocomplete="off" placeholder="${hint}" aria-labelledby="${id}-label" aria-describedby="${id}-message" aria-invalid="false">
-      <span class="float-caption" aria-hidden="true"><span class="float-hint">${hint}</span><span class="float-name">${label} <b>*</b></span></span>
+      <span class="float-caption" aria-hidden="true"><span class="float-hint">${hint}</span><span class="float-name">${label}<b> *</b></span></span>
       <span class="inline-field-state" aria-hidden="true"></span><span class="field-error-icon" aria-hidden="true">${warning}</span>${toggle}
     </span><span class="access-sr" data-field-message id="${id}-message" aria-live="polite"></span></label>`;
 }
@@ -764,10 +764,10 @@ export function createAccountAccess(root,{signIn,policies}={}){
       const duration=now()==='login'?5000:now()==='signup'&&input.name==='email'?2500:1800;
       timers.set(input,setTimeout(()=>{wrapper.classList.remove('shows-message');timers.delete(input);},duration));
     }
-    if(message&&shake&&!reduced())wrapper.querySelector('.input-shell').animate({
-      transform:['translateX(0)','translateX(6px)','translateX(-6px)','translateX(4px)','translateX(0)'],
-      offset:[0,.2857,.5714,.7857,1]
-    },280);
+    const target=wrapper.querySelector('.t-input');
+    target.classList.toggle('is-error',!!message);
+    target.classList.remove('is-shaking');
+    if(message&&shake&&!reduced()){void target.offsetWidth;target.classList.add('is-shaking');}
     return !message;
   }
   function submit(){

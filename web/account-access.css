@@ -2,10 +2,10 @@
 #access-content {
   --access-ink:#191f28;--access-blue:#315de6;--access-muted:#6b7684;--access-error:#d92d3e;
   --blue:var(--access-blue);--ink:var(--access-ink);
-  display:flow-root;color:var(--access-ink);font:400 15px/1.55 var(--font);letter-spacing:normal;
+  display:flow-root;color:var(--access-ink);-webkit-font-smoothing:auto;font:400 15px/1.55 var(--font);letter-spacing:normal;
   word-break:keep-all;overflow-wrap:anywhere;text-align:left;
 }
-#access-content :is(button,input):not([data-term]){letter-spacing:normal;font-family:inherit}
+#access-content :is(button,input):not([data-term],.policy-edition *){letter-spacing:normal;font-family:inherit}
 /* Both sheet hosts use the same compact account forms. */
 :is(#guest-access,.product-auth-sheet .auth-sheet):has(form[data-submit-action]) .sheet-title{margin-block:10px 24px;padding-right:0;text-align:center}
 :is(#guest-access,.product-auth-sheet .auth-sheet) .integrated-providers{gap:12px}
@@ -25,7 +25,7 @@
 #access-content h1{margin:0;font-size:26px;line-height:1.35;font-weight:750;letter-spacing:-.055em;outline:none}
 #access-content form{margin:0}
 .order-sheet .access-button{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 18px;
+  display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:8px;min-height:52px;padding:12px 18px;
   border:0;border-radius:14px;font-size:15px;font-weight:650;line-height:1.35;
   transition:scale .15s,background-color .15s,color .15s,border-color .15s
 }
@@ -50,7 +50,7 @@
 #guest-access .r3-input-caret{position:absolute;pointer-events:none;width:2px;border-radius:2px;background:currentColor;transform-origin:left center}
 .order-sheet .access-field .input-shell{
   --access-end:38px;position:relative;display:flex;align-items:center;height:64px;min-height:64px;min-width:0;width:100%;
-  background:#f2f4f6;border:1.5px solid transparent;border-radius:14px;transition:border-color .15s ease-out
+  background:#f2f4f6;border:1.5px solid transparent;border-radius:14px
 }
 .order-sheet .access-field.shows-message .password-eye{visibility:hidden}
 .order-sheet .access-field .input-shell:focus-within{background:white;border-color:var(--access-blue,#315de6)}
@@ -61,7 +61,7 @@
 .order-sheet .access-field .input-shell>input{border-radius:0;caret-color:var(--access-blue,#315de6)}
 /* The regular email editor retains the input inside its own suggestion owner.
    Keep the auth field's existing value/label geometry after that late mount. */
-.auth-sheet .field.is-floating .input-shell.t-input>.ui-email-field>input[name=email]{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:0;height:100%;padding:25px 38px 8px 14px;border:0;border-radius:inherit;outline:0;background:transparent;font-size:15px;font-weight:500;line-height:24px;color:var(--access-ink,var(--ink));box-shadow:none}
+.auth-sheet .field.is-floating .input-shell.t-input>.ui-email-field>input[name=email]{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:0;height:100%;padding:25px 38px 8px 14px;border:0;border-radius:inherit;outline:0;background:transparent;font-size:15px;font-weight:500;line-height:24px;box-shadow:none}
 @container(max-width:350px){.auth-sheet .field.is-floating .input-shell.t-input>.ui-email-field>input[name=email]{font-size:14px}}
 @media(pointer:coarse),(max-width:600px){.auth-sheet .field.is-floating .input-shell.t-input>.ui-email-field>input[name=email]{font-size:16px}}
 .order-sheet .access-field.shows-message .ui-email-field{position:absolute;inset:0}
@@ -83,7 +83,7 @@
 .order-sheet .access-field.is-error .field-error-icon{opacity:1}
 .order-sheet .access-field.shows-message .float-caption{visibility:hidden}
 .order-sheet .access-field.shows-message .input-shell{min-height:64px;height:auto}
-.order-sheet .access-field.shows-message .inline-field-state{display:block;position:relative;inset:auto;margin:7px var(--access-end) 7px 14px;transform:none;font-weight:500;line-height:24px;color:var(--access-error,#d92d3e)}
+.order-sheet .access-field.shows-message .inline-field-state{display:block;flex:1;min-width:0;position:relative;inset:auto;margin:7px var(--access-end) 7px 14px;transform:none;font-weight:500;line-height:24px;color:var(--access-error,#d92d3e)}
 .order-sheet .access-field.shows-message input{position:absolute;inset:0;color:transparent;caret-color:transparent;-webkit-text-fill-color:transparent}
 .order-sheet .access-field .password-eye{
   display:grid;place-items:center;position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:50px;
@@ -118,7 +118,7 @@
 #access-content .auth-separator{display:flex;align-items:center;gap:12px;color:var(--access-muted)}
 #access-content .auth-separator::before,#access-content .auth-separator::after{content:"";flex:1;height:1px;background:#edf0f3}
 #access-content .integrated-providers{display:flex;align-items:center;justify-content:center}
-#access-content .integrated-provider{display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;overflow:hidden;background:transparent;padding:0}
+#access-content .integrated-provider{display:grid;color:inherit;place-items:center;width:48px;height:48px;border:0;border-radius:50%;overflow:hidden;background:transparent;padding:0}
 #access-content .integrated-provider img{display:block;width:48px;height:48px}
 #access-content [data-action=social-google] img{clip-path:circle(calc(50% - .4px))}
 #access-content .auth-footer{display:flex;align-items:center;justify-content:center;gap:0 6px;font-size:12px;color:var(--access-muted)}

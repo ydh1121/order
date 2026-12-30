@@ -135,6 +135,10 @@ try{
     assert.equal(await reader.locator('.policy-edition strong').innerText(),topic==='privacy'?'개인정보 처리방침':'오더 서비스 이용약관');
     assert.equal(await reader.locator('input,form,.bottom-actions,#guest-detailed:visible').count(),0);
     assert.equal(await reader.locator('[data-policy-section]').count(),topic==='privacy'?12:45);
+    assert.equal(await reader.locator('.policy-toggle').evaluate(el=>getComputedStyle(el).letterSpacing),'-0.28px');
+    const ticks=reader.locator('.pm-scroll-tick');
+    await ticks.first().waitFor({state:'attached'});
+    assert.equal(await ticks.evaluateAll(nodes=>nodes.every(el=>el.getBoundingClientRect().height===28)),true);
     await reader.locator('.policy-toggle').click();
     await reader.locator('.policy-index button').nth(7).click();
     assert.equal(await reader.locator('[data-policy-section] h3').nth(7).evaluate(el=>el===document.activeElement),true);
@@ -173,6 +177,10 @@ try{
     assert.equal(await access.locator('.sheet-title h1').innerText(),label==='로그인'?label:'Order 시작하기');
     assert.equal(await access.getAttribute('aria-label'),label);
     assert.equal(await access.locator('[name=email],[name=password]').count(),2);
+    for(const field of await access.locator('[name=email],[name=password]').all()){
+      const hint=await field.evaluate(el=>{const s=getComputedStyle(el,'::placeholder');return [s.fontSize,s.fontWeight,getComputedStyle(el).lineHeight]});
+      assert.deepEqual(hint,['16px','400','24px']);
+    }
     assert.equal(await access.locator('[data-action^=social-]').count(),3);
     assert.equal(await access.locator('form').getAttribute('method'),'dialog');
     assert.equal(await access.locator('#guest-message').count(),0);
@@ -196,6 +204,11 @@ try{
   await access.locator('[data-action=submit-login]').click();
   await access.locator('[name=email]:focus').waitFor();
   const email=access.locator('[name=email]'),options=access.locator('.ui-email-suggestions [role=option]');
+  const motion=await email.evaluate(el=>{
+    const field=el.closest('.t-input');
+    return [field.classList.contains('is-error'),getComputedStyle(field).animationName,matchMedia('(prefers-reduced-motion: reduce)').matches];
+  });
+  assert.deepEqual(motion.slice(0,2),[true,motion[2]?'none':'t-input-shake']);
   // Pasting uses the shared editor rather than a native input event.
   await email.evaluate(el=>{
     const data=new DataTransfer();data.setData('text/plain','sample@na');
