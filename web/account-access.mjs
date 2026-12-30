@@ -142,7 +142,7 @@ function field(label,name,hint){
   const toggle=secret?`<button type="button" class="field-icon password-eye" data-action="password-visibility" aria-controls="${id}" aria-label="비밀번호 표시" aria-pressed="false">${eye}</button>`:'';
   return `<label class="field access-field is-floating t-input-wrap" for="${id}"><span class="access-sr" id="${id}-label">${label} 필수</span>
     <span class="input-shell t-input"><input id="${id}" name="${name}" ${attrs} required autocomplete="off" placeholder="${hint}" aria-labelledby="${id}-label" aria-describedby="${id}-message" aria-invalid="false">
-      <span class="float-caption" aria-hidden="true"><span class="float-hint">${hint}</span><span class="float-name">${label} <b>*</b></span></span>
+      <span class="float-caption" aria-hidden="true"><span class="float-hint">${hint}</span><span class="float-name">${label}<b> *</b></span></span>
       <span class="inline-field-state" aria-hidden="true"></span><span class="field-error-icon" aria-hidden="true">${warning}</span>${toggle}
     </span><span class="access-sr" data-field-message id="${id}-message" aria-live="polite"></span></label>`;
 }
