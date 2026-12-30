@@ -254,6 +254,9 @@ export const quickToolsBadgeCss=String.raw`#order-single{
   #order-single[data-member-tools]:has(#order-app-quote #page-form.active)::after{height:calc(124px + var(--dial-bottom))}
 }
 html:has(#order-single[data-member-tools]){scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+#order-single[data-member-tools]:not(:has(>.research-drawer)) .oq-lock .oq-lock-consult{
+  width:auto;margin-inline:var(--customer-inset,24px) calc(var(--customer-inset,24px) + 58px)
+}
 #order-single .research-quick{--pm-gooey-ink:white}
 #order-single .research-quick .pm-gooey-surface>g{filter:none}
 #order-single .research-quick>.pm-gooey-trigger{display:grid;place-items:center;position:relative;width:46px;height:46px;padding:0;border:0;border-radius:50%;color:white;background:none}
@@ -309,7 +312,4 @@ html:has(#order-single[data-member-tools]){scroll-padding-bottom:calc(96px + env
 export const quickToolsColumn=String.raw`      --customer-width:480px;
       --customer-inset:24px;
       --dial-right:max(env(safe-area-inset-right,0px),calc((100% - var(--customer-width))/2 + var(--customer-inset)));
-    &[data-member-tools]:not(:has(>.research-drawer)) .oq-lock .oq-lock-consult{
-      width:auto;margin-inline:var(--customer-inset) calc(var(--customer-inset) + 58px)
-    }
 `;

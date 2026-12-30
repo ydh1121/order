@@ -220,7 +220,7 @@ async function openBuyerConsultation(opener,signal){
   const sum=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source));
   if(signal.aborted||!account.authenticated||!opener.isConnected)return true;
   const hash=Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('');
-  if(hash!=='5025f43f75082f4f6b1a1a759bed1f9cc7caa62b5cef4eff103eb0e3fec01ef2')return false;
+  if(hash!=='70293ab6790b1193d9b06afd1078df2f2d9e876db827b30c2c20eaf9014f76cb')return false;
   if(document.querySelector('[data-research-drawer]'))return true;
   const {info,booking,style}=JSON.parse(source);
   const adapter={roleRequest:read,consultation:{readOnly:true,load({signal}){
@@ -289,7 +289,7 @@ function mountBuyerTools(){
   const style=document.createElement('style');
   // Scope the original shell rules to this frame's document-level owner.
   const body=quickToolsBadgeCss
-    .replace('html:has(#order-single[data-member-tools])','html:has(body[data-member-tools])')
+    .replace('html:has(#order-single[data-member-tools])','html:has(body[data-member-tools]):not(:has(body>.research-drawer))')
     .replaceAll('#order-single[data-member-tools]','body[data-member-tools]:not(:has(#app:not([hidden]) #page-home.active))')
     .replaceAll('#order-app-quote #page-form.active','#app:not([hidden]) #page-form.active');
   style.textContent=quickToolsBaseCss+(quickToolsCss+body).replaceAll('#order-single','body[data-member-tools]')
