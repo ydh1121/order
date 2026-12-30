@@ -23,7 +23,7 @@
     {
       "source": "web/account-controls.css",
       "output": "account-controls.css",
-      "sha256": "d413fcd2588e3561e4ee779e53780982a04acfd427518b62dd6634b9083cdd13"
+      "sha256": "2045597af86f538aa2f0b701cbd33af88a6772c4ddea7915be16d36e3ea8b1d6"
     },
     {
       "source": "web/quote-controls.mjs",
@@ -133,7 +133,7 @@
     {
       "source": "web/styles.css",
       "output": "styles.css",
-      "sha256": "d37f136c81cce7e1aeb27af2f56499bd6d2489f34eeeb48e7891cf4702e12d84"
+      "sha256": "ad31746033f8fdfd7f450bbc3505f8a777c2d355955c52296792512d56c80d30"
     },
     {
       "source": "web/cadence-contract.mjs",
@@ -158,7 +158,7 @@
     {
       "source": "web/date-field.css",
       "output": "date-field.css",
-      "sha256": "c3a18fe1c21843a3b45d617e91812a43d3095d3ec7271376282c4043c48c4be2"
+      "sha256": "5d575c4487cf2affbbac8359fbc1df5edd1a80b633ee1135b41ed32fa3b82b27"
     },
     {
       "source": "web/quantity-menu.mjs",
@@ -278,7 +278,7 @@
     {
       "source": "web/introduction.css",
       "output": "introduction.css",
-      "sha256": "442484f68990eb7a755950f94262eb3f15eaa5556d36488353999f19f638317e"
+      "sha256": "3cb353301da84f8a65a13e5c05872f3d6c1c75b6d8dd8346e1e8e50938d05711"
     },
     {
       "source": "web/assets/egg-cup.webp",
@@ -328,7 +328,7 @@
     {
       "source": "web/passes.mjs",
       "output": "passes.mjs",
-      "sha256": "0ade0a0fb248dff8895625e667ea216d547a74f975cd74dafafc3b13a324e8d8"
+      "sha256": "6b1e699d75592b8ee1512de1984e75f5ff42aa691150dbf16abf396d8a42d97a"
     },
     {
       "source": "web/account-panels.mjs",
@@ -338,7 +338,7 @@
     {
       "source": "web/management.mjs",
       "output": "management.mjs",
-      "sha256": "538c932921b95f6cc93d3ab8ebc9d7df65283388c5a1e91079dec95cbd2bd3b8"
+      "sha256": "1953b8e0e56020211d2a6c3bef27042692096c02f1a2210cf44fc130f2f5e62d"
     },
     {
       "source": "web/notification-preferences-ui.mjs",

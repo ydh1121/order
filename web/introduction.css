@@ -77,10 +77,9 @@
 .ob .ob-policy{border-top:1px solid #505659;border-bottom:1px solid #505659;padding:4px 0}
 .ob .ob-policy p{margin:4px 0}
 .ob [hidden]{display:none!important}
-.ob button:focus-visible{outline:3px solid #78adff;outline-offset:2px}
 @media(min-width:650px){.ob .ob-mode-grid{max-width:380px}}
 @media(max-height:720px){.ob .ob-main{grid-template-rows:auto minmax(140px,1fr) 54px}.ob .ob-copy{padding-top:20px}.ob .ob-visual{padding-top:12px}.ob .ob-art{max-height:170px}.ob .step-4 .ob-visual{padding-top:36px}.ob.member .step-4 .ob-visual{padding-top:70px}}
-@media(prefers-reduced-motion:no-preference){.ob .ob-mode.card svg{transition:transform .18s}.ob .ob-mode.card:hover svg,.ob .ob-mode.card:focus-visible svg{transform:translateY(-2px)}.ob .ob-drawer{animation:ob-reveal .18s ease-out}@keyframes ob-reveal{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}}
+@media(prefers-reduced-motion:no-preference){.ob .ob-mode.card svg{transition:transform .18s}.ob .ob-mode.card:hover svg{transform:translateY(-2px)}.ob .ob-drawer{animation:ob-reveal .18s ease-out}@keyframes ob-reveal{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}}
 
 .ob.member .ob-wordmark{background:none;color:#24292e}
 .ob .ob-period{opacity:1}
@@ -102,7 +101,7 @@
  @keyframes ob-modes-arrive{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
 }
 .ob .ob-mode.card [data-intro-icon]{transition:none;animation:none}
-.ob .ob-mode.card:is(:hover,:focus-visible) [data-intro-icon]{transform:none}
+.ob .ob-mode.card:hover [data-intro-icon]{transform:none}
 .ob .ob-mark-btn .ob-dots-logo{animation:none}
 
 .ob .ob-pages{position:relative}
