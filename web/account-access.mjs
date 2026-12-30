@@ -530,6 +530,7 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
   }
 
   function reportConsentError(root,target){
+    target.setAttribute('aria-invalid','true');
     const feedback=root.querySelector('[data-consent-feedback]');
     feedback.hidden=false;
     feedback.textContent=target.name==='privacy-ack'?'개인정보 수집 및 이용 안내를 확인해 주세요.':'필수 약관에 동의해 주세요.';
@@ -785,10 +786,7 @@ export function createAccountAccess(root,{signIn,policies}={}){
     }
     const primary=find('.primary');
     const required=signup&&find('[name=required-consent]'),privacy=signup&&find('[name=privacy-ack]');
-    if(signup){
-      required.setAttribute('aria-invalid',String(!required.checked));
-      if(privacy)privacy.setAttribute('aria-invalid',String(!privacy.checked));
-    }
+    if(signup)required.setAttribute('aria-invalid',String(!required.checked));
     if(!emailOK||password?.getAttribute('aria-invalid')==='true'){
       const target=emailOK?password:email;
       target.focus({preventScroll:true});target.closest('.access-field').scrollIntoView({block:'nearest',behavior:'instant'});
@@ -845,12 +843,13 @@ export function createAccountAccess(root,{signIn,policies}={}){
     find('.terms-page').remove();
     delete root.dataset.policyIndex;delete root.dataset.termsContext;delete sheet.dataset.termsContext;
     find('.access-body').hidden=false;
+    for(const input of root.querySelectorAll('.access-field input[name]'))error(input);
     stage('signup','회원가입');
     const required=find('[name=required-consent]');
     required.checked=draft.required;
     required.dispatchEvent(new Event('change',{bubbles:true}));
     const privacy=find('[name=privacy-ack]');
-    if(privacy&&privacy.checked!==draft.privacyAck){
+    if(privacy&&(privacy.checked!==draft.privacyAck||privacy.hasAttribute('aria-invalid'))){
       privacy.checked=draft.privacyAck;
       privacy.dispatchEvent(new Event('change',{bubbles:true}));
     }

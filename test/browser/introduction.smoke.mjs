@@ -160,6 +160,14 @@ try{
   await moveGrip(-88);assert.equal(await company.getAttribute('data-sheet-snap'),'open');
   await p.mouse.click(width/2,rect.y-20);await company.waitFor({state:'hidden'});
   const access=p.locator('#guest-access[open]');
+  await open();
+  await company.locator('[data-action=delivery-policy]').click();
+  await company.locator('[data-mf-go="help-center/contact"]').click();
+  const gate=p.locator('.service-center [data-mf-go="login/empty"]');
+  await gate.click();await access.waitFor();
+  await p.keyboard.press('Escape');await access.waitFor({state:'hidden'});
+  await p.locator('.service-center .cu-result button:last-of-type').click();
+  await intro.locator('footer [data-company-open]').waitFor();
   const prompt=async(trigger,label)=>{
     await trigger.click();await access.waitFor();
     assert.equal(await access.locator('.sheet-title h1').innerText(),label==='로그인'?label:'Order 시작하기');

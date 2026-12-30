@@ -118,7 +118,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         note.querySelector('p').textContent='고객센터 연락처가 아직 등록되지 않았어요.';
         modal.querySelector('[data-action=delivery-policy]').setAttribute('aria-expanded','false');
       };
-      if(state!=='home'&&!(state==='contact'&&buyer()))return unavailable();
+      if(state!=='home'&&!(state==='contact'&&(!member()||buyer())))return unavailable();
       if(previous?.view)return;
       const company=modal.closest('.ob').querySelector('[data-company-open]');
       (quote.contains(modal)?quote:frame).dispatchEvent(new win.Event('order:leave'));
@@ -138,10 +138,14 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         if(!buyer()||path!=='/purchases'||body!==null||signal.aborted)throw new win.DOMException('Closed','AbortError');
         return adapter.request('/purchases',null,signal);
       }};
+      // Only the shared service center's signed-out view is available to guests.
+      const guestSupport=Boolean(company)&&!member();
+      if(guestSupport)purchases.context={actor:{authenticated:false}};
       function show(route,restoreParent){
         const {container,back,signal}=openPage(company?undefined:opener,panel);
         previous.restoreParent=restoreParent;
-        const canNavigate=(screen,state)=>buyer()&&(
+        const canNavigate=(screen,state)=>
+          guestSupport?screen==='help-center'&&state==='contact':buyer()&&(
           screen==='help-center'&&['issue','contact'].includes(state)||
           screen==='price-policy'&&typeof adapter.mountPriceGuide==='function'&&['overview','validity','conditions'].includes(state)||
           screen==='delivery-schedule'&&state==='calendar'||
@@ -150,6 +154,9 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         );
         function navigate(next){
           if(signal.aborted)return false;
+          if(guestSupport&&next.screen==='login'&&next.state==='empty'){
+            return select('login','empty',container.querySelector('[data-mf-go="login/empty"]'));
+          }
           if(!canNavigate(next.screen,next.state)){
             if(!company)return false;
             previous.restoreSupport=()=>{
@@ -159,7 +166,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
             back.click();
             return false;
           }
-          show(next,()=>buyer()?show(route,restoreParent):leavePage());
+          show(next,()=>guestSupport||buyer()?show(route,restoreParent):leavePage());
           win.history.pushState({memberView:true},'',win.location.href);
         }
         const options={adapter:purchases,signal,back,navigate,canNavigate,bindToolbarMenu:bindQuantityMenu,mountToolbarSelect};

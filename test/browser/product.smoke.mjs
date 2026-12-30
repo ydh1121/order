@@ -173,13 +173,20 @@ try{
   };
   await invalidMark(consent);
   await sheet.locator('[data-action=submit-signup]').click();
+  assert.notEqual(await notice.getAttribute('aria-invalid'),'true');
+  await email.fill('synthetic-member@example.com');
+  await password.fill('Example-Only123');
+  await sheet.locator('[data-action=submit-signup]').click();
   await invalidMark(notice);
+  await email.fill('');await password.fill('');
   await consent.uncheck();
   assert.equal(await notice.count(),0);
   await consent.check();
   assert.equal(await notice.isChecked(),false);
   await consent.uncheck();
   assert.equal(await notice.count(),0);
+  await sheet.locator('[data-action=submit-signup]').click();
+  assert.equal(await password.getAttribute('aria-invalid'),'true');
   const terms=sheet.locator('[data-action=open-terms]');
   assert.deepEqual(attempts,[]);
   await terms.click();
@@ -189,6 +196,7 @@ try{
   assert.equal(await sheet.locator('[data-term=privacy]').getAttribute('aria-pressed'),'true');
   await sheet.locator('[data-action=back]').click();
   assert.equal(await terms.evaluate(n=>n===document.activeElement),true);
+  assert.equal(await sheet.locator('[aria-invalid=true]').count(),0);
   assert.equal(await sheet.locator('[name=password]').inputValue(),'');
   assert.equal(await eye.getAttribute('aria-label'),'비밀번호 표시');
   await terms.click();
