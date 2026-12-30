@@ -258,7 +258,7 @@ export const managementCss = `
 .mgmt-page h2{font-size:20px;font-weight:700;line-height:1.4;letter-spacing:-.035em;margin:0}.mgmt-page>section+section{margin-top:24px}
 .mgmt-date,.obm-panel .account-preview h3{font-size:16px;font-weight:700;line-height:1.5;letter-spacing:-.03em;margin:0}.mgmt-row{border-bottom:1px solid #e4e9ef}
 .mgmt-row>summary{display:flex;gap:8px;align-items:center;min-height:64px;cursor:pointer;list-style:none}
-.mgmt-row>summary::-webkit-details-marker{display:none}.mgmt-row>summary:after{content:'';flex:none;width:7px;height:7px;border-right:2px solid #66788c;border-bottom:2px solid #66788c;transform:rotate(45deg);margin:0 4px 4px}
+.mgmt-row>summary::-webkit-details-marker{display:none}.mgmt-row>summary:after{content:'';box-sizing:border-box;flex:none;width:7px;height:7px;border-right:2px solid #66788c;border-bottom:2px solid #66788c;transform:rotate(45deg);margin:0 4px 4px}
 .mgmt-row[open]>summary:after{transform:rotate(225deg);margin-bottom:-3px}
 .mgmt-row>summary strong{margin-right:auto;overflow-wrap:anywhere;font-size:15px}.mgmt-badge{background:#edf2ff;color:#2c4fbb;border-radius:20px;padding:4px 9px;font-size:12px;white-space:nowrap}
 .mgmt-facts{display:grid;gap:16px;padding:14px;margin:0;background:#f5f7fa;border-radius:12px;font-size:14px;line-height:1.45}

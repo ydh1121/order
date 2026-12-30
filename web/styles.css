@@ -1837,7 +1837,7 @@ button,input,select,textarea{font-family:inherit}
 /* The published Order menu stays next to the wordmark at every supported width. */
 .header:has(.order-menu:not([hidden])){display:flex;align-items:center;justify-content:flex-start}
 .order-menu{position:relative;z-index:25}.order-menu[hidden],#order-mode-menu[hidden]{display:none}
-.order-menu-trigger{display:flex;align-items:center;justify-content:flex-end;width:89px;height:44px;border:0;padding:0;gap:4px;border-radius:8px;background:transparent;color:#191f28;touch-action:manipulation}
+.order-menu-trigger{display:flex;align-items:center;justify-content:flex-start;font:inherit;letter-spacing:inherit;width:89px;height:44px;border:0;padding:0;gap:4px;border-radius:8px;background:transparent;color:#191f28;touch-action:manipulation}
 .order-menu-trigger svg,#order-mode-menu svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 .order-menu-trigger svg{position:relative;top:1px;width:14px;height:14px;stroke-width:2}
 #order-mode-menu{position:absolute;top:100%;left:0;width:max-content;min-width:10.5rem;max-width:calc(100vw - 6rem);padding:.6rem;display:grid;gap:3px;background:#fff;color:#202830;border-radius:16px;box-shadow:0 8px 32px #17243526;text-align:left;overflow:hidden;font:var(--type-body)/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:normal}
@@ -1881,7 +1881,7 @@ body>#app.main:has(>#page-home:is(.active,.leaving),#page-result.active){width:m
  body:has(#page-form.active)>:is(.header,#app.main){max-width:342px}
  body:has(#page-home.active)>.header:has(>.order-product-brand){width:calc(100% - 52px)}
 }
-.header:has(>.order-product-brand)>.order-menu{position:absolute;left:0;top:13px;margin:0}
+.header:has(>.order-product-brand) .order-menu{position:absolute;left:0;top:13px;margin:0}
 .header:has(.order-menu:not([hidden]))~#app #quote-mode-switch{display:none}
 
 /* The mobile Figma frame has no desktop scrollbar gutters. Keep native page
@@ -2000,8 +2000,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 /* Tab uses the same controls as touch and mouse. Native inputs, validation,
    the committed selection and the system's high-contrast focus stay distinct. */
 @media(forced-colors:none){
-  :is(#page-home,#page-result,.quote-company,.header,.order-sheet) :is(button,summary,[role=option]):focus-visible:not(:where([aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:0}
+  :is(#page-home,#page-result,#business-verification,.quote-company,.header,.order-sheet) :is(button,summary,[role=option]):focus-visible:not(:where(.obm-trigger,[aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:0}
 }
 @media(forced-colors:active){
-  :is(#page-home,#page-result,.quote-company,.header,.order-sheet) :is(button,summary,[role=option]):focus-visible:not(:where([aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:2px solid Highlight;outline-offset:2px}
+  :is(#page-home,#page-result,#business-verification,.quote-company,.header,.order-sheet) :is(button,summary,[role=option]):focus-visible:not(:where(.obm-trigger,[aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:2px solid Highlight;outline-offset:2px}
 }

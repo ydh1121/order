@@ -104,16 +104,27 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         modal.querySelector('[data-action=delivery-policy]').setAttribute('aria-expanded','false');
       };
       if(state!=='home'&&!(state==='contact'&&buyer()))return unavailable();
-      if(previous)return;
+      if(previous?.view)return;
       const company=modal.closest('.ob').querySelector('[data-company-open]');
       (quote.contains(modal)?quote:frame).dispatchEvent(new win.Event('order:leave'));
+      const parent=previous,y=win.scrollY;
+      if(parent){registration.hidden=true;previous=null;}
+      showBuyerPage({screen:'help-center',state},{modal,company,opener,unavailable},parent&&(()=>{
+        const fallback=previous.restoreSupport;
+        leavePage();
+        previous=parent;app.hidden=true;registration.hidden=false;
+        win.scrollTo({top:y,behavior:'instant'});
+        if(fallback)fallback();else company.focus({preventScroll:true});
+      }));
+    }};
+  function showBuyerPage(initial,{modal,company,opener,unavailable,panel},restore){
       // Only the buyer's existing purchase projection. No submission or change transport.
-      const purchases={request:(path,body,signal)=>{
+      const purchases={selectedPurchaseId:initial.screen==='order-detail'?adapter.selectedPurchaseId:null,request:(path,body,signal)=>{
         if(!buyer()||path!=='/purchases'||body!==null||signal.aborted)throw new win.DOMException('Closed','AbortError');
         return adapter.request('/purchases',null,signal);
       }};
       function show(route,restoreParent){
-        const {container,back,signal}=openPage();
+        const {container,back,signal}=openPage(company?undefined:opener,panel);
         previous.restoreParent=restoreParent;
         const canNavigate=(screen,state)=>buyer()&&(
           screen==='help-center'&&['issue','contact'].includes(state)||
@@ -125,6 +136,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         function navigate(next){
           if(signal.aborted)return false;
           if(!canNavigate(next.screen,next.state)){
+            if(!company)return false;
             previous.restoreSupport=()=>{
               if(!company.isConnected)return;
               company.click();unavailable();opener.focus({preventScroll:true});
@@ -132,10 +144,11 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
             back.click();
             return false;
           }
-          win.history.pushState({memberView:true},'',win.location.href);
           show(next,()=>buyer()?show(route,restoreParent):leavePage());
+          win.history.pushState({memberView:true},'',win.location.href);
         }
         const options={adapter:purchases,signal,back,navigate,canNavigate,bindToolbarMenu:bindQuantityMenu,mountToolbarSelect};
+        if(route.screen==='delivery-schedule')options.renderContent=adapter?.deliveryPage;
         if(route.screen==='help-center')mountServiceCenter(container,route,options);
         else if(route.screen==='price-policy')adapter.mountPriceGuide(container,route.state,{signal,back,navigate,begin(){
           if(signal.aborted||!buyer())return;
@@ -144,8 +157,8 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         }});
         else mountCustomerOperations(container,route,options);
       }
-      show({screen:'help-center',state});
-    }};
+      show(initial,restore);
+  }
   function syncRole(){
     const active=member();
     doc.body.toggleAttribute('data-member-tools',active);
@@ -162,7 +175,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   syncRole();
   footer.content.append(frame.querySelector('footer').cloneNode(true),frame.querySelector('.ob-shade').cloneNode(true));
   footer.content.querySelector('[data-company-open]').id='quote-company';
-  mountQuoteCompany(quote,doc.getElementById('app'),footer,api);
+  let releaseCompany=mountQuoteCompany(quote,doc.getElementById('app'),footer,api);
   frame.addEventListener('order:footer-terms',policy);
   quote.addEventListener('order:footer-terms',policy);
   if(brand)new win.MutationObserver(syncRole).observe(brand,{attributes:true,attributeFilter:['data-authenticated']});
@@ -185,6 +198,15 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
   // screen neither changes that identity nor unlocks any quote.
   const registration=doc.getElementById('business-verification');
   const app=doc.getElementById('app');
+  // The active page owns the single footer and becomes inert under its sheet.
+  function setRegistration(open){
+    const stage=open?registration:app;
+    quote.dispatchEvent(new win.Event('order:leave'));
+    releaseCompany();
+    stage.after(quote);
+    releaseCompany=mountQuoteCompany(quote,stage,footer,api);
+    registration.hidden=!open;
+  }
   let previous;
   const business=createBusinessVerification(registration,{loadBusinessClasses,back:()=>{
     if(previous)win.history.back();
@@ -195,10 +217,11 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     const view=doc.createElement('section'),container=doc.createElement('div'),life=new win.AbortController();
     const back=registration.querySelector('[data-app-back]').cloneNode(true);
     back.onclick=()=>win.history.back();
-    view.id='member-view';view.className='ds';view.append(back,container);
+    view.id='member-view';view.className='ds';view.append(container);
+    applicationHeader.element.prepend(back);
+    life.signal.addEventListener('abort',()=>back.remove(),{once:true});
     previous={view,life,panel,opener,y:previous?.y??win.scrollY};
     app.hidden=true;app.after(view);win.scrollTo({top:0,behavior:'instant'});
-    back.focus({preventScroll:true});
     return {container,back,signal:life.signal};
   }
   function leavePage(){
@@ -206,7 +229,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     if(!restore)return;
     previous=null;
     if(restore.view){restore.life.abort();restore.view.remove();}
-    else{business.clear();registration.hidden=true;}
+    else{business.clear();setRegistration(false);}
     app.hidden=false;
     win.scrollTo({top:restore.y,behavior:'instant'});
     const control=restore.opener?.isConnected?restore.opener:
@@ -214,7 +237,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     control?.focus({preventScroll:true});
   }
   win.addEventListener('popstate',event=>{
-    if(event.state?.memberView&&previous?.restoreParent){
+    if((event.state?.memberView||event.state?.businessRegistration)&&previous?.restoreParent){
       event.stopImmediatePropagation();
       return previous.restoreParent();
     }
@@ -259,8 +282,9 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         move(3,true);return true;
       }
       const open=()=>openPage(opener||menu.trigger,panel);
-      const {container,signal}=open();
+      const {container,back,signal}=open();
       if(screen==='business'){
+        back.focus({preventScroll:true});
         container.className='product-panel-body mgmt-business';
         const services=createFieldControls({document:doc});
         const directory=mountBusinessDirectory({root:container,adapter,regions,services,signal,bindMenu:bindQuantityMenu,
@@ -268,6 +292,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         previous.directory=directory;
         signal.addEventListener('abort',()=>{directory.dispose();services.dispose();},{once:true});
       }else if(screen==='notifications'){
+        back.focus({preventScroll:true});
         mountNotifications({...inbox,container,signal,mode:'full',selectedId});
       }else{
         function mountLedger({container,signal},resumeKey){
@@ -280,13 +305,11 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
             navigate:buyer()?route=>{
               if(!buyer()||signal.aborted||route.screen!=='order-detail'||!ledgerReturn||ledgerReturn.id!==adapter.selectedPurchaseId)return false;
               // The order and line key stay with this buyer's ledger, never in history.
-              const detail=open();
-              win.history.pushState({memberView:true},'',win.location.href);
-              previous.restoreParent=()=>{
+              showBuyerPage(route,{opener:opener||menu.trigger,panel},()=>{
                 if(!buyer())return leavePage();
                 mountLedger(open(),ledgerReturn.id===adapter.selectedPurchaseId?ledgerReturn.key:null);
-              };
-              mountCustomerOperations(detail.container,route,{adapter,signal:detail.signal});
+              });
+              win.history.pushState({memberView:true},'',win.location.href);
             }:null
           });
         }
@@ -329,7 +352,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     if(!member()){showAccess(opener,'signup');return;}
     previous={opener,y:win.scrollY};
     win.history.pushState({businessRegistration:true},'',win.location.href);
-    app.hidden=true;registration.hidden=false;business.show();
+    app.hidden=true;setRegistration(true);business.show();
     win.scrollTo({top:0,behavior:'instant'});
     registration.querySelector('button')?.focus({preventScroll:true});
   };

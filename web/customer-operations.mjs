@@ -1,4 +1,5 @@
 import {ordersForDelivery} from './management.mjs';
+import {directionArrow} from './notification-preferences-ui.mjs';
 
 export function isCustomerSurface({screen,state}){
   return screen==='customer-orders'&&!['list','loading'].includes(state)||screen==='order-detail'||screen==='delivery-schedule'&&state!=='detail'||
@@ -699,8 +700,13 @@ export function mountCustomerOperations(page,route,{adapter,navigate,canNavigate
         const first=d.toISOString().slice(0,10);
         refresh(rows.find(r=>r.day.startsWith(first.slice(0,7)))?.day||first);
       };
-      const prev=btn('‹',()=>move(-1),'plain'),next=btn('›',()=>move(1),'plain');
-      prev.setAttribute('aria-label','이전 달');next.setAttribute('aria-label','다음 달');
+      const prev=btn('',()=>move(-1),'plain'),next=btn('',()=>move(1),'plain');
+      for(const [control,direction,label] of [[prev,'left','이전 달'],[next,'right','다음 달']]){
+        control.setAttribute('aria-label',label);
+        control.classList.add('t-learn');
+        control.dataset.orderArrowEnhanced=direction;
+        control.append(directionArrow(doc,direction));
+      }
       days.onkeydown=event=>{
         const offset={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[event.key];
         if(!offset)return;
@@ -1027,7 +1033,7 @@ ${scope}.cu-page .cu-hero p{margin:0}
  ${scope} .cu-progress .passed{color:Highlight}
 }
 @media print{
- body:has(.customer .cu-paper,.customer [data-order-documents]:not([hidden])) :is(#order-app-header,#order-app-status,#member-view>[data-app-back],.pm-gooey-menu,.cu-print-actions,.cu-edit,.customer>h1,.cu-library>.page-title,.cu-library>.cu-note,.cu-library>.cu-bar,.cu-library [data-order-form],.cu-library button,.cu-library [data-order-documents]>.cu-group,.cu-history .cu-order-actions,.cu-history .page-title,.cu-history [data-purchase-operations]>.cu-group,.cu-history article:not(:has([data-order-documents]:not([hidden]))),.cu-history button,.cu-history form,.cu-history [data-order-status]){display:none!important}
+ body:has(.customer .cu-paper,.customer [data-order-documents]:not([hidden])) :is(#order-app-header,#order-app-status,.header>[data-app-back],.pm-gooey-menu,.cu-print-actions,.cu-edit,.customer>h1,.cu-library>.page-title,.cu-library>.cu-note,.cu-library>.cu-bar,.cu-library [data-order-form],.cu-library button,.cu-library [data-order-documents]>.cu-group,.cu-history .cu-order-actions,.cu-history .page-title,.cu-history [data-purchase-operations]>.cu-group,.cu-history article:not(:has([data-order-documents]:not([hidden]))),.cu-history button,.cu-history form,.cu-history [data-order-status]){display:none!important}
  ${scope}.cu-page .cu-columns{display:block}
  ${scope} .cu-paper{box-shadow:none}
 }
