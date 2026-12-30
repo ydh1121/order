@@ -21,7 +21,8 @@
 .q4-regular-dialog.order-calendar-dialog .order-calendar-content{position:static;box-sizing:border-box;width:100%;max-width:none;max-height:min(460px,92dvh);overflow:auto;border:0;border-radius:inherit;box-shadow:none;margin:0;z-index:auto}
 .order-calendar-dialog .qa-calendar-grid>span[aria-hidden="true"]{padding:0}
 .q4-regular-dialog.order-calendar-dialog .qa-calendar-heading{display:grid;grid-template-columns:44px max-content 44px;align-items:center;justify-content:center;gap:5px;width:fit-content;margin-inline:auto}
-.q4-regular-dialog.order-calendar-dialog .qa-calendar-heading strong{white-space:nowrap;text-align:center}
+.q4-regular-dialog.order-calendar-dialog .qa-calendar-heading :is(strong,h2){white-space:nowrap;text-align:center}
+[data-consult-calendar-scope] .qa-calendar-heading h2{margin:0}
 .q4-regular-dialog.order-calendar-dialog .qa-calendar-heading .ui-icon-button{position:static;width:44px;min-width:44px;height:44px;min-height:44px;border:0;background:transparent;box-shadow:none;color:var(--ui-primary);opacity:1;cursor:pointer;outline:0}
 .q4-regular-dialog.order-calendar-dialog .qa-calendar-heading .ui-icon-button:disabled{color:var(--ui-disabled-color);opacity:.42;cursor:default}
 .q4-regular-dialog.order-calendar-dialog .order-calendar-guidance{box-sizing:border-box;padding-inline-start:var(--order-calendar-note-inset,12px);padding-inline-end:0;font-size:var(--type-xs);line-height:1.55;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}

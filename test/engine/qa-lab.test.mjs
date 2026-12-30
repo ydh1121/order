@@ -35,7 +35,7 @@ test('S05 local LAB reuses a fixed Git product graph and isolates every controll
  const html=await readFile(resolve(root,'web/index.html'),'utf8'),stylePaths=[...html.matchAll(/<link rel="stylesheet" href="(\/[a-zA-Z0-9_.-]+\.css)">/g)].map(m=>'web'+m[1]);
  const imagePaths=[...html.matchAll(/<img\b[^>]*\bsrc="(\/assets\/[a-zA-Z0-9_.-]+\.(?:svg|webp))"/g)].map(m=>'web'+m[1]);
  const fontPath='web/assets/pretendard-variable-9599f12fd42f.woff2';
- const controls=['egg-market-chart','egg-market-chart-style','pass-order','quick-tools','r3-customer-controls'].map(name=>'src/browser/'+name+'.mjs');
+ const controls=['drawer','consultation-calendar','egg-market-chart','egg-market-chart-style','pass-order','quick-tools','r3-customer-controls'].map(name=>'src/browser/'+name+'.mjs');
  controls.push('web/passes.mjs','test/fixtures/service-policies.mjs');
  const paths=[...modules.keys(),...controls,'test/fixtures/buyer-review.mjs','web/index.html',...stylePaths,...imagePaths,fontPath,'scripts/build-qa-lab.mjs','scripts/engine/build-browser-reference.mjs','scripts/engine/update-iana.mjs','src/engine/reference/iana.mjs','package.json','package-lock.json','src/engine/reference/iana-manifest.json','src/engine/reference/'+manifest.rawFile];
  for(const path of paths){await mkdir(dirname(resolve(directory,path)),{recursive:true});await writeFile(resolve(directory,path),await readFile(resolve(root,path)));}
@@ -44,6 +44,14 @@ test('S05 local LAB reuses a fixed Git product graph and isolates every controll
  const result=await buildQaLab({root:directory,now,write:false});
  const imports=JSON.parse(result.html.match(/<script type="importmap">(.*?)<\/script>/s)[1]).imports;
 
+ const mapped=new Map(result.identity.substitutions.map(s=>[s.path,s.shim]));
+ function expectedModule(file){
+  let expected=file.source;
+  for(const node of [...file.imports].sort((a,b)=>b.start-a.start)){
+   expected=expected.slice(0,node.start)+JSON.stringify(mapped.get(node.target)??'order-qa/source/'+node.target)+expected.slice(node.end);
+  }
+  return expected;
+ }
  await t.test('member adapter is opt-in, stays offline, and mounts the same product login',async()=>{
   const path='test/fixtures/buyer-review.mjs',key='order-qa/source/'+path;
   assert.equal(imports[key],undefined);
@@ -52,11 +60,12 @@ test('S05 local LAB reuses a fixed Git product graph and isolates every controll
   const graph=JSON.parse(member.html.match(/<script type="importmap">(.*?)<\/script>/s)[1]).imports;
   assert.equal(member.identity.sourceState,'EXACT_GIT_COMMIT');
   assert.equal(member.identity.extraQaEntry,path);
+  const memberModules=await collectQaModules(directory,{extraEntries:[path]});
   for(const control of controls){
    const name='order-qa/source/'+control;
    assert.equal(imports[name],undefined,control);
    assert.ok(graph[name],control);
-   assert.equal(decode(graph[name]),await readFile(resolve(directory,control),'utf8'));
+   assert.equal(decode(graph[name]),expectedModule(memberModules.get(control)),control);
   }
   assert.match(decode(graph[key]),/orderReadOnly:true/);
   assert.doesNotMatch(member.html,/window\.frameElement|data-qa-envelope/);
@@ -96,10 +105,7 @@ test('S05 local LAB reuses a fixed Git product graph and isolates every controll
     const image=await readFile(resolve(directory,path));
     assert.ok(result.html.includes('data:image/webp;base64,'+image.toString('base64')));
   }
-  const mapped=new Map(result.identity.substitutions.map(s=>[s.path,s.shim]));
-  for(const [path,file]of modules){let expected=file.source;for(const node of [...file.imports].sort((a,b)=>b.start-a.start))expected=expected.slice(0,node.start)+JSON.stringify(mapped.get(node.target)??'order-qa/source/'+node.target)+expected.slice(node.end);
-   assert.equal(decode(imports['order-qa/source/'+path]),expected,path);
-  }
+  for(const [path,file]of modules)assert.equal(decode(imports['order-qa/source/'+path]),expectedModule(file),path);
   for(const source of Object.values(imports))parse(decode(source),{ecmaVersion:2024,sourceType:'module'});
   for(const match of result.html.matchAll(/<script>([\s\S]*?)<\/script>/g))parse(match[1],{ecmaVersion:2024,sourceType:'script'});
  });

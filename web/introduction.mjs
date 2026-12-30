@@ -13,7 +13,7 @@ import {mountCustomerOperations,orderDetailRoute} from './customer-operations.mj
 import {createCommonControlPaint,sharedArrowCss} from './notification-preferences-ui.mjs';
 import {createFieldControls} from './address-ui.mjs';
 import {bindQuantityMenu,mountToolbarSelect} from './quantity-menu.mjs';
-import {mountBusinessDirectory,businessDirectoryCss,savedBusinessActionsCss,memberFormCss} from './business-directory.mjs';
+import {mountBusinessDirectory,businessDirectoryCss,savedBusinessActionsCss,memberFormCss,tapHighlightCss} from './business-directory.mjs';
 import * as regions from './region-reference.mjs';
 
 // Display only. This edition cannot publish terms or submit consent.
@@ -140,13 +140,14 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
       }};
       // Only the shared service center's signed-out view is available to guests.
       const guestSupport=Boolean(company)&&!member();
+      const contactHistory=buyer()?adapter.contactHistory:undefined;
       if(guestSupport)purchases.context={actor:{authenticated:false}};
       function show(route,restoreParent){
         const {container,back,signal}=openPage(company?undefined:opener,panel);
         previous.restoreParent=restoreParent;
         const canNavigate=(screen,state)=>
           guestSupport?screen==='help-center'&&state==='contact':buyer()&&(
-          screen==='help-center'&&['issue','contact'].includes(state)||
+          screen==='help-center'&&(['issue','contact'].includes(state)||contactHistory&&['history','detail'].includes(state))||
           screen==='price-policy'&&typeof adapter.mountPriceGuide==='function'&&['overview','validity','conditions'].includes(state)||
           screen==='delivery-schedule'&&state==='calendar'||
           screen==='customer-orders'&&state==='list'||
@@ -171,7 +172,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
         }
         const options={adapter:purchases,signal,back,navigate,canNavigate,bindToolbarMenu:bindQuantityMenu,mountToolbarSelect};
         if(route.screen==='delivery-schedule')options.renderContent=adapter?.deliveryPage;
-        if(route.screen==='help-center')mountServiceCenter(container,route,{...options,content:{localFile:adapter?.localFile===true}});
+        if(route.screen==='help-center')mountServiceCenter(container,route,{...options,content:{localFile:adapter?.localFile===true,contactHistory}});
         else if(route.screen==='price-policy')adapter.mountPriceGuide(container,route.state,{signal,back,navigate,begin(){
           if(signal.aborted||!buyer())return;
           if(quote.contains(modal))leavePage();
@@ -233,15 +234,18 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     if(previous)win.history.back();
   }});
   function openPage(opener,panel){
+    // The header survives navigation between the member list and its details.
+    let back=previous?.back;
     if(previous){previous.life.abort();previous.view.remove();}
-    else win.history.pushState({memberView:true},'',win.location.href);
+    else{
+      win.history.pushState({memberView:true},'',win.location.href);
+      back=registration.querySelector('[data-app-back]').cloneNode(true);
+      back.onclick=()=>win.history.back();
+      applicationHeader.element.prepend(back);
+    }
     const view=doc.createElement('section'),container=doc.createElement('div'),life=new win.AbortController();
-    const back=registration.querySelector('[data-app-back]').cloneNode(true);
-    back.onclick=()=>win.history.back();
     view.id='member-view';view.className='ds';view.append(container);
-    applicationHeader.element.prepend(back);
-    life.signal.addEventListener('abort',()=>back.remove(),{once:true});
-    previous={view,life,panel,opener,y:previous?.y??win.scrollY};
+    previous={view,back,life,panel,opener,y:previous?.y??win.scrollY};
     app.hidden=true;app.after(view);win.scrollTo({top:0,behavior:'instant'});
     return {container,back,signal:life.signal};
   }
@@ -249,7 +253,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     const restore=previous;
     if(!restore)return;
     previous=null;
-    if(restore.view){restore.life.abort();restore.view.remove();}
+    if(restore.view){restore.life.abort();restore.view.remove();restore.back.remove();}
     else{business.clear();setRegistration(false);}
     app.hidden=false;
     win.scrollTo({top:restore.y,behavior:'instant'});
@@ -287,7 +291,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     (!adapter.context||adapter.context.persona==='buyer'&&adapter.context.actor?.authenticated!==false);
   const style=doc.createElement('style');
   style.nonce=doc.querySelector('script[nonce],style[nonce]')?.nonce||'';
-  style.textContent=sharedArrowCss+(menu&&adapter?memberFormCss+issuedPassCss+savedQuoteCss+managementCss+notificationCss+businessDirectoryCss+savedBusinessActionsCss+createCommonControlPaint(doc).switchCss:'');
+  style.textContent=tapHighlightCss+sharedArrowCss+(menu&&adapter?memberFormCss+issuedPassCss+savedQuoteCss+managementCss+notificationCss+businessDirectoryCss+savedBusinessActionsCss+createCommonControlPaint(doc).switchCss:'');
   doc.head.append(style);
   if(menu&&adapter){
     const renderProfile=context.renderPanel;

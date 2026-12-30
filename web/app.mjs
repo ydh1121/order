@@ -244,10 +244,13 @@ const guideKey='order_result_graph_guide_v1';
 const isolatedResult=()=>location.protocol==='file:'||document.documentElement.dataset.qaLabStorage==='ISOLATED_MEMORY';
 // The public quote page has no account, reservation or order transport. Keep
 // the current result open and offer a way back to the same mode's inputs.
-function explainResultAction(action){
+async function explainResultAction(action){
  const trigger=$('receipt').querySelector('[data-action="'+action+'"]');
  if(action==='consult'&&trigger?.closest?.('.oq-lock[data-state="guest"]')&&!member()&&typeof onAuthRequest==='function')
    return onAuthRequest({action,opener:trigger});
+ if(action==='consult'&&trigger?.closest?.('.oq-lock[data-state="unverified"]')&&member()&&typeof environment?.openConsultation==='function'){
+   if(await environment.openConsultation(trigger))return;
+ }
  const [title,message]={
   verify:['지금은 사업자 확인을 할 수 없어요','회원가입과 사업자 확인 기능이 아직 연결되지 않아 실제 납품가를 조회할 수 없어요.'],
   consult:['지금은 상담을 예약할 수 없어요','상담 요청은 전송되지 않았어요. 입력한 구매 조건은 다시 확인할 수 있어요.'],

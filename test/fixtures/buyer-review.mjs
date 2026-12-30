@@ -2,13 +2,15 @@
 // All member state is synthetic. The host can retain only expiry and read state.
 import {createOrderApp as boot} from '../../web/app.mjs';
 import {mountOrderMenu} from '../../web/order-menu.mjs';
-import {mountQuoteModePresentation} from '../../web/quote-controls.mjs';
+import {mountQuoteModePresentation,bindWheel,choiceCheck} from '../../web/quote-controls.mjs';
 import {mountIntroduction as mount,developmentPolicies} from '../../web/introduction.mjs';
 import {reviewPolicy} from './service-policies.mjs';
 import {ordersForDelivery} from '../../web/management.mjs';
 import {installAvatar,mountSiteDirectoryChoice,prepareBusinessLogo,touchFieldCss} from '../../web/business-directory.mjs';
 import {directionArrow,validNotificationPreferences} from '../../web/notification-preferences-ui.mjs';
-import {installPassCollection,createWalletRenderer} from '../../web/passes.mjs';
+import {installPassCollection,createWalletRenderer,renderPassDetail,passMarks,passBadge} from '../../web/passes.mjs';
+import {mountResearchDrawer,mountConsultation} from '../../src/browser/drawer.mjs';
+import {KR_HOLIDAY_SNAPSHOT} from '../../src/engine/reference/kr-holidays.mjs';
 import {bindQuantityMenu,mountToolbarSelect} from '../../web/quantity-menu.mjs';
 import {createCustomerControls} from '../../src/browser/r3-customer-controls.mjs';
 import {createScrollMotion} from '../../web/bottom-sheet.mjs';
@@ -46,6 +48,7 @@ const accountData={revision:0,capabilities:{emailLogin:true},profile:{name:'테�
 let chartId=0,pendingChart;
 const memberAdapter={
   profilePanels:true,orderReadOnly:true,localFile:true,
+  get contactHistory(){return !ended&&account.authenticated?examples?.contactHistory:undefined;},
   currentDevice:()=>!ended&&account.authenticated===true,
   async readMarketChart(chart,{signal}){
     check(signal);
@@ -200,6 +203,43 @@ async function request(path,body,signal){
   replay.set(key,{signature,result});
   return structuredClone(result);
 }
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const read=(path,body,abort)=>{
+  if(body!==null||!['/purchases','/workspace'].includes(path))throw Error('OFFLINE_REVIEW_ONLY');
+  check(abort);
+  return structuredClone(examples.wallet[path.slice(1)]);
+};
+
+// Both wallet views use the same buyer-only examples. The consultation form
+// receives only a reader. No request method or reservation state exists here.
+async function openBuyerConsultation(opener,signal){
+  await memberAdapter.ready;
+  if(signal.aborted||!account.authenticated||!opener.isConnected)return true;
+  const source=examples.consultation;
+  if(typeof source!=='string'||!crypto.subtle)return false;
+  const sum=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source));
+  if(signal.aborted||!account.authenticated||!opener.isConnected)return true;
+  const hash=Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('');
+  if(hash!=='6b9c11a0e2149aad7b081f778127587b01999c13401c075ebcab91eb01245f30')return false;
+  if(document.querySelector('[data-research-drawer]'))return true;
+  const {info,booking,style}=JSON.parse(source);
+  const adapter={roleRequest:read,consultation:{readOnly:true,load({signal}){
+    const workspace=read('/workspace',null,signal);
+    return {targets:(workspace.quotes||[]).map(q=>({id:q.id,label:q.productName||'발급 견적',detail:[q.businessName,q.serviceDate].filter(Boolean).join(' · '),expiresAt:q.expires_at,orgId:q.org_id,siteId:q.site_id}))};
+  }}};
+  const module={id:'drawer',mount:mountConsultation,render:()=>booking,
+    renderPassDetail:pass=>renderPassDetail(pass,esc,passMarks,passBadge)};
+  const dispose=mountResearchDrawer({container:document.body,scene:{html:info,state:'info',styles:[style]},module,signal,
+    api:{mode:'product',adapter,bindWheel,calendarSource:KR_HOLIDAY_SNAPSHOT,
+      reduced:()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      paintChoice(input){
+        input.parentElement.classList.add('order-choice-row');
+        input.insertAdjacentHTML('afterend','<i class="order-choice-mark" aria-hidden="true">'+choiceCheck+'</i>');
+      }},
+    onClose(){dispose();if(opener.isConnected)opener.focus({preventScroll:true});}
+  });
+  return true;
+}
 async function mountBuyerPasses(container,signal){
   check(signal);await memberAdapter.ready;check(signal);
   const source=examples.passStyle;
@@ -214,7 +254,6 @@ async function mountBuyerPasses(container,signal){
   style.textContent=source;root.append(style);container.replaceChildren(root);
 
   // Only the wallet primitives from the reviewed product-ui createSharedUi.
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icon = (name, size=22) => {
     if(name==='next')return directionArrow(doc,'right').outerHTML;
     const paths={close:'M6 6l12 12M18 6L6 18',search:'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',file:'M7 3h7l5 5v13H5V3zM14 3v6h5M8 13h8M8 17h6',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',deck:'M6 3h15v17H6zM3 7v15h14'};
@@ -229,11 +268,6 @@ async function mountBuyerPasses(container,signal){
     if(['work-delivery','new-quote','confirm-tear'].includes(action))extra='disabled';
     return renderButton(text,action,kind,extra);
   }},createCustomerControls());
-  const read=(path,body,abort)=>{
-    if(body!==null||!['/purchases','/workspace'].includes(path))throw Error('OFFLINE_REVIEW_ONLY');
-    check(abort);
-    return structuredClone(examples.wallet[path.slice(1)]);
-  };
   const collection=installPassCollection(window,bindQuantityMenu,{
     mountToolbarSelect,sourceName:()=>'qa-fixture',adjustRows:rows=>rows.map(row=>({...row,canReceive:false}))
   });
@@ -254,12 +288,15 @@ function mountBuyerTools(){
   if(!menu||!menu.inspect().authenticated||ended)return;
   const style=document.createElement('style');
   // Scope the original shell rules to this frame's document-level owner.
-  const body=quickToolsBadgeCss.replaceAll('#order-single[data-member-tools]','body[data-member-tools]:not(:has(#app:not([hidden]) #page-home.active))')
+  const body=quickToolsBadgeCss
+    .replace('html:has(#order-single[data-member-tools])','html:has(body[data-member-tools]):not(:has(body>.research-drawer))')
+    .replaceAll('#order-single[data-member-tools]','body[data-member-tools]:not(:has(#app:not([hidden]) #page-home.active))')
     .replaceAll('#order-app-quote #page-form.active','#app:not([hidden]) #page-form.active');
   style.textContent=quickToolsBaseCss+(quickToolsCss+body).replaceAll('#order-single','body[data-member-tools]')
-    .replaceAll('.research-quick','[data-product-gooey]')+eggMarketChartCss+passOrderCss+orderSelectCss+
+    +eggMarketChartCss+passOrderCss+orderSelectCss+
     'body>:is(#pass-order-dialog,#egg-market-chart,[data-product-gooey]){font:var(--type-label)/1.55 var(--font);letter-spacing:normal}'+
-    'html:has(body>:is(#pass-order-dialog,#egg-market-chart)[open]){overflow:hidden;scrollbar-gutter:auto}'+
+    'body[data-member-tools]:has(>.research-drawer)>[data-product-gooey]{display:none}'+
+    'html:has(body>:is(#pass-order-dialog,#egg-market-chart)[open],body[data-member-tools]>.research-drawer){overflow:hidden;scrollbar-gutter:auto}'+
     '@media(min-width:481px){body[data-member-tools]{'+quickToolsColumn+'}}'+
     '@media(any-pointer:coarse){@scope (#pass-order-dialog,#egg-market-chart,.research-scene-panel[data-app-screen=passes]){'+touchFieldCss+'}}';
   document.head.append(style);
@@ -356,6 +393,7 @@ export function createOrderApp(options){
   const dialogs=new Set(document.querySelectorAll('body>dialog'));
   const environment={
     document:scope(document),window:scope(window),
+    openConsultation:opener=>openBuyerConsultation(opener,AbortSignal.any([signal,session.signal])),
     menuTrigger:()=>document.getElementById('order-trigger'),showModal:dialog=>dialog.showModal(),
     canFocus:()=>!signal.aborted&&(document.hasFocus()||navigator.userActivation?.isActive===true),
     get disposed(){return signal.aborted;},
