@@ -1,6 +1,5 @@
 import {bindBottomSheet,mountQuoteCompany,mountSheetViewport,createScrollMotion} from './bottom-sheet.mjs';
 import {createAccountAccess} from './account-access.mjs';
-import {reviewPolicy} from './service-policies.mjs';
 import {createBusinessVerification} from './business-verification.mjs';
 import {introMarkup,mountIntroScene} from './intro-pagination.mjs';
 
@@ -18,8 +17,17 @@ import {mountBusinessDirectory,businessDirectoryCss,savedBusinessActionsCss,memb
 import * as regions from './region-reference.mjs';
 
 // Display only. This edition cannot publish terms or submit consent.
+let sampleDocuments;
 export const developmentPolicies={
-  loadPolicy:reviewPolicy,
+  async loadPolicy(id,{signal}){
+    if(!sampleDocuments){
+      const response=await fetch('/service-policies.json',{credentials:'omit',referrerPolicy:'no-referrer',signal});
+      if(!response.ok)throw Error('POLICY_NOT_FOUND');
+      sampleDocuments=await response.json();
+    }
+    const policy=sampleDocuments[id];
+    return this.isPreview(policy)?structuredClone(policy):undefined;
+  },
   isPreview:p=>p?.version==='2026.12.21-r3'&&p.status==='fixture'&&
     p.fixture?.kind==='dummy'&&p.fixture.commercial===false
 };

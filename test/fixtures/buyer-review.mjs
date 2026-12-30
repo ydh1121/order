@@ -4,6 +4,7 @@ import {createOrderApp as boot} from '../../web/app.mjs';
 import {mountOrderMenu} from '../../web/order-menu.mjs';
 import {mountQuoteModePresentation} from '../../web/quote-controls.mjs';
 import {mountIntroduction as mount,developmentPolicies} from '../../web/introduction.mjs';
+import {reviewPolicy} from './service-policies.mjs';
 import {ordersForDelivery} from '../../web/management.mjs';
 import {installAvatar,mountSiteDirectoryChoice,prepareBusinessLogo,touchFieldCss} from '../../web/business-directory.mjs';
 import {directionArrow,validNotificationPreferences} from '../../web/notification-preferences-ui.mjs';
@@ -380,7 +381,7 @@ export function mountIntroduction(doc,{mountOrderEditor,...options}={}){
     requestExamples();
     return true;
   }
-  const open=mount(doc,{...options,signIn,onModeRequest,policies:developmentPolicies,async loadBusinessClasses(){
+  const open=mount(doc,{...options,signIn,onModeRequest,policies:{...developmentPolicies,loadPolicy:reviewPolicy},async loadBusinessClasses(){
     check();await memberAdapter.ready;check();
     return examples.businessClasses;
   }});

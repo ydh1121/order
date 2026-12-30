@@ -18,6 +18,7 @@
     "bytes": 495479,
     "sha256": "c02467f859829b438b3142435fe4698f335c42bae592d9f32255774ffe210e16"
   },
+  "developmentPolicySha256": "3b29ce09758241aad4e40200da8c7be17a8c4a136c7b83807e0c4121b2803996",
   "frontendFiles": [
     {
       "source": "web/account-controls.css",
@@ -32,12 +33,12 @@
     {
       "source": "web/account-access.css",
       "output": "account-access.css",
-      "sha256": "d3968be618a00324dc4b12198419dcd883df182441826bdc740d70f7d5b0431d"
+      "sha256": "c2021ebe99de70f935ed77b8dc93c0ef554e573cce262987879d49184168084d"
     },
     {
       "source": "web/account-access.mjs",
       "output": "account-access.mjs",
-      "sha256": "c7a0e38894a9103445464b8b8e231cdd1c1758bb99c7dae2a436c1542ac958cd"
+      "sha256": "3ddc60805a6547f7a9984dab0f7970e40ad3899d021b5c13e9b564758e7c0ded"
     },
     {
       "source": "web/quote-controls.css",
@@ -272,7 +273,7 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "e5b102f6f4f5fe2a9f6add4ca1fe56a5e48dd66cf933ab4cb7fb3fcaf52eeeb2"
+      "sha256": "31577cfaafaeb28168515ab020e7c58bdff7d967ae43c9a4e67d862845cdd58a"
     },
     {
       "source": "web/introduction.css",
@@ -323,11 +324,6 @@
       "source": "web/service-center.mjs",
       "output": "service-center.mjs",
       "sha256": "23b6af03c4e2707d9edb5d42ee2fffe6052a94799b34700caade3c12dbccc49a"
-    },
-    {
-      "source": "web/service-policies.mjs",
-      "output": "service-policies.mjs",
-      "sha256": "3b29ce09758241aad4e40200da8c7be17a8c4a136c7b83807e0c4121b2803996"
     },
     {
       "source": "web/passes.mjs",

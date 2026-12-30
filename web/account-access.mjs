@@ -740,7 +740,7 @@ export function createAccountAccess(root,{signIn,policies}={}){
     }
   }
   function focusEntry(){
-    (matchMedia('(pointer:coarse)').matches?find('h1'):find('[name=email]')).focus({preventScroll:true});
+    (matchMedia('(pointer:coarse)').matches?scroll:find('[name=email]')).focus({preventScroll:true});
   }
   function notice(text,anchor){
     const status=find('.access-notice');

@@ -111,7 +111,10 @@ try{
   assert.equal(await password.getAttribute('aria-invalid'),'true');
   // Only synthetic values. No client-side login, transport or saved credentials.
   const attempts=[];
-  const observe=request=>attempts.push(request.method());
+  const observe=request=>attempts.push({
+    method:request.method(),sample:request.url()===base+'/service-policies.json',
+    noBody:request.postData()===null,noReferrer:!request.headers().referer
+  });
   page.on('request',observe);
   assert.equal(await sheet.locator('[data-action=password-visibility]').isVisible(),false);
   await email.fill('sample@na');
@@ -178,7 +181,9 @@ try{
   await consent.uncheck();
   assert.equal(await notice.count(),0);
   const terms=sheet.locator('[data-action=open-terms]');
+  assert.deepEqual(attempts,[]);
   await terms.click();
+  await sheet.locator('.terms-body[aria-busy=false]').waitFor();
   assert.ok(await sheet.locator('.terms-page button.primary').isDisabled());
   await sheet.locator('[data-term=privacy]').click();
   assert.equal(await sheet.locator('[data-term=privacy]').getAttribute('aria-pressed'),'true');
@@ -190,11 +195,13 @@ try{
   const policyCheck=sheet.locator('[name=terms-check]');
   for(const [topic,articles]of [['required',45],['privacy',12]]){
    assert.equal(await sheet.locator('[data-term][aria-pressed=true]').getAttribute('data-term'),topic);
+   await sheet.locator('.terms-body[aria-busy=false]').waitFor();
    assert.equal(await sheet.locator('[data-policy-section]').count(),articles);
    assert.equal(await sheet.locator('[data-action=terms-done]').isDisabled(),true);
    await policyCheck.click();
   }
   assert.equal(await sheet.locator('[data-term=optional]').getAttribute('aria-pressed'),'true');
+  await sheet.locator('.terms-body[aria-busy=false]').waitFor();
   assert.equal(await sheet.locator('[data-policy-section]').count(),16);
   assert.equal(await policyCheck.isChecked(),false);
   await sheet.locator('[data-action=terms-done]').click();
@@ -204,7 +211,8 @@ try{
   assert.equal(await consent.isChecked()&&await notice.isChecked(),true);
   assert.equal(await sheet.locator('[name=marketing-consent]').isChecked(),false);
   assert.equal(await sheet.locator('[name=ad-use]').isChecked(),false);
-  assert.deepEqual(attempts,[]);page.off('request',observe);
+  assert.deepEqual(attempts,[{method:'GET',sample:true,noBody:true,noReferrer:true}]);
+  page.off('request',observe);
   assert.equal(await page.evaluate(()=>/local-input-sentinel|synthetic-member/.test(JSON.stringify([location.href,history.state,localStorage,sessionStorage]))),false);
   assert.equal(await page.locator('#page-form.active').count(),0);
   assert.equal(await page.locator('#guest-detailed').count(),0);

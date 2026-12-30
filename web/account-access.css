@@ -121,7 +121,7 @@
 #access-content .integrated-provider{display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;overflow:hidden;background:transparent;padding:0}
 #access-content .integrated-provider img{display:block;width:48px;height:48px}
 #access-content [data-action=social-google] img{clip-path:circle(calc(50% - .4px))}
-#access-content .auth-footer{display:flex;align-items:center;justify-content:center;column-gap:6px;font-size:12px;color:var(--access-muted)}
+#access-content .auth-footer{display:flex;align-items:center;justify-content:center;gap:0 6px;font-size:12px;color:var(--access-muted)}
 #access-content .auth-footer .btn{padding:8px 5px;color:var(--access-blue)}
 
 /* Registration and original password meter. */

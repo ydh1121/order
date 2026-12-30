@@ -21,7 +21,7 @@ const substitutions=new Map([
 ]);
 const buyerEntry='test/fixtures/buyer-review.mjs';
 const extraQaPaths=new Set([buyerEntry,'test/fixtures/qa-lab-0528.mjs','test/fixtures/qa-run-0528.mjs','test/fixtures/qa-lab-0540.mjs']);
-const allowed=path=>/^(?:web\/|src\/(?:engine|browser)\/)[a-zA-Z0-9_./-]+\.mjs$/.test(path)||path===fixturePath||extraQaPaths.has(path);
+const allowed=path=>/^(?:web\/|src\/(?:engine|browser)\/)[a-zA-Z0-9_./-]+\.mjs$/.test(path)||path===fixturePath||path==='test/fixtures/service-policies.mjs'||extraQaPaths.has(path);
 
 async function readSource(root,path,encoding='utf8'){
  if(path.startsWith('/')||path.includes('\\')||path.split('/').some(part=>!part||part==='.'||part==='..'))throw Error('QA_PATH_FORBIDDEN:'+path);

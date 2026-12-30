@@ -70,7 +70,7 @@ export async function browserClosure(root,entry){
   return files;
 }
 
-export async function buildPages({root=repositoryRoot,engineOnly=false,outputDirectory,now=Date.now(),commitSha}={}){
+export async function buildPages({root=repositoryRoot,engineOnly=false,outputDirectory,now=Date.now(),commitSha,developmentPolicies=false}={}){
   const config=JSON.parse(await readInside(root,'config/pages-build.json'));
   if(config.repository!=='ydh1121/order'||config.project!=='order-ooo'||config.canonicalUrl!=='https://order-ooo.pages.dev/'||config.productionBranch!=='main'||config.previewBranchDeployment!=='none'||config.productionAutomaticDeployment!==true)throw Error('BUILD_CANONICAL_CONFIG_MISMATCH');
   if(!engineOnly&&(config.status!=='INTEGRATED'||!/^[a-f0-9]{64}$/.test(config.uxHandoff?.sha256??'')||!config.frontendFiles?.some(f=>f.output==='index.html')))throw Error('UX_HANDOFF_REQUIRED: production build has no integrated frontend; no substitute page emitted');
@@ -103,6 +103,19 @@ export async function buildPages({root=repositoryRoot,engineOnly=false,outputDir
       };visit(ast);
     }
   }
+  // Only the approved development deployment and isolated browser checks
+  // receive sample text. It is data, never an application module or a consent API.
+  if(developmentPolicies&&!engineOnly){
+    const path='test/fixtures/service-policies.mjs';
+    if(digest(await readInside(root,path))!==config.developmentPolicySha256)throw Error('DEVELOPMENT_POLICY_HASH_MISMATCH');
+    const {reviewPolicy}=await import(pathToFileURL(resolve(root,path)).href);
+    const samples=['required','privacy','optional'].map(id=>{
+      const p=reviewPolicy(id);
+      if(p.id!==id||p.status!=='fixture'||p.fixture?.kind!=='dummy'||p.fixture.commercial!==false)throw Error('UNEXPECTED_DEVELOPMENT_POLICY');
+      return [id,p];
+    });
+    files.set('service-policies.json',Buffer.from(JSON.stringify(Object.fromEntries(samples))));
+  }
   const reference=await buildBrowserReference({now});
   files.set('assets/iana-reference.json',Buffer.from(JSON.stringify(reference)+'\n'));
   if(serverFunctions.length)files.set('_routes.json',Buffer.from(JSON.stringify({version:1,include:serverFunctions.map(item=>item.route),exclude:[]},null,2)+'\n'));
@@ -117,5 +130,8 @@ export async function buildPages({root=repositoryRoot,engineOnly=false,outputDir
   return identity;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  try{const result=await buildPages({engineOnly:process.argv.includes('--engine-only')});console.log(JSON.stringify({scope:result.scope,commitSha:result.commitSha,moduleAndReferenceFiles:result.files.length,rawBytes:result.files.reduce((n,f)=>n+f.bytes,0),gzipBytes:result.files.reduce((n,f)=>n+f.gzipBytes,0)},null,2));}catch(error){console.error(error.message);process.exitCode=1;}
+  const developmentPolicies=process.env.CF_PAGES==='1'
+    ?process.env.CF_PAGES_BRANCH==='main'&&/^https:\/\/(?:[a-z0-9-]+\.)?order-ooo\.pages\.dev\/?$/.test(process.env.CF_PAGES_URL||'')
+    :process.env.ORDER_QA_CONTRACT==='MSG0540';
+  try{const result=await buildPages({engineOnly:process.argv.includes('--engine-only'),developmentPolicies});console.log(JSON.stringify({scope:result.scope,commitSha:result.commitSha,moduleAndReferenceFiles:result.files.length,rawBytes:result.files.reduce((n,f)=>n+f.bytes,0),gzipBytes:result.files.reduce((n,f)=>n+f.gzipBytes,0)},null,2));}catch(error){console.error(error.message);process.exitCode=1;}
 }

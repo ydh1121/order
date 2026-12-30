@@ -131,6 +131,7 @@ try{
     await reader.waitFor();
     await reader.locator('.auth-sheet').evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
     assert.equal(await reader.locator('[data-term][aria-pressed=true]').getAttribute('data-term'),topic);
+    await reader.locator('.terms-body[aria-busy=false]').waitFor();
     assert.equal(await reader.locator('.policy-edition strong').innerText(),topic==='privacy'?'개인정보 처리방침':'오더 서비스 이용약관');
     assert.equal(await reader.locator('input,form,.bottom-actions,#guest-detailed:visible').count(),0);
     assert.equal(await reader.locator('[data-policy-section]').count(),topic==='privacy'?12:45);
@@ -142,6 +143,7 @@ try{
     assert.equal((await reader.locator('[data-term=optional]').boundingBox()).height,44);
     await reader.locator('[data-term=optional]').click();
     assert.equal(await reader.locator('[data-term=optional]').getAttribute('aria-pressed'),'true');
+    await reader.locator('.terms-body[aria-busy=false]').waitFor();
     assert.equal(await reader.locator('.policy-edition strong').innerText(),'마케팅 수신 동의 및 기타 고지');
     assert.equal(await reader.locator('[data-policy-section]').count(),16);
     await p.keyboard.press('Escape');
