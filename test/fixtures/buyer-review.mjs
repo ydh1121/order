@@ -333,7 +333,7 @@ async function onModeRequest(simple){
   for(const node of template)document.getElementById(node.id).replaceWith(node.cloneNode(true));
   delete document.documentElement.dataset.quoteMode;
   document.documentElement.dataset.storageReady='false';
-  await remount({quoteMode});
+  await remount(quoteMode);
   if(!ended)app.editor.navigate({page:'form',step:'q1'});
 }
 export function createOrderApp(options){
@@ -367,7 +367,6 @@ export function createOrderApp(options){
   return {...app,environment};
 }
 export function mountIntroduction(doc,{mountOrderEditor,...options}={}){
-  remount=mountOrderEditor;
   if(initial.active){
     options.onHomeRequest=()=>app.showHome();
     options.openDetailed=()=>app.openDetailed();
@@ -393,6 +392,7 @@ export function mountIntroduction(doc,{mountOrderEditor,...options}={}){
     check();await memberAdapter.ready;check();
     return examples.businessClasses;
   }});
+  remount=quoteMode=>mountOrderEditor({quoteMode,onAuthRequest:open});
   doc.getElementById('guest-message').textContent='테스트 계정만 사용할 수 있어요. 실제 개인정보는 입력하지 마세요.';
   owner.onmessage=({data})=>{
     if(data?.examples){receiveExamples(data.examples);return;}
