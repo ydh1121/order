@@ -33,7 +33,7 @@
     {
       "source": "web/account-access.css",
       "output": "account-access.css",
-      "sha256": "d6582197a9b368c768f42708b4700a451a24733339908655090799950bfe037c"
+      "sha256": "140efc2b2f8bdad0ce3755023572fdd48867c277f8f2c0f0581d715cde8a2009"
     },
     {
       "source": "web/account-access.mjs",
@@ -273,12 +273,12 @@
     {
       "source": "web/introduction.mjs",
       "output": "introduction.mjs",
-      "sha256": "15076b9db06c2cf4fcca02dfb8b9f64d7375ce1375b44847b4929470ba7b5ccc"
+      "sha256": "28bccade7aa7f17ebed8747aabe309162a5438e35689726341f046346e016012"
     },
     {
       "source": "web/introduction.css",
       "output": "introduction.css",
-      "sha256": "bf4e6a7815a2704ddab5ab8f7177ac3d5b18d50b85e4a73b9c9736147738c0a0"
+      "sha256": "81aa737b867f697fed0b2ef7646b6c1f88d6463f26683db6480487842a64e41a"
     },
     {
       "source": "web/assets/egg-cup.webp",

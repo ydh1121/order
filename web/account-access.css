@@ -49,7 +49,7 @@
 #guest-access .r3-input-glyphs>span{display:inline-block;white-space:pre;transform-origin:50% 80%}
 #guest-access .r3-input-caret{position:absolute;pointer-events:none;width:2px;border-radius:2px;background:currentColor;transform-origin:left center}
 .order-sheet .access-field .input-shell{
-  --access-end:38px;position:relative;display:flex;align-items:center;height:64px;min-height:64px;min-width:0;width:100%;
+  --access-end:38px;position:relative;display:flex;align-items:center;overflow:hidden;height:64px;min-height:64px;min-width:0;width:100%;
   background:#f2f4f6;border:1.5px solid transparent;border-radius:14px
 }
 .order-sheet .access-field.is-error .password-eye{visibility:hidden}

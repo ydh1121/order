@@ -234,17 +234,18 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     if(previous)win.history.back();
   }});
   function openPage(opener,panel){
-    const restoreBack=previous?.returnBack===doc.activeElement;
+    // The header survives navigation between the member list and its details.
+    let back=previous?.back;
     if(previous){previous.life.abort();previous.view.remove();}
-    else win.history.pushState({memberView:true},'',win.location.href);
+    else{
+      win.history.pushState({memberView:true},'',win.location.href);
+      back=registration.querySelector('[data-app-back]').cloneNode(true);
+      back.onclick=()=>win.history.back();
+      applicationHeader.element.prepend(back);
+    }
     const view=doc.createElement('section'),container=doc.createElement('div'),life=new win.AbortController();
-    const back=registration.querySelector('[data-app-back]').cloneNode(true);
-    back.onclick=()=>{previous.returnBack=back;win.history.back();};
     view.id='member-view';view.className='ds';view.append(container);
-    applicationHeader.element.prepend(back);
-    life.signal.addEventListener('abort',()=>back.remove(),{once:true});
-    previous={view,life,panel,opener,y:previous?.y??win.scrollY};
-    if(restoreBack&&doc.activeElement===doc.body)back.focus({preventScroll:true});
+    previous={view,back,life,panel,opener,y:previous?.y??win.scrollY};
     app.hidden=true;app.after(view);win.scrollTo({top:0,behavior:'instant'});
     return {container,back,signal:life.signal};
   }
@@ -252,7 +253,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     const restore=previous;
     if(!restore)return;
     previous=null;
-    if(restore.view){restore.life.abort();restore.view.remove();}
+    if(restore.view){restore.life.abort();restore.view.remove();restore.back.remove();}
     else{business.clear();setRegistration(false);}
     app.hidden=false;
     win.scrollTo({top:restore.y,behavior:'instant'});

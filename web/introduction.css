@@ -117,6 +117,7 @@
 .ob .ob-brand-common .ob-period{position:absolute;left:73.625px;bottom:0}
 .ob.member .ob-brand-common .ob-period{display:none}
 /* Introduction layout */
+#order-app-page,#member-view:has(.customer){min-height:calc(100dvh - 78px)}
 #order-app-page .ob-stage{min-height:calc(100dvh - 78px);grid-template-rows:minmax(410px,1fr) auto 74px}
 #order-app-page .ob{isolation:auto;text-align:left}
 #order-app-page .ob .ob-main{touch-action:pan-y}
@@ -369,7 +370,7 @@ html:not([data-storage-ready="true"]) #app:has(>#page-home.active){opacity:0;poi
   padding:0;min-height:calc(100dvh - 78px);letter-spacing:normal;
   font:400 15px/1.55 Arial,"Noto Sans KR",sans-serif;
 }
-html:has(.ob.footer-open){scrollbar-gutter:auto}
+html:has(.ob.footer-open,#member-view .customer){scrollbar-gutter:auto}
 @media(any-pointer:coarse){
   /* The mobile shade uses the document viewport, including the fixed header. */
   #app.t-page-slide:has(>#page-home .ob.footer-open),
