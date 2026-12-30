@@ -133,7 +133,7 @@
     {
       "source": "web/styles.css",
       "output": "styles.css",
-      "sha256": "73d92cd6b19bb4ff800872df8edd4754cf372ad5561da1809b5a0d36a08fae2c"
+      "sha256": "40159626fc00014d08ebeb8c3576a9fe9d86d50b61c6f852cff4c3851702c0e2"
     },
     {
       "source": "web/cadence-contract.mjs",

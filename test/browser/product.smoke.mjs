@@ -343,6 +343,10 @@ try{
   for(const width of [320,390,1440]){
    await page.setViewportSize({width,height:844});
    await stage('q3');
+   assert.deepEqual(await page.evaluate(()=>{
+    const root=document.documentElement,style=getComputedStyle(root);
+    return [root.getBoundingClientRect().width,style.scrollbarGutter,style.scrollbarWidth];
+   }),[width,'auto','none'],'Q3 keeps the approved viewport without reserved desktop rails');
    const q3Quantities=[];
    for(const allocation of fixture.allocations){
     const card=page.locator(`#q3-site-${allocation.locationId}`);

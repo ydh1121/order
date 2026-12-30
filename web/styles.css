@@ -1866,12 +1866,8 @@ body>#app.main:has(>#page-home:is(.active,.leaving),#page-result.active){width:m
 .header:has(>.order-product-brand) .order-menu{position:absolute;left:0;top:13px;margin:0}
 .header:has(.order-menu:not([hidden]))~#app #quote-mode-switch{display:none}
 
-/* The mobile Figma frame has no desktop scrollbar gutters. Keep native page
-   scrolling while preventing reserved side gutters from moving the shared brand. */
-@media(max-width:767px){
- html:has(.order-product-brand){scrollbar-gutter:auto;scrollbar-width:none}
- html:has(.order-product-brand)::-webkit-scrollbar{display:none}
-}
+html:has(.order-product-brand){scrollbar-gutter:auto;scrollbar-width:none}
+html:has(.order-product-brand)::-webkit-scrollbar{display:none}
 
 /*! Pretendard Variable · SIL Open Font License
 Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard),
