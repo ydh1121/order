@@ -106,18 +106,13 @@
 /* The regular min/max pair sets its own 2ch clamp. Reserve room before
  * the first digit so a narrow row wraps before editing, not mid-entry. */
 #q4-regular-dialog .qa-var-range .ui-egg-number>input[data-qty]{min-width:calc(var(--ui-egg-min-ch)*1ch)}
-/* Min/max keep their native labels, inputs and aria-describedby targets.
-   The inactive error is empty. Both notes use the same full-width grid row. */
-#q4-regular-dialog .qa-var-range{display:grid;width:100%;grid-template-columns:max-content var(--ui-range-divider-width) minmax(0,1fr);align-items:center;row-gap:0}
+/* Keep the original intrinsic wrap through resize. The two fields keep
+   their labels and aria-describedby targets, with errors after both. */
+#q4-regular-dialog .qa-var-range{width:100%;align-items:center;row-gap:0}
 #q4-regular-dialog .qa-var-range>.qa-field{display:contents}
-#q4-regular-dialog .qa-var-range .ui-egg-number{grid-row:1;grid-column:1}
-#q4-regular-dialog .qa-var-range .qa-range-tilde{grid-row:1;grid-column:2}
-#q4-regular-dialog .qa-var-range .qa-field:last-child>.ui-egg-number{grid-column:3}
-#q4-regular-dialog .qa-var-range .qa-inline-error{grid-column:1/-1;grid-row:2}
+#q4-regular-dialog .qa-var-range .qa-inline-error{order:1;width:100%}
 #q4-regular-dialog .qa-var-range .qa-inline-error:empty{display:none}
-#q4-regular-dialog .qa-var-range[data-long=true]{grid-template-columns:minmax(0,1fr)}
-#q4-regular-dialog .qa-var-range[data-long=true] .qa-field:last-child>.ui-egg-number{grid-column:1;grid-row:2}
-#q4-regular-dialog .qa-var-range[data-long=true] .qa-inline-error{grid-row:3}
+#q4-regular-dialog .qa-var-range[data-long=true]{display:grid;grid-template-columns:minmax(0,1fr)}
 #q4-regular-dialog .qa-inline-error[data-quantity-error]{overflow-wrap:anywhere;word-break:keep-all;line-height:1.5}
 @supports(grid-template-rows:subgrid){
   #q4-regular-dialog .qa-order-quantity-pair>.qa-field{display:grid;grid-row:span 3;grid-template-rows:subgrid;min-width:0}
