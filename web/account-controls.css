@@ -64,6 +64,8 @@
 @media (prefers-reduced-motion: reduce) {
   .t-input { animation: none !important; transform: none !important; }
 }
+/* A compact field must not scroll its label when the visibility button gets focus. */
+:root .auth-sheet .field.is-floating .input-shell.t-input:has(>.password-eye){overflow:clip}
 :root .auth-sheet .field.is-floating .input-shell.t-input:has(>.ui-email-field){overflow:visible}
 .auth-sheet :is(.field,.access-field):has(.ui-email-suggestions:not([hidden])){z-index:2}
 .auth-sheet .input-shell>.ui-email-field{position:relative;flex:1 1 0%;width:100%;min-width:0;height:100%;border-radius:inherit}
@@ -137,10 +139,12 @@
 :root .product-auth-sheet .auth-sheet :is(.consent-block,.terms-page) .check-row:not(.order-choice-row):not(:has(>.order-choice-mark)) input[type=checkbox]{width:20px;height:20px;min-width:20px;flex:none;align-self:center;margin:0;padding:0;vertical-align:middle}
 :root .product-auth-sheet .auth-sheet .consent-choice[data-choice-open=true] h2{grid-column:1/-1;text-align:center;margin:2px 0 0;font-size:22px;font-weight:700;line-height:1.4;letter-spacing:-.035em}
 :root .product-auth-sheet .auth-sheet .consent-choice[data-choice-open=true] .notice-image{grid-column:1/-1;display:grid;place-items:center;height:96px;margin:2px auto}
-:root .product-auth-sheet .auth-sheet .notice-disc{position:relative;width:76px;height:76px;display:grid;place-items:center;border-radius:50%;background:var(--blue,#315de6);color:white;transform:rotate(-12deg)}
+:root .product-auth-sheet .auth-sheet .notice-disc{
+  --badge-slide-dur:260ms;--badge-pop-dur:500ms;--badge-fade-dur:400ms;--badge-offset-x:-8.2px;--badge-offset-y:12.4px;--badge-slide-ease:cubic-bezier(0.22,1,0.36,1);--badge-pop-ease:cubic-bezier(0.34,1.36,0.64,1);
+  position:relative;width:76px;height:76px;display:grid;place-items:center;border-radius:50%;background:var(--blue,#315de6);color:white;transform:rotate(-12deg)}
 :root .product-auth-sheet .auth-sheet .notice-disc .ob-notice-icon{width:38px;height:38px}
 :root .product-auth-sheet .auth-sheet .notice-disc .quick-unread{position:absolute;top:0;right:-1px;transform:rotate(12deg)}
-:root .product-auth-sheet .auth-sheet .notice-disc .t-badge-dot{display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;border-radius:50%;border:2px solid white;background:var(--danger,#e23e57);color:white;font-size:13px;font-weight:700;line-height:1}
+:root .product-auth-sheet .auth-sheet .notice-disc .t-badge-dot{display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;border-radius:50%;border:2px solid white;background:var(--danger,var(--access-error,#d92d3e));color:white;font-size:13px;font-weight:700;line-height:1}
 :root .product-auth-sheet .auth-sheet .consent-choice[data-choice-open=true] p{font-size:14px;color:#4e5968;line-height:1.55;max-width:240px;justify-self:center;text-align:center;text-wrap:balance}
 :root .product-auth-sheet .auth-sheet .consent-choice[data-opt-choice][data-choice-open=true]{padding:clamp(14px,5vw,20px);gap:12px 8px}
 :root .product-auth-sheet .auth-sheet .consent-choice[data-opt-choice][data-choice-open=true] p{max-width:100%;font-size:13px;letter-spacing:-.025em}
@@ -290,6 +294,7 @@
 :is(#order-single,body[data-member-tools]) .account-personal-form .account-picture{margin:0 0 12px}
 :is(#order-single,body[data-member-tools]) .account-personal-form .field{margin:0}
 :where(body[data-member-tools]) .account-personal-form{--duration-quick:150ms;--duration-fast:250ms;--ease-smooth-out:cubic-bezier(.22,1,.36,1)}
+#member-view [data-order-status].sr-only,
 #business-verification .sr-only,
 .ds :where(.account-personal-form) .sr-only{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;visibility:visible!important;opacity:1!important;pointer-events:none!important}
 .ds :where(.account-personal-form) .field.is-floating{position:relative;display:block;min-width:0;font-size:13px;gap:0}

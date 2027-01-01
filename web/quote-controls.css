@@ -126,8 +126,8 @@
 }
 
 /* These editors live outside the page container. */
-:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog,#saved-business-picker){
-  font-family:var(--font);font-size:var(--type-control);line-height:1.5;
+:is(#sku-dialog,#q4-assignment-dialog,#q4-regular-dialog,#order-discard-dialog,#saved-business-picker,.q1-delete-dialog,.ui-copy-dialog,#q3-action-confirm){
+  font-family:var(--font);font-size:var(--type-control);line-height:1.5;letter-spacing:-.025em;
 }
 #q4-regular-dialog .qa-closure-field[data-error=true]>.qa-site-label{color:var(--ui-danger)}
 #q4-regular-dialog .qa-holiday-days button[data-day][aria-invalid=true]{border:0;background:#fff0f2;color:#b42332}
@@ -266,7 +266,8 @@
 #saved-business-picker .directory-link{display:inline-flex;align-items:center;justify-content:flex-start;align-self:flex-start;justify-self:start;width:fit-content;gap:5px;min-height:40px;margin:4px 0 0;padding:0;color:#315de6;font-size:14px;font-weight:600;text-decoration:none}
 #saved-business-picker .directory-link:hover{text-decoration:underline;text-underline-offset:3px}
 #saved-business-picker [data-directory-guide]{color:#576579;font-size:13px;line-height:1.5;white-space:pre-line;word-break:keep-all}
-#saved-business-picker .q4-check-row{align-items:center;gap:8px}
+#q3-contact-copy label.order-choice-row,#saved-business-picker .q4-check-row{align-items:center}
+#saved-business-picker .q4-check-row{gap:8px}
 #saved-business-picker .q4-check-icon{align-self:center;margin-top:0}
 #saved-business-picker .q4-check-row input{top:50%;transform:translateY(-50%)}
 

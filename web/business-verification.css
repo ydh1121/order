@@ -36,7 +36,7 @@ body:not(:has(#member-view .research-notifications-navigation:not([hidden]))) > 
 body > .header > [data-app-back] {
   position: absolute;
   bottom: 0;
-  inset-inline-start: -8px;
+  inset-inline-start: calc(var(--header-gutter, 0px) - 8px);
   justify-content: flex-start;
   margin: 0;
   color: #191f28;
@@ -70,7 +70,7 @@ body:has(#member-view .research-notifications-navigation:not([hidden])) > .heade
 #business-verification .input-shell:focus-within {
   background: white;
   border-color: var(--business-blue);
-  box-shadow: 0 0 0 3px #315de60f;
+  box-shadow: 0 0 0 3px #315de610;
 }
 #business-verification :is(input,.business-number-mask) {
   width: 100%;
@@ -87,17 +87,19 @@ body:has(#member-view .research-notifications-navigation:not([hidden])) > .heade
   box-shadow: none;
 }
 #business-verification :is([name=business-number],.business-number-mask) { font-variant-numeric: tabular-nums }
-#business-verification input::placeholder { color: transparent }
-#business-verification input:focus::placeholder { color: #8b95a1 }
+#business-verification input::placeholder { color: #8b95a1; font-weight: 400; opacity: 0 }
+#business-verification .field:focus-within:not(.shows-message) input::placeholder { opacity: .65 }
 #business-verification .business-number-mask {
   display: none;
   position: absolute;
   inset: 0;
-  color: #8b95a1;
+  color: #6b7684;
+  white-space: pre;
+  overflow: hidden;
   pointer-events: none;
 }
 #business-verification .business-number-mask span { visibility: hidden }
-#business-verification input:focus[aria-invalid=false] ~ .business-number-mask { display: block }
+#business-verification .field:not(.shows-message) input:focus ~ .business-number-mask { display: block }
 #business-verification :is(.float-caption,.inline-field-state) {
   position: absolute;
   top: 50%;
@@ -116,7 +118,7 @@ body:has(#member-view .research-notifications-navigation:not([hidden])) > .heade
   line-height: 16px;
 }
 #business-verification input:is(:focus,:not(:placeholder-shown)) ~ .float-caption b { display: inline }
-#business-verification .field-error-icon { display: none; position: absolute; right: 12px; top: 22px; pointer-events: none }
+#business-verification .field-error-icon { position: absolute; right: 12px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); opacity: 0; pointer-events: none }
 #business-verification .is-error .input-shell {
   border-color: var(--business-error);
   background: #fff8f8;
@@ -125,7 +127,7 @@ body:has(#member-view .research-notifications-navigation:not([hidden])) > .heade
 }
 #business-verification .shows-message input { color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--business-blue) }
 #business-verification .shows-message .float-caption { visibility: hidden }
-#business-verification .is-error .field-error-icon { display: block }
+#business-verification .is-error .field-error-icon { opacity: 1 }
 #business-verification .inline-field-state { display: none; font-size: 16px; font-weight: 600; line-height: 1.2; word-break: keep-all }
 #business-verification .shows-message .inline-field-state { display: block }
 #business-verification .btn {
@@ -203,11 +205,14 @@ body:has(#member-view .research-notifications-navigation:not([hidden])) > .heade
 /* End business classification */
 #business-verification .opening-date-sheet {
   width: min(100%,540px);
+  will-change: transform, opacity, filter;
   max-height: min(90svh,540px,var(--sheet-visible-height));
+  box-shadow: 0 -8px 40px rgba(25,31,40,.07);
   padding: 0 24px env(safe-area-inset-bottom,0px);
   overflow-y: auto;
 }
 #business-verification .opening-date-sheet .company-handle button { height: 32px }
+#business-verification .opening-date-sheet .company-handle button::after { width: 34px; background: #d1d6db; border-radius: 4px }
 #business-verification .opening-date-sheet h2 {
   margin: 8px 0 0;
   text-align: center;
@@ -215,9 +220,10 @@ body:has(#member-view .research-notifications-navigation:not([hidden])) > .heade
   letter-spacing: -.035em;
   font-variant-numeric: tabular-nums;
 }
-#business-verification .wheel-picker { position: relative; display: flex; gap: 8px; margin: 18px 0; height: 180px }
+#business-verification .wheel-picker { position: relative; display: flex; justify-content: center; isolation: isolate; gap: 8px; margin: 18px 0; height: 180px }
 #business-verification .wheel-highlight {
   position: absolute;
+  z-index: -1;
   inset: calc(50% - 22px) 10% auto;
   height: 44px;
   background: var(--business-field);
@@ -231,11 +237,13 @@ body:has(#member-view .research-notifications-navigation:not([hidden])) > .heade
   touch-action: none;
   user-select: none;
   perspective: 900px;
-  mask-image: linear-gradient(transparent,#000 36% 64%,transparent);
+  mask-image: linear-gradient(transparent,#000 26%,#000 74%,transparent);
 }
 #business-verification .wheel-column button {
+  display: block;
   position: absolute;
   left: 0;
+  right: 0;
   top: calc(50% - 22px);
   width: 100%;
   height: 44px;
@@ -244,7 +252,13 @@ body:has(#member-view .research-notifications-navigation:not([hidden])) > .heade
   background: transparent;
   color: #8b95a1;
   font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+  margin: 0;
   backface-visibility: hidden;
+  transform-origin: center center;
+  transition: none;
+  will-change: transform;
   white-space: nowrap;
 }
 #business-verification .wheel-column [aria-selected=true] { color: var(--business-ink); font-weight: 700 }

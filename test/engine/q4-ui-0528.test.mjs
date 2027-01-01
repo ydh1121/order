@@ -152,13 +152,24 @@ test('C54 changing monthly quantity exposes its dependent Q>M cause at Q without
  q.state.values[0].base='900';q.syncRegularQuantityErrors(0);assert.equal(note.hidden,true);assert.equal(field.attributes['aria-invalid'],'false');
 });
 
-test('C54 opening a site accordion cannot steal a later numeric focus before Undo',()=>{
- const q=harness({count:2,mode:'MIXED'}),frames=[],header={focus(){q.document.activeElement=this;}};
- q.state.siteOpen=1;q.document.activeElement=header;q.requestAnimationFrame=callback=>frames.push(callback);q.setOpen=()=>Promise.resolve(true);
- const input={id:'monthly-A'},site={isConnected:true,getBoundingClientRect:()=>({top:50})},scroll={scrollTop:0,getBoundingClientRect:()=>({top:0,bottom:600})};q.$=id=>id==='q4-regular-scroll'?scroll:site;q.document.querySelector=()=>header;
- vm.runInContext(source.slice(source.indexOf('function travel('),source.indexOf('function invalid(')),q);
- q.travel(0);q.document.activeElement=input;frames.shift()();assert.equal(q.document.activeElement,input,'a later accepted input focus owns the upcoming Undo key');
- q.document.activeElement=header;q.travel(1);frames.shift()();assert.equal(q.document.activeElement,header,'navigation still retains its original header focus when no user moves it');
+test('C54 opening a site accordion cannot steal a later numeric focus before Undo',async()=>{
+ const q=harness({count:2,mode:'MIXED'}),input={id:'monthly-A'};
+ const scroll={style:{},scrollTop:0,clientHeight:600,scrollHeight:1400,getBoundingClientRect:()=>({top:0,bottom:600})};
+ let top=50,finish;const closing=new Promise(resolve=>{finish=resolve;});
+ const header={isConnected:true,classList:{contains:()=>false},focus(){q.document.activeElement=this;},
+  getBoundingClientRect:()=>({top:top-scroll.scrollTop,bottom:top+48-scroll.scrollTop})};
+ q.state.siteOpen=1;q.document.activeElement=header;q.document.querySelector=()=>header;
+ q.$=id=>id==='q4-regular-scroll'?scroll:null;q.setOpen=(_,open)=>open?Promise.resolve(true):closing;
+ Object.assign(q,{requestAnimationFrame:callback=>callback(),window:{scrollY:0},performance:{now:()=>0},setTimeout:()=>{}});
+ vm.runInContext(source.slice(source.indexOf('let q4NavigationSequence='),source.indexOf('const q4ScrollRoot='))+
+  source.slice(source.indexOf('function travel('),source.indexOf('function invalid(')),q);
+ const pending=q.travel(0);q.document.activeElement=input;top=700;finish();await pending;
+ assert.equal(q.document.activeElement,input,'a later accepted input focus owns the upcoming Undo key');
+ assert.equal(scroll.scrollTop,0,'a superseded navigation must not scroll the input away');
+ const moving=q.travel(1);top=710;await moving;
+ assert.equal(q.document.activeElement,header,'navigation still focuses the header when no user moves focus');
+ assert.equal(scroll.scrollTop,698,'measure the header after the other accordion closes');
+ top=800;await q.travel(0);assert.equal(scroll.scrollTop,698,'a visible header must not force a second scroll');
 });
 
 
@@ -173,8 +184,10 @@ function copyReviewHarness(){
 }
 test('C54 Q4 copy common review is read-only and shows its derived target cadence before one private confirmation',async()=>{
  const {q,host,patches}=copyReviewHarness(),before=plain(q.state),durable=plain(q.regularContext);
+ q.travel=()=>assert.fail('copy must restore the opener without travelling to the same site again');
  await q.applyCopy();assert.equal(host.dataset.copyStage,'review');assert.deepEqual(plain(q.state),before,'review must not modify even the parent private draft');assert.equal(patches[0][0].changes.find(c=>c.key==='base').after,'40판');assert.equal(patches[0][0].changes.find(c=>c.key==='period').after,'매주');assert.equal(patches[0][0].changes.find(c=>c.key==='frequency').after,'약 3회');
  let release,checks=0;q.window.OrderRegularQ4Bridge.isCurrent=()=>{checks++;return new Promise(resolve=>release=resolve);};const pending=q.applyCopy();await q.applyCopy();assert.equal(checks,1,'a pending confirmation cannot start a second application');assert.equal(q.state.values[1].base,'300');release(true);await pending;assert.equal(q.state.values[1].base,'40');assert.equal(q.state.siteRepeat[1].period,'매주');assert.equal(host.open,false);await q.applyCopy();assert.deepEqual(plain(q.regularContext),durable,'only parent Save may persist the reviewed draft');
+ assert.equal(q.state.siteOpen,0,'the copy draft keeps its source open');
 });
 test('C54 Q4 review rejects changed source, stale durable version and closed-parent pending confirmation',async()=>{
  for(const failure of ['source','durable','parent']){const {q,host}=copyReviewHarness();await q.applyCopy();let release;q.window.OrderRegularQ4Bridge.isCurrent=()=>new Promise(resolve=>release=resolve);const pending=q.applyCopy();if(failure==='source')q.state.values[0].base='41';if(failure==='parent'){q.state.dialogClosed=true;q.copyGeneration++;}release(failure!=='durable');await pending;assert.equal(q.state.values[1].base,'300',failure+' must not apply the reviewed private change');assert.equal(q.copyApplied,false);if(failure!=='parent')assert.equal(host.dataset.copyStage,'select');}

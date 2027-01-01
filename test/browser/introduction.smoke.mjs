@@ -76,9 +76,17 @@ try{
   assert.equal(await p.locator('#intro-signup').innerText(),'회원가입');
   assert.equal(await dots.count(),4);
   if(width>=481){
-    // The home wrapper includes two 24px gutters. The slide is the content column.
-    const columns=await p.locator('header.header,#order-app-page .ob-stage > .ob-main').evaluateAll(els=>
-      els.map(el=>{const {left,width}=el.getBoundingClientRect();return [left,width];}));
+    // The header has the same 24px gutters as the home wrapper. Its contents
+    // and the slide share the 432px column, including the brand's left edge.
+    const frame=await firstHeader.evaluate(el=>{
+      const {left,width}=el.getBoundingClientRect(),style=getComputedStyle(el);
+      const brand=el.querySelector('.brand'),signup=el.querySelector('#intro-signup');
+      return {box:[left,width,style.paddingInlineStart,style.paddingInlineEnd],
+        start:brand.getBoundingClientRect().left,end:signup.getBoundingClientRect().right};
+    });
+    assert.deepEqual(frame.box,[width/2-240,480,'24px','24px']);
+    const slide=await intro.locator('.ob-stage > .ob-main').boundingBox();
+    const columns=[[frame.start,frame.end-frame.start],[slide.x,slide.width]];
     assert.deepEqual(columns,[[width/2-216,432],[width/2-216,432]]);
   }
   await p.mouse.move(width/2+90,240);await p.mouse.down();await p.mouse.move(width/2-100,240,{steps:12});await p.mouse.up();
@@ -140,6 +148,19 @@ try{
     await ticks.first().waitFor({state:'attached'});
     assert.equal(await ticks.evaluateAll(nodes=>nodes.every(el=>el.getBoundingClientRect().height===28)),true);
     await reader.locator('.policy-toggle').click();
+    await p.keyboard.press('Escape');
+    await p.keyboard.press('Tab');
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(el=>{
+      const frame=el.closest('.terms-body');
+      return Math.abs(el.getBoundingClientRect().top-frame.getBoundingClientRect().top-16)<1.6;
+    },await reader.locator('[data-policy-section] h3').nth(1).elementHandle());
+    assert.equal(await ticks.nth(1).evaluate(el=>el===document.activeElement&&el.tabIndex===0),true);
+    await p.keyboard.press('Home');
+    await p.keyboard.press('Shift+Tab');
+    assert.equal(await reader.locator('.policy-toggle').evaluate(el=>el===document.activeElement),true);
+    await reader.locator('.policy-toggle').click();
     await reader.locator('.policy-index button').nth(7).click();
     assert.equal(await reader.locator('[data-policy-section] h3').nth(7).evaluate(el=>el===document.activeElement),true);
     assert.ok(await reader.locator('.terms-body').evaluate(el=>el.scrollTop>0));
@@ -154,10 +175,10 @@ try{
     await reader.waitFor({state:'hidden'});await company.waitFor();
     await p.waitForFunction(el=>el===document.activeElement,await opener.elementHandle());
   }
-  const moveGrip=async dy=>{
-    const box=await grip.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+  const moveGrip=async(dy,target=grip,panel=company)=>{
+    const box=await target.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
     await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+dy,{steps:7});await p.mouse.up();
-    await company.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+    if(panel)await panel.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
   };
   await moveGrip(-62);assert.equal(await company.getAttribute('data-sheet-snap'),'open');
   await moveGrip(48);assert.equal(await company.getAttribute('data-sheet-snap'),'peek');
@@ -196,7 +217,17 @@ try{
     await p.waitForFunction(sel=>document.activeElement===document.querySelector(sel),selector);
     assert.equal(await dots.nth(3).getAttribute('aria-current'),'step');
   };
-  await prompt(p.locator('#intro-signup'),'회원가입');await p.keyboard.press('Escape');await closed('#intro-signup');
+  await prompt(p.locator('#intro-signup'),'회원가입');
+  if(width===320){
+    const field=access.locator('input[name=password]');
+    await field.click();
+    for(const type of ['text','password']){
+      await access.locator('[data-action=password-visibility]').click();
+      assert.equal(await field.getAttribute('type'),type);
+      assert.equal(await field.evaluate(el=>el.closest('.input-shell').scrollTop),0);
+    }
+  }
+  await p.keyboard.press('Escape');await closed('#intro-signup');
   await prompt(p.locator('#start'),'로그인');
   const password=access.locator('input[name=password]');
   const endPadding=()=>password.evaluate(el=>getComputedStyle(el).paddingRight);
@@ -249,6 +280,17 @@ try{
   const handle=access.locator('.sheet-handle');
   if(width===390)await handle.tap();else await handle.click();
   assert.equal(await access.isVisible(),true);
+  if(width===390){
+    const sheet=access.locator('.auth-sheet');
+    for(const [dy,state] of [[-62,'open'],[76,'peek'],[-158,'open']]){
+      await moveGrip(dy,handle,sheet);
+      assert.equal(await sheet.getAttribute('data-sheet-snap'),state);
+      assert.equal(await p.evaluate(()=>getSelection().isCollapsed),true);
+    }
+    await moveGrip(400,handle,null);
+    await closed('.ob-mode-grid .ob-mode.card.detail');
+    await prompt(detail,'로그인');
+  }
   await p.keyboard.press('Escape');await closed('.ob-mode-grid .ob-mode.card.detail');
   await simple.click();await p.locator('#page-form.active').waitFor();
   assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');

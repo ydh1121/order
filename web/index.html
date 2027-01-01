@@ -6,6 +6,7 @@
 <g transform="translate(250.023 100)"><path data-jelly="1" fill="#F59E0B" d="M100 0C100 26.522 89.464 51.957 70.711 70.711C51.957 89.464 26.522 100 0 100C-26.522 100 -51.957 89.464 -70.711 70.711C-89.464 51.957 -100 26.522 -100 0C-100 -26.522 -89.464 -51.957 -70.711 -70.711C-51.957 -89.464 -26.522 -100 0 -100C26.522 -100 51.957 -89.464 70.711 -70.711C89.464 -51.957 100 -26.522 100 0Z"/></g>
 <g transform="translate(400.045 100)"><path data-jelly="2" fill="#FFCC00" d="M100 0C100 26.522 89.464 51.957 70.711 70.711C51.957 89.464 26.522 100 0 100C-26.522 100 -51.957 89.464 -70.711 70.711C-89.464 51.957 -100 26.522 -100 0C-100 -26.522 -89.464 -51.957 -70.711 -70.711C-51.957 -89.464 -26.522 -100 0 -100C26.522 -100 51.957 -89.464 70.711 -70.711C89.464 -51.957 100 -26.522 100 0Z"/></g>
 </svg></div><button type="button" id="intro-signup" class="intro-signup" aria-haspopup="dialog" aria-controls="guest-access">회원가입</button></header>
+<section data-quote-stage>
 <main class="main t-page-slide" id="app" data-page="home" data-direction="forward">
 <section id="page-home" data-page-id="home" class="page t-page home active" aria-label="서비스 소개" aria-roledescription="슬라이드">
   <template id="intro-art">
@@ -42,6 +43,7 @@
 </main>
 <div id="order-app-quote"></div>
 <section id="business-verification" hidden aria-label="사업자 정보 등록"></section>
+</section>
 <dialog id="sku-dialog" data-modal-role="editor" class="q1-sku-dialog t-modal" aria-label="계란 규격 수정"><div id="sku-dialog-slot"></div><section id="sku-confirm" class="q1-confirm" aria-labelledby="sku-confirm-title" aria-describedby="sku-confirm-copy" hidden><h2 id="sku-confirm-title" tabindex="-1">변경 내용을 저장할까요?</h2><div class="q1-confirm-message"><p id="sku-confirm-copy"></p></div><div class="sku-editor-actions ui-transaction-group"><button type="button" class="ui-transaction-action" id="sku-confirm-back">돌아가기</button><button type="button" class="ui-transaction-action ui-transaction-action--primary" id="sku-confirm-commit">변경 후 저장</button></div></section></dialog>
 <dialog id="sku-delete-dialog" class="q1-sku-dialog q1-delete-dialog t-modal" aria-labelledby="sku-delete-copy" aria-describedby="sku-delete-identity"><p id="sku-delete-copy">이 계란을 삭제할까요?</p><p id="sku-delete-identity"></p><p id="sku-delete-error" class="err" role="alert" hidden></p><div class="sku-delete-actions ui-transaction-group"><button type="button" class="ui-transaction-action" id="sku-delete-cancel">취소</button><button type="button" class="ui-transaction-action ui-transaction-action--danger" id="sku-delete-commit">삭제</button></div></dialog>
 
@@ -89,7 +91,7 @@
   <label class="q4-check-row order-choice-row"><input type="checkbox" data-mode-option><span class="q4-check-icon order-choice-mark" aria-hidden="true"></span><span class="q4-check-copy" data-mode-option-label></span></label><p class="err" id="quote-mode-error" role="alert" data-mode-error hidden></p>
   <div class="ui-transaction-group"><button type="button" class="ui-transaction-action" data-mode-cancel>계속 입력</button><button type="button" class="ui-transaction-action ui-transaction-action--primary" data-mode-confirm>전환</button></div></div>
 </dialog>
-<dialog id="guest-access" class="product-auth-sheet" aria-label="로그인">
+<dialog id="guest-access" autofocus class="product-auth-sheet" aria-label="로그인">
   <div class="sheet-dim" aria-hidden="true"></div>
   <div class="auth-scene">
    <section class="auth-sheet order-sheet" tabindex="-1">

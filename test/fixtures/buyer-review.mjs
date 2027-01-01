@@ -40,7 +40,7 @@ let code='',ended=false;
 // Use the owner's existing buyer examples once per signed-in frame. Only
 // the read flag crosses back. Edits and preferences live in this frame.
 let ready=false,requested=false,examples,preferences,resolveReady;
-let deviceAlerts=false;
+let deviceAlerts=false,modeNoticeDismissed=false;
 const session=new AbortController();
 const logos=new Map();
 let picture='';
@@ -75,7 +75,7 @@ const memberAdapter={
     const sum=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source));
     if(ended||signal.aborted||!account.authenticated)return;
     const hash=Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('');
-    if(hash!=='c430d53381189904cb9350d89face52f8208410e8ceac920e91a514fa4e2b2f5')return back.click();
+    if(hash!=='6e679a29c5f9088ae72c67a3ccf49896d52819d6882895864ca505a7eaca9c55')return back.click();
     const {pages,style}=JSON.parse(source);
     if(!Object.hasOwn(pages,state))return back.click();
     const page=new DOMParser().parseFromString(pages[state],'text/html').querySelector('main');
@@ -142,7 +142,7 @@ function endSession(){
   ended=true;session.abort();code='';account.authenticated=false;account.unread=0;
   delete memberAdapter.deliveryPage;
   picture='';accountData.profile=null;
-  deviceAlerts=false;examples=preferences=null;replay.clear();logos.clear();resolveReady();
+  deviceAlerts=modeNoticeDismissed=false;examples=preferences=null;replay.clear();logos.clear();resolveReady();
 }
 function check(signal){
   if(ended||signal?.aborted)throw new DOMException('Review ended','AbortError');
@@ -220,7 +220,7 @@ async function openBuyerConsultation(opener,signal){
   const sum=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source));
   if(signal.aborted||!account.authenticated||!opener.isConnected)return true;
   const hash=Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('');
-  if(hash!=='6b9c11a0e2149aad7b081f778127587b01999c13401c075ebcab91eb01245f30')return false;
+  if(hash!=='7b78a3dc7ba7c1d504b26675d5daff691e1b2626a93eec16d4d8ef394ac90dca')return false;
   if(document.querySelector('[data-research-drawer]'))return true;
   const {info,booking,style}=JSON.parse(source);
   const adapter={roleRequest:read,consultation:{readOnly:true,load({signal}){
@@ -247,7 +247,7 @@ async function mountBuyerPasses(container,signal){
   const sum=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source));
   check(signal);
   const hash=Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('');
-  if(hash!=='94c3ebcee050be650f19984e97cd22cba016d0626b0525c1be7cf6681567daed')throw Error('PASS_STYLE_UNAVAILABLE');
+  if(hash!=='c40967691235f22d2ce331eae98faff9ea07cd0c2f793e1f8e659d4e993d6570')throw Error('PASS_STYLE_UNAVAILABLE');
   const doc=container.ownerDocument,root=doc.createElement('div'),style=doc.createElement('style');
   root.className='product-panel-body research-scene-panel ds';
   root.dataset.appScreen='passes';root.dataset.appState='grid';
@@ -290,8 +290,8 @@ function mountBuyerTools(){
   // Scope the original shell rules to this frame's document-level owner.
   const body=quickToolsBadgeCss
     .replace('html:has(#order-single[data-member-tools])','html:has(body[data-member-tools]):not(:has(body>.research-drawer))')
-    .replaceAll('#order-single[data-member-tools]','body[data-member-tools]:not(:has(#app:not([hidden]) #page-home.active))')
-    .replaceAll('#order-app-quote #page-form.active','#app:not([hidden]) #page-form.active');
+    .replaceAll('#order-single[data-member-tools]','body[data-member-tools]:not(:has(#app:not([hidden]) #page-home.active,>.research-drawer))')
+    .replaceAll('#order-app-quote','#app');
   style.textContent=quickToolsBaseCss+(quickToolsCss+body).replaceAll('#order-single','body[data-member-tools]')
     +eggMarketChartCss+passOrderCss+orderSelectCss+
     'body>:is(#pass-order-dialog,#egg-market-chart,[data-product-gooey]){font:var(--type-label)/1.55 var(--font);letter-spacing:normal}'+
@@ -393,6 +393,12 @@ export function createOrderApp(options){
   const dialogs=new Set(document.querySelectorAll('body>dialog'));
   const environment={
     document:scope(document),window:scope(window),
+    // Keep only the switch preference in this frame, across editor remounts.
+    modeNoticeKey:'modeNotice',
+    localStorage:{
+      getItem:key=>key==='modeNotice'&&modeNoticeDismissed?'dismissed':null,
+      setItem(key,value){if(!ended&&key==='modeNotice')modeNoticeDismissed=value==='dismissed';}
+    },
     openConsultation:opener=>openBuyerConsultation(opener,AbortSignal.any([signal,session.signal])),
     menuTrigger:()=>document.getElementById('order-trigger'),showModal:dialog=>dialog.showModal(),
     canFocus:()=>!signal.aborted&&(document.hasFocus()||navigator.userActivation?.isActive===true),
@@ -407,6 +413,9 @@ export function createOrderApp(options){
 }
 export function mountIntroduction(doc,{mountOrderEditor,...options}={}){
   if(initial.active){
+    // The editor restores its own stage. Do not restore the previous mode's
+    // offset when the modal history entry closes in the review frame.
+    if('scrollRestoration' in history)history.scrollRestoration='manual';
     options.onHomeRequest=()=>app.showHome();
     options.openDetailed=()=>app.openDetailed();
   }

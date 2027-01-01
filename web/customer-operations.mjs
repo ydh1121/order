@@ -881,7 +881,7 @@ ${scope} .cu-icon svg{width:22px;height:22px}
 ${scope} .cu-plain{border:0;background:none;border-radius:10px;color:var(--cu-blue);min-height:42px;padding:8px 4px;font:inherit;font-weight:600;letter-spacing:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--cu-control-gap)}
 ${scope} .cu-plain .cu-icon svg{width:16px;height:16px}
 ${scope} .cu-id button{font-size:13px;flex:none;max-width:45%}
-${scope} .btn{width:100%;flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:50px;font-size:15px;font-weight:650;border-radius:14px;padding:12px;letter-spacing:-.02em;line-height:22px}
+${scope} .btn{width:100%;flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:50px;font-size:15px;font-weight:650;border:0;border-radius:14px;padding:12px;letter-spacing:-.02em;line-height:22px}
 ${scope} .btn.primary{background:#315de6;color:white}
 ${scope} .btn.secondary{background:#f0f3f7;color:#344156}
 ${scope} .btn:disabled{background:#edf0f5;color:#7c899b;opacity:1;cursor:default}

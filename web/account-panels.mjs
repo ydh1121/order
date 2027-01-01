@@ -126,6 +126,7 @@ const U=(()=>{
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.file}"/></svg>`;
   };
   const button=(text,action,kind='primary',extra='')=>`<button type="button" class="btn ${kind}" data-action="${esc(action)}" ${extra}>${text}</button>`;
+  const fieldErrorIcon=`<span class="field-error-icon" aria-hidden="true">${icon('alert',18)}</span>`;
   let elementSequence=0;
   const uid=(prefix='field')=>`qa-${String(prefix).replace(/[^a-z0-9_-]/gi,'-')}-${++elementSequence}`;
   const field=(label,name,placeholder='',opts={})=>{
@@ -133,7 +134,7 @@ const U=(()=>{
     const hint=isEmail?'my@order.ooo':placeholder||label;
     const attributes=`id="${id}" name="${esc(name)}" placeholder="${esc(hint)}" autocomplete="${esc(opts.autocomplete||'off')}" ${opts.mode?`inputmode="${esc(opts.mode)}"`:''} ${opts.max?`maxlength="${esc(opts.max)}"`:''} ${opts.required?'required':''} ${opts.min!==undefined?`min="${esc(opts.min)}"`:''} ${opts.maximum!==undefined?`max="${esc(opts.maximum)}"`:''} ${opts.step!==undefined?`step="${esc(opts.step)}"`:''} aria-labelledby="${id}-label" aria-describedby="${id}-message${opts.help?' '+id+'-help':''}" aria-invalid="${!!opts.error}"`;
     const control=opts.multiline?`<textarea ${attributes} rows="${Number(opts.rows)||3}">${esc(opts.value??'')}</textarea>`:`<input ${attributes} type="${esc(type)}" value="${esc(opts.value??'')}">`;
-    return `<label class="field is-floating t-input-wrap ${type==='date'?'is-date':''} ${opts.error?'is-error':''} ${opts.value?'has-value':''}" for="${id}"><span id="${id}-label" class="sr-only">${esc(label)}${opts.required?' 필수':''}</span><span class="input-shell t-input ${opts.error?'is-error is-shaking':''} ${opts.multiline?'is-multiline':''}">${control}<span class="float-caption" aria-hidden="true"><span class="float-hint">${esc(hint)}</span><span class="float-name">${esc(label)}${opts.required?'<b> *</b>':''}</span></span><span class="inline-field-state" aria-hidden="true">${esc(opts.error||'')}</span><span class="field-error-icon" aria-hidden="true">${icon('alert',18)}</span>${opts.suffix?`<span class="field-suffix" aria-hidden="true">${esc(opts.suffix)}</span>`:''}${type==='password'?`<button type="button" class="field-icon" data-action="password-visibility" aria-label="비밀번호 표시" aria-controls="${id}" aria-pressed="false">${icon('eye',20)}</button>`:''}</span><span id="${id}-message" data-field-message data-help="${esc(opts.help||'')}" class="field-error sr-only" aria-live="polite">${esc(opts.error||'')}</span>${opts.help?`<span id="${id}-help" class="field-help">${esc(opts.help)}</span>`:''}</label>`;
+    return `<label class="field is-floating t-input-wrap ${type==='date'?'is-date':''} ${opts.error?'is-error':''} ${opts.value?'has-value':''}" for="${id}"><span id="${id}-label" class="sr-only">${esc(label)}${opts.required?' 필수':''}</span><span class="input-shell t-input ${opts.error?'is-error is-shaking':''} ${opts.multiline?'is-multiline':''}">${control}<span class="float-caption" aria-hidden="true"><span class="float-hint">${esc(hint)}</span><span class="float-name">${esc(label)}${opts.required?'<b> *</b>':''}</span></span><span class="inline-field-state" aria-hidden="true">${esc(opts.error||'')}</span>${fieldErrorIcon}${opts.suffix?`<span class="field-suffix" aria-hidden="true">${esc(opts.suffix)}</span>`:''}${type==='password'?`<button type="button" class="field-icon" data-action="password-visibility" aria-label="비밀번호 표시" aria-controls="${id}" aria-pressed="false">${icon('eye',20)}</button>`:''}</span><span id="${id}-message" data-field-message data-help="${esc(opts.help||'')}" class="field-error sr-only" aria-live="polite">${esc(opts.error||'')}</span>${opts.help?`<span id="${id}-help" class="field-help">${esc(opts.help)}</span>`:''}</label>`;
   };
   function syncField(input) {
     if(!input)return;
@@ -166,9 +167,9 @@ const U=(()=>{
     if(!message)shell?.classList.remove('is-shaking');
     syncField(input);
   }
-  return {esc,button,field,syncField,setFieldError};
+  return {esc,button,field,syncField,setFieldError,fieldErrorIcon};
 })();
-export const {setFieldError}=U;
+export const {setFieldError,fieldErrorIcon}=U;
 let panelSequence=0;
 export function mountProfilePanel({id,container,signal,push,adapter,services,onNavigate,onLogout,beforeSwitch,presentation,register}){
   if(!['profile.account','profile.personal','profile.connections'].includes(id)||!container?.ownerDocument||typeof adapter?.request!=='function'||!services)throw Error('ACCOUNT_PANEL_CONTEXT');
