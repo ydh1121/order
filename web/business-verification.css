@@ -36,7 +36,7 @@ body:not(:has(#member-view .research-notifications-navigation:not([hidden]))) > 
 body > .header > [data-app-back] {
   position: absolute;
   bottom: 0;
-  inset-inline-start: -8px;
+  inset-inline-start: calc(var(--header-gutter, 0px) - 8px);
   justify-content: flex-start;
   margin: 0;
   color: #191f28;
@@ -205,6 +205,7 @@ body:has(#member-view .research-notifications-navigation:not([hidden])) > .heade
 /* End business classification */
 #business-verification .opening-date-sheet {
   width: min(100%,540px);
+  will-change: transform, opacity, filter;
   max-height: min(90svh,540px,var(--sheet-visible-height));
   box-shadow: 0 -8px 40px rgba(25,31,40,.07);
   padding: 0 24px env(safe-area-inset-bottom,0px);

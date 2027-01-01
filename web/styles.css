@@ -1856,12 +1856,17 @@ body:has(#page-result.active):not(:has(#receipt .oq-lock,#app[hidden])) > .heade
 #page-result #email-notice[hidden],#page-result .result-details[hidden]{display:none}
 .header>.brand[role=button]{cursor:pointer}
 body>#guest-access{font-family:var(--font)}
-body>.header:has(>.order-product-brand),body>#app.main{font-family:var(--font);width:min(432px,calc(100% - 48px));margin-inline:auto}
-body>.header:has(>.order-product-brand){position:relative;height:78px;gap:12px}
+body>#app.main{font-family:var(--font);width:min(432px,calc(100% - 48px));margin-inline:auto}
+body>.header:has(>.order-product-brand){
+  --header-gutter:24px;
+  box-sizing:border-box;width:min(100%,480px);margin-inline:auto;padding-inline:var(--header-gutter);
+  position:relative;height:78px;gap:12px;font-family:var(--font);background:white
+}
 body>#app.main:has(>#page-home:is(.active,.leaving),#page-result.active){width:min(480px,100%)}
 @media(max-width:480px){
- body:has(>#app:not([hidden]) #page-form.active)>:is(.header,#app.main){max-width:342px}
- body:has(#page-home.active,> #business-verification:not([hidden]),> #member-view)>.header:has(>.order-product-brand){width:calc(100% - 52px)}
+ body:has(>#app:not([hidden]) #page-form.active)>#app.main{max-width:342px}
+ body:has(>#app:not([hidden]) #page-form.active)>.header{max-width:390px}
+ body:has(#page-home.active,> #business-verification:not([hidden]),> #member-view)>.header:has(>.order-product-brand){--header-gutter:26px}
 }
 .header:has(>.order-product-brand) .order-menu{position:absolute;left:0;top:13px;margin:0}
 .header:has(.order-menu:not([hidden]))~#app #quote-mode-switch{display:none}

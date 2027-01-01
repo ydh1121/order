@@ -21,9 +21,9 @@ function field([name, label]) {
       <input type="text" id="${id}" name="${name}" autocomplete="off" spellcheck="false" required
         aria-label="${label}" aria-describedby="${id}-message" aria-invalid="false" ${number?'inputmode="numeric" maxlength="12"':''}>
       <span class="float-caption" aria-hidden="true">${label}<b> *</b></span>
-      ${number?'<span class="business-number-mask" aria-hidden="true"><span></span>000-00-00000</span>':''}
       <span class="inline-field-state" aria-hidden="true"></span>
       ${fieldErrorIcon}
+      ${number?'<span class="business-number-mask" aria-hidden="true"><span></span>000-00-00000</span>':''}
     </span>
     <span id="${id}-message" data-field-message class="field-error sr-only" aria-live="polite"></span>
   </label>`;

@@ -33,7 +33,7 @@
     {
       "source": "web/account-access.css",
       "output": "account-access.css",
-      "sha256": "ecf82d480d94e7431de56d4676dea3e6550c8d7ea4ba7fe15062d3d03f75731a"
+      "sha256": "f933a47813b97b50ee0e325d2253b8598689b6780286044e9365cd7ea0feb93a"
     },
     {
       "source": "web/account-access.mjs",
@@ -53,12 +53,12 @@
     {
       "source": "web/business-verification.css",
       "output": "business-verification.css",
-      "sha256": "6ba6d152e7b0bc5e99e7dba417bec1ffe612afdf7a6d39ce8e5eccc02a3c4e7e"
+      "sha256": "7d3d9f8ba92ce5a56dfb31e28bc1de8a9dd3e918a82902b216944323831c3936"
     },
     {
       "source": "web/business-verification.mjs",
       "output": "business-verification.mjs",
-      "sha256": "d8feb1b6328960d421e32ca8b53d55274221f134bb08e22aa5388322654fbafe"
+      "sha256": "9c204ccfeb1410276b5ef5862159eaa122bb5f05f649d4f8110f8874d9bdee6f"
     },
     {
       "source": "web/address-contract.mjs",
@@ -133,7 +133,7 @@
     {
       "source": "web/styles.css",
       "output": "styles.css",
-      "sha256": "29aab32966b150957b417408da5e64926e74176760e099be011b47527b5fea1e"
+      "sha256": "c494e55a42248f6039d7a1404f49f150ec2e6f57b5974129c08db3a4d5d04cc5"
     },
     {
       "source": "web/cadence-contract.mjs",
