@@ -167,19 +167,33 @@ try{
   assert.equal(await email.inputValue(),'');assert.equal(await password.inputValue(),'');
   await sheet.locator('[data-action=signup]').click();
   assert.equal(await sheet.locator('.sheet-title h1').innerText(),'Order 시작하기');
+  await password.focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await eye.evaluate(el=>el===document.activeElement&&getComputedStyle(el).outlineStyle!=='none'),true);
+  const passwordLabel=password.locator('..').locator('.float-caption');
+  assert.equal(await passwordLabel.locator('.float-hint').isVisible(),false);
+  assert.equal(await passwordLabel.locator('.float-name').isVisible(),true);
+  await eye.click();
+  assert.equal(await password.getAttribute('type'),'text');
+  await eye.click();
+  assert.equal(await password.getAttribute('type'),'password');
   await sheet.locator('[data-action=submit-signup]').click();
   assert.match(await sheet.locator('.inline-field-state').last().innerText(),/10자 이상/);
   const consent=sheet.locator('[name=required-consent]');
   const notice=sheet.locator('[name=privacy-ack]');
   const invalidMark=async input=>{
    assert.equal(await input.getAttribute('aria-invalid'),'true');
+   const feedback=sheet.locator('[data-consent-feedback]');
+   assert.equal(await feedback.evaluate(e=>e.hidden),false);
+   assert.equal(await feedback.textContent(),input===consent?'필수 약관에 동의해 주세요.':'개인정보 수집 및 이용 안내를 확인해 주세요.');
    await page.waitForFunction(el=>{
     const mark=el.nextElementSibling,style=getComputedStyle(mark);
-    return mark.offsetWidth===20&&style.borderTopColor==='rgb(211, 52, 67)'&&style.borderTopColor===getComputedStyle(el.closest('label')).color;
+    return mark.offsetWidth===20&&style.borderTopColor==='rgb(211, 52, 67)'&&getComputedStyle(el.closest('label')).color===(el.name==='required-consent'?'rgb(217, 45, 62)':'rgb(211, 52, 67)');
    },await input.elementHandle(),{timeout:2500});
    const text=input.locator('..').locator('span');
    assert.equal(await text.evaluate(el=>getComputedStyle(el).color),input===consent?'rgb(217, 45, 62)':'rgb(211, 52, 67)');
    await input.check();
+   assert.equal(await feedback.evaluate(e=>e.hidden),true);
    assert.notEqual(await input.getAttribute('aria-invalid'),'true');
   };
   await invalidMark(consent);
@@ -410,6 +424,10 @@ try{
     assert.equal(await page.locator('dialog[open]').count(),0,'the site summary is read-only');
     await summary.locator('[data-delete-allocation]').click();
     await page.locator('#q4-delete-confirm[open]').waitFor();
+    assert.deepEqual(await page.locator('#q4-delete-confirm').evaluate(el=>{
+      const s=getComputedStyle(el);
+      return [s.fontFamily.includes('Pretendard'),s.fontSize,s.lineHeight,s.letterSpacing];
+    }),[true,'16px','24px','-0.4px']);
     await page.locator('#q4-delete-cancel').click();await closed('q4-delete-confirm');
    }else{
     const row=primary.locator('xpath=ancestor::*[@data-saved-row][1]');

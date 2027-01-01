@@ -281,7 +281,8 @@ async function applyCopy(){const host=$('qa-copy-confirm');if(!host||!host.open|
  let current=false;try{current=await bridge.isCurrent();}catch{}
  if(generation!==copyGeneration||context!==regularContext||copyClosing||state.dialogClosed||!host.open||host!==$('qa-copy-confirm'))return;copyPending=false;
  if(!current||copyReview!==review||review.fingerprint!==copyDraftFingerprint()||JSON.stringify(review.patches)!==JSON.stringify(copyReviewPatches())){setCopyStage();if(!current){const feedback=host.querySelector('#qa-copy-feedback');feedback.textContent='변경을 적용하지 못했습니다. 입력을 확인한 후 다시 시도해 주세요.';feedback.classList.remove('ui-feedback-sr');}return;}
- copyApplied=true;applyCopyDraft(from,f,targets);closeCopy(false);render();travel(from);
+ // The draft keeps the source open. Restore the copy button without a second scroll to the header.
+ copyApplied=true;applyCopyDraft(from,f,targets);closeCopy(false);render();
 }
 function applyCopyDraft(from,f,targets){const srcMode=state.siteModes[from];
  for(const dest of targets){if(f.mode)state.siteModes[dest]=srcMode;
@@ -604,7 +605,12 @@ function travel(i,afterLayout=false){if(i<0||i>=state.count)return;state.parentO
  // A deferred disclosure measurement must not steal a newer input focus.
  // Otherwise an immediately following Undo can reach the accordion header.
  const expectedFocus=document.activeElement;
- requestAnimationFrame(()=>{if(document.activeElement!==expectedFocus)return;const x=$(`site-${i}`);if(!x?.isConnected)return;const scroll=$('q4-regular-scroll');if(scroll){const r=x.getBoundingClientRect(),b=scroll.getBoundingClientRect();if(r.top<b.top||r.top>b.bottom-55)scroll.scrollTop+=r.top-b.top-10;}header()?.focus({preventScroll:true});});
+ return navigateAfterAccordionLayout(motions,()=>{
+  if(document.activeElement!==expectedFocus)return null;
+  const target=header();
+  target?.focus({preventScroll:true});
+  return target;
+ },{onlyIfOutside:true,focus:false});
 }
 function invalid(i){if(isIndividual()&&q4RevealSiteIssue(i))return;if(!fields(i).some(k=>q4QuantityInvalid(i,k))&&revealDateIssue(i))return;state.attempted=true;refreshStatus(i);const el=state.count===1?$('single-site'):$(`site-${i}`);if(!el)return;
  const first=fields(i).find(k=>q4QuantityInvalid(i,k));if(!first){if(!isIndividual()&&state.mode!=='ONCE'&&!holidayComplete()){exposeHolidayInvalid();return;}if(isIndividual()&&siteMode(i)==='FIXED'&&!siteRepeatComplete(i)){const id=`site-repeat-${i}-${!comboSelected('period',state.siteRepeat[i].period)?'period':state.siteRepeat[i].period==='매월'?'date':'freq'}`;el.querySelector(`[data-combo="${id}"]`)?.focus({preventScroll:true});el.classList.remove('qa-shake');void el.offsetWidth;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.classList.add('qa-shake');return;}if(isIndividual()&&appliesSiteHoliday(i)&&!siteHolidayComplete(i)){exposeSiteHolidayInvalid(i);return;}if(isIndividual()&&!siteContactComplete(i)){el.querySelector('.qa-scoped-contact input')?.focus({preventScroll:true});return;}return;}

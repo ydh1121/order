@@ -10,7 +10,7 @@ import {mountManagement,mountManagementPanel,managementCss} from './management.m
 import {mountNotifications,notificationCss} from './notifications.mjs';
 import {mountServiceCenter} from './service-center.mjs';
 import {mountCustomerOperations,orderDetailRoute} from './customer-operations.mjs';
-import {createCommonControlPaint,sharedArrowCss} from './notification-preferences-ui.mjs';
+import {createCommonControlPaint,sharedArrowCss,directionalControlsCss} from './notification-preferences-ui.mjs';
 import {createFieldControls} from './address-ui.mjs';
 import {bindQuantityMenu,mountToolbarSelect} from './quantity-menu.mjs';
 import {mountBusinessDirectory,businessDirectoryCss,savedBusinessActionsCss,memberFormCss,tapHighlightCss} from './business-directory.mjs';
@@ -291,7 +291,7 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     (!adapter.context||adapter.context.persona==='buyer'&&adapter.context.actor?.authenticated!==false);
   const style=doc.createElement('style');
   style.nonce=doc.querySelector('script[nonce],style[nonce]')?.nonce||'';
-  style.textContent=tapHighlightCss+sharedArrowCss+(menu&&adapter?memberFormCss+issuedPassCss+savedQuoteCss+managementCss+notificationCss+businessDirectoryCss+savedBusinessActionsCss+createCommonControlPaint(doc).switchCss:'');
+  style.textContent=tapHighlightCss+sharedArrowCss+directionalControlsCss+(menu&&adapter?memberFormCss+issuedPassCss+savedQuoteCss+managementCss+notificationCss+businessDirectoryCss+savedBusinessActionsCss+createCommonControlPaint(doc).switchCss:'');
   doc.head.append(style);
   if(menu&&adapter){
     const renderProfile=context.renderPanel;

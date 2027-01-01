@@ -774,17 +774,17 @@ export const brandAccountMenuCss=String.raw`
   from { transform: translate(var(--badge-offset-x), var(--badge-offset-y)); }
   to   { transform: translate(0, 0); }
 }
-.obm-panel .t-badge {
+:is(.obm-panel,.notice-disc) .t-badge {
   position: absolute;
   top: -6px;
   right: -8px;
   pointer-events: none;
   will-change: transform;
 }
-.obm-panel .t-badge[data-open="true"] {
+:is(.obm-panel,.notice-disc) .t-badge[data-open="true"] {
   animation: obm-badge-slide-in var(--badge-slide-dur) var(--badge-slide-ease);
 }
-.obm-panel .t-badge-dot {
+:is(.obm-panel,.notice-disc) .t-badge-dot {
   display: block;
   transform-origin: center;
   transform: scale(1);
@@ -806,7 +806,7 @@ export const brandAccountMenuCss=String.raw`
     filter    var(--badge-pop-close-dur)  var(--badge-close-ease);
 }
 @media (prefers-reduced-motion: reduce) {
-  .obm-panel .t-badge, .obm-panel .t-badge-dot { animation: none !important; transition: none !important; }
+  :is(.obm-panel,.notice-disc) .t-badge, :is(.obm-panel,.notice-disc) .t-badge-dot { animation: none !important; transition: none !important; }
 }
 .obm-panel .obm-stack .obm-page{inset:0 0 auto;height:auto}
 `;

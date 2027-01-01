@@ -153,6 +153,14 @@ export function mountNotificationPreferences({container, adapter, signal, quiet=
   dispose.ready = disposed ? Promise.resolve(false) : load(); return dispose;
 }
 
+export const directionalControlsCss = `
+:is(.t-acc-chevron,.ui-chevron,.obm-chevron,.t-learn-chevron) svg{color:var(--order-control-neutral,#617387)}
+:is([data-complete=true]>.accordion-trigger,[aria-current=page],[aria-selected=true],.t-learn:hover) :is(.t-acc-chevron,.ui-chevron,.t-learn-chevron) svg{color:var(--order-control-active,#315de6)}
+:is([data-order-error-stage=true]>.accordion-trigger,[data-error=true]>.accordion-trigger,[data-order-invalid=true]>.accordion-trigger,[aria-invalid=true]) :is(.t-acc-chevron,.ui-chevron) svg{color:var(--order-control-error,#d33443)}
+:is(button:disabled,[aria-disabled=true]) :is(.t-acc-chevron,.ui-chevron,.t-learn-chevron) svg{color:var(--order-control-disabled,#8b95a1)}
+:is(.btn.primary,.primary[aria-current=page]) .t-learn-chevron svg{color:inherit}
+`;
+
 export const sharedArrowCss=String.raw`/* Transitions.dev 24-learn-more-hover, pinned add5b467b13be16664d10fd888330ce2f3288b07.
    Existing semantic tokens are reused; only this product root supplies defaults. */
 :is(#order-single,body[data-member-tools],body:has(>#member-view)){--learn-shift:2px;--learn-spread:8deg;--learn-in:350ms;--learn-out:350ms;--learn-ease:cubic-bezier(0.22,1,0.36,1)}
@@ -177,9 +185,5 @@ export const sharedArrowCss=String.raw`/* Transitions.dev 24-learn-more-hover, p
 .order-arrow-direction{display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:0;width:20px;height:20px}
 .order-arrow-direction[data-direction=left]{transform:rotate(180deg)}
 .order-arrow-direction svg{display:block;width:20px;height:20px;flex:none}
-.t-learn-chevron svg{color:var(--order-control-neutral,#617387)}
-:is([aria-current=page],[aria-selected=true],.t-learn:hover) .t-learn-chevron svg{color:var(--order-control-active,#315de6)}
-:is(button:disabled,[aria-disabled=true]) .t-learn-chevron svg{color:var(--order-control-disabled,#8b95a1)}
-:is(.btn.primary,.primary[aria-current=page]) .t-learn-chevron svg{color:inherit}
 :is(#order-single,body[data-member-tools]) .t-learn:disabled .t-learn-chevron,:is(#order-single,body[data-member-tools]) .t-learn:disabled .t-learn-arm{transform:none}
 `;

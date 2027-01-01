@@ -510,7 +510,7 @@ export const touchFieldCss=String.raw`  /* The editable text must already be lar
   input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],[type=button],[type=submit],.otp-digit,[data-numeric-state]),
   select,textarea,[contenteditable=true]{font-size:16px!important}`;
 export const memberFormCss = `
-#member-view{--surface:#f2f4f6;--ink:#191f28;--muted:#6b7684;--blue:#315de6;--workspace-ink-secondary:#333d4b;--workspace-quiet:#8b95a1;--duration-quick:150ms}
+#member-view{--surface:#f2f4f6;--ink:#191f28;--muted:#6b7684;--blue:#315de6;--danger:#d92d3e;--workspace-ink-secondary:#333d4b;--workspace-quiet:#8b95a1;--duration-quick:150ms}
 .business-confirm:not([open]){display:none}
 dialog.business-confirm[open]{padding:1.3rem var(--ui-modal-inline) 1.2rem;row-gap:var(--ui-confirm-actions-gap);font-family:var(--font,inherit)}
 dialog.business-confirm::backdrop{backdrop-filter:blur(4px)}
@@ -551,7 +551,7 @@ export const businessDirectoryCss = `
 .mgmt-business .directory-item .business-card .directory-location{font-size:12px;color:#315de6;font-weight:600}
 .mgmt-business .directory-move-action{color:#315de6;background:#fff;min-height:40px;padding:0 12px;flex:none;border:0;border-radius:10px;font:inherit;font-size:14px;font-weight:650;cursor:pointer}
 .mgmt-business .directory-hint{font-size:14px;line-height:1.5;margin:0 0 12px;color:#526579}
-.mgmt-business .directory-move h2{font-size:19px;margin:24px 0 12px}
+.mgmt-business .directory-move h2{font-size:19px;font-weight:700;line-height:1.4;margin:24px 0 12px}
 .mgmt-business .directory-move .business-tools{justify-content:flex-end;gap:10px;margin-top:22px}
 .mgmt-business .directory-move .business-tools>.btn{flex:1}
 .mgmt-business .directory-move .directory-field-label:has(+.directory-field select[hidden]){display:none}
@@ -575,6 +575,7 @@ export const businessDirectoryCss = `
 .ds .mgmt-business form .ui-phone-shell:focus-within{outline:2px solid #345ce4;background:white}
 .ds .mgmt-business form .field>span:first-child{display:block;margin:0 0 6px;font-weight:600;font-size:14px;color:#354155}
 .ds .mgmt-business form .field{margin:16px 0}
+.ds .mgmt-business form .ui-email-field>[id$="-regular-error"]{font:inherit;color:var(--danger)}
 .ds .mgmt-business form :is(h2,[data-business-ref=business-title]){font-size:24px;font-weight:700;line-height:1.4;margin:0 0 20px}
 `;
 

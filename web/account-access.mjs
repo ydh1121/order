@@ -176,7 +176,7 @@ function lookupPicker(){
     ['document','사업자등록증','으로',art('<rect x="4" y="2.5" width="19.5" height="23" rx="3"/><path d="M8 8h11M8 12h8M8 16h4M8 20h3"/><circle cx="18.5" cy="19.5" r="2.7"/>',1.85)]
   ];
   return `<div class="auth-account-lookup">
-    <button type="button" class="btn access-button text lookup-link" data-action="lookup" aria-haspopup="dialog" aria-controls="access-lookup" aria-expanded="false">가입한 이메일을 모르겠어요</button>
+    <button type="button" class="lookup-link" data-action="lookup" aria-haspopup="dialog" aria-controls="access-lookup" aria-expanded="false">가입한 이메일을 모르겠어요</button>
     <dialog id="access-lookup" class="order-recovery" aria-label="가입 이메일 찾기">
       <header><h2>가입 이메일 찾기</h2><button type="button" data-close aria-label="닫기">${window.OrderIcons.svg('close')}</button></header>
       <section data-step="methods">${choices.map(([method,label,particle,icon])=>
@@ -566,6 +566,14 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
     return()=>{c.abort();index?.destroy();};
   }
 
+  function checkRequiredConsent(root,consent){
+    const agreed=consent.checked,feedback=root.querySelector('[data-consent-feedback]');
+    root.querySelector('.consent-block').classList.toggle('consent-error',!agreed);
+    if(!agreed&&feedback.textContent!=='필수 약관에 동의해 주세요.')feedback.textContent='필수 약관에 동의해 주세요.';
+    feedback.hidden=agreed;
+    consent.setAttribute('aria-invalid',String(!agreed));
+    return agreed;
+  }
   function reportConsentError(root,target){
     target.setAttribute('aria-invalid','true');
     const feedback=root.querySelector('[data-consent-feedback]');
@@ -590,7 +598,13 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
       }
       else {check.checked=false;check.removeAttribute('aria-invalid');row.remove();detail.remove();}
     }
-    required.addEventListener('change',()=>{feedback.hidden=true;sync();},{signal});
+    required.addEventListener('change',()=>{
+      feedback.hidden=true;
+      root.querySelector('.consent-block').classList.remove('consent-error');
+      if(required.checked)required.setAttribute('aria-invalid','false');
+      else required.removeAttribute('aria-invalid');
+      sync();
+    },{signal});
     check.addEventListener('change',()=>{feedback.hidden=true;check.removeAttribute('aria-invalid');},{signal});
     check.checked=Boolean(checked);sync();
     if(returnAction==='read-privacy')(required.checked?detail:terms).focus({preventScroll:true});
@@ -731,7 +745,7 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
         setFieldError(email,validEmail(email.value)?'':'이메일 양식을 확인해 주세요');
     },{signal});
   }
-  return {prepareProviders,providerIssue,login,signup,terms,bindTerms,bindNotice,answerNotice,offerNotice,bindPrivacy,reportConsentError,recovery,bindRecovery,newPassword,otp,bindOtp,bindPasswordRules,ruleSpans,meetsPasswordRule,bindSignupEditing};
+  return {prepareProviders,providerIssue,login,signup,terms,bindTerms,bindNotice,answerNotice,offerNotice,bindPrivacy,checkRequiredConsent,reportConsentError,recovery,bindRecovery,newPassword,otp,bindOtp,bindPasswordRules,ruleSpans,meetsPasswordRule,bindSignupEditing};
 }
 
 const views=createAccountViews({field,button,social,mark,arrow:`<span class="order-arrow-direction" data-direction="right" aria-hidden="true"><span class="t-learn-chevron">${chevron}</span></span>`,
@@ -741,6 +755,10 @@ const views=createAccountViews({field,button,social,mark,arrow:`<span class="ord
   note:text=>text
 });
 const meetsPasswordRule=views.meetsPasswordRule,strength=createStrengthMeter(meetsPasswordRule);
+
+export function fieldMessageDuration(screen,name){
+  return screen==='login'?5000:screen==='signup'&&name==='email'?2500:1800;
+}
 
 export function createAccountAccess(root,{signIn,policies}={}){
   const sheet=root.closest('dialog'),scroll=root.parentElement;
@@ -798,7 +816,7 @@ export function createAccountAccess(root,{signIn,policies}={}){
     // state remain until editing resumes.
     clearTimeout(timers.get(input));timers.delete(input);
     if(message){
-      const duration=now()==='login'?5000:now()==='signup'&&input.name==='email'?2500:1800;
+      const duration=fieldMessageDuration(now(),input.name);
       timers.set(input,setTimeout(()=>{wrapper.classList.remove('shows-message');timers.delete(input);},duration));
     }
     const target=wrapper.querySelector('.t-input');
@@ -822,7 +840,7 @@ export function createAccountAccess(root,{signIn,policies}={}){
       if(signup)checkPassword();
     }
     const required=signup&&find('[name=required-consent]'),privacy=signup&&find('[name=privacy-ack]');
-    if(signup)required.setAttribute('aria-invalid',String(!required.checked));
+    if(signup)views.checkRequiredConsent(root,required);
     if(!emailOK||password?.getAttribute('aria-invalid')==='true'){
       const target=emailOK?password:email;
       target.focus({preventScroll:true});target.closest('.access-field').scrollIntoView({block:'nearest',behavior:'instant'});
@@ -946,10 +964,9 @@ export function createAccountAccess(root,{signIn,policies}={}){
       dialog.addEventListener('close',()=>button.setAttribute('aria-expanded','false'),{once:true});
     }else if(action===find('[data-submit-action]')?.dataset.submitAction)submit();
   }
-  function change({target}){
+  function change(){
     if(now()==='terms')return;
     notice('');
-    if(target.type==='checkbox')target.removeAttribute('aria-invalid');
   }
   function edit({type,target,isComposing}){
     if(!target.matches('.access-field input')||isComposing||composing)return;
@@ -965,7 +982,7 @@ export function createAccountAccess(root,{signIn,policies}={}){
       <p class="access-notice" data-auth-feedback role="status" aria-live="polite" hidden></p></div>`;
     const email=find('[name=email]');
     const choices=window.OrderEmailUI.mount(email,{suggestionsOnly:true});
-    const motion=bindInputMotion(email);
+    const motion=bindInputMotion(email.closest('[data-submit-action]'));
     life.signal.addEventListener('abort',()=>{motion.destroy();choices.cancel();},{once:true});
     if(mode==='password'){
       views.bindRecovery(root,life.signal);

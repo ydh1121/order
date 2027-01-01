@@ -1,6 +1,6 @@
 import {bindBottomSheet} from './bottom-sheet.mjs';
 import {bindWheel} from './quote-controls.mjs';
-import {setFieldError as error} from './account-panels.mjs';
+import {setFieldError as error,fieldErrorIcon} from './account-panels.mjs';
 import {directionArrow} from './notification-preferences-ui.mjs';
 
 // Registration is a local draft. No form submission, account lookup or receipt.
@@ -23,9 +23,7 @@ function field([name, label]) {
       <span class="float-caption" aria-hidden="true">${label}<b> *</b></span>
       ${number?'<span class="business-number-mask" aria-hidden="true"><span></span>000-00-00000</span>':''}
       <span class="inline-field-state" aria-hidden="true"></span>
-      <svg class="field-error-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-        <path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 7v6 M12 16v1"/>
-      </svg>
+      ${fieldErrorIcon}
     </span>
     <span id="${id}-message" data-field-message class="field-error sr-only" aria-live="polite"></span>
   </label>`;

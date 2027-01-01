@@ -184,7 +184,7 @@ export function positionQuickTools(root,menu,life){
   const resize=win.ResizeObserver?new win.ResizeObserver(place):null;
   let form=null;
   function place(){
-    if(life.signal.aborted||menu.dataset.open==='true'||menu.inert)return;
+    if(life.signal.aborted||menu.dataset.open==='true')return;
     const current=root.querySelector('#page-form.active');
     if(form!==current){
       if(form)resize?.unobserve(form);
@@ -192,6 +192,7 @@ export function positionQuickTools(root,menu,life){
       if(form)resize?.observe(form);
     }
     if(!form?.getClientRects().length){menu.style.removeProperty('--bar-lift');return;}
+    if(menu.inert)return;
     const edge=menu.getBoundingClientRect();
     const anchor=edge.bottom+(parseFloat(menu.style.getPropertyValue('--bar-lift'))||0);
     let bottom=anchor;
@@ -257,7 +258,7 @@ export const quickToolsBadgeCss=String.raw`#order-single{
 #order-single[data-member-tools]::after{content:"";display:block;height:calc(64px + var(--dial-bottom))}
 /* On narrow screens the last footer link also needs to clear the open fan. */
 @media(max-width:480px){
-  #order-single[data-member-tools]:has(#order-app-quote #page-form.active)::after{height:calc(124px + var(--dial-bottom))}
+  #order-single[data-member-tools]:has(#order-app-quote:not([hidden]) #page-form.active)::after{height:calc(124px + var(--dial-bottom))}
 }
 html:has(#order-single[data-member-tools]){scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 #order-single[data-member-tools]:not(:has(>.research-drawer)) .oq-lock .oq-lock-consult{

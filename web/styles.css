@@ -1714,8 +1714,8 @@ button,input,select,textarea{font-family:inherit}
 .order-toolbar-choice>select::picker-icon{display:none}
 .order-toolbar-choice .order-toolbar-chevron{position:static;flex:none;color:var(--order-control-neutral,#617387);transform:rotate(90deg);pointer-events:none}
 .order-toolbar-choice>.order-toolbar-chevron{position:absolute;right:11px;top:50%;transform:translateY(-50%) rotate(90deg)}
-.order-toolbar-choice>.order-toolbar-trigger{box-sizing:border-box;margin:0;letter-spacing:normal}
-[data-order-toolbar-menu].ui-quantity-menu{width:var(--order-toolbar-width,100px);letter-spacing:normal}
+.order-toolbar-choice>.order-toolbar-trigger{box-sizing:border-box;margin:0;letter-spacing:normal;color:var(--text-primary)}
+[data-order-toolbar-menu].ui-quantity-menu{--blue:var(--ui-choice-selected-color,#315dde);width:var(--order-toolbar-width,100px);font-family:var(--font,inherit);letter-spacing:normal}
 .ui-quantity-menu[hidden]{display:none!important}
 .ui-quantity-menu [role="option"]{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:0;border-radius:7px;background:#fff;color:var(--text-primary);font:inherit;font-size:var(--type-small);font-weight:var(--type-weight-body);line-height:1.5;cursor:pointer;user-select:none}
 .ui-quantity-menu [role="option"][data-active="true"]{background:var(--pale)}
@@ -1860,8 +1860,8 @@ body>.header:has(>.order-product-brand),body>#app.main{font-family:var(--font);w
 body>.header:has(>.order-product-brand){position:relative;height:78px;gap:12px}
 body>#app.main:has(>#page-home:is(.active,.leaving),#page-result.active){width:min(480px,100%)}
 @media(max-width:480px){
- body:has(#page-form.active)>:is(.header,#app.main){max-width:342px}
- body:has(#page-home.active,> #business-verification:not([hidden]))>.header:has(>.order-product-brand){width:calc(100% - 52px)}
+ body:has(>#app:not([hidden]) #page-form.active)>:is(.header,#app.main){max-width:342px}
+ body:has(#page-home.active,> #business-verification:not([hidden]),> #member-view)>.header:has(>.order-product-brand){width:calc(100% - 52px)}
 }
 .header:has(>.order-product-brand) .order-menu{position:absolute;left:0;top:13px;margin:0}
 .header:has(.order-menu:not([hidden]))~#app #quote-mode-switch{display:none}
@@ -1977,9 +1977,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 */
 /* Tab uses the same controls as touch and mouse. Native inputs, validation,
    the committed selection and the system's high-contrast focus stay distinct. */
-@media(forced-colors:none){
-  :is(#page-home,#page-result,#business-verification,.quote-company,.header,.order-sheet) :is(button,summary,[role=option]):focus-visible:not(:where(.obm-trigger,[aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:0}
-}
 @media(forced-colors:active){
   :is(#page-home,#page-result,#business-verification,.quote-company,.header,.order-sheet) :is(button,summary,[role=option]):focus-visible:not(:where(.obm-trigger,[aria-invalid=true],.is-error,.has-error,.is-over,[aria-invalid=true] *,.is-error *,.has-error *)){outline:2px solid Highlight;outline-offset:2px}
 }

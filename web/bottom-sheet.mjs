@@ -32,6 +32,10 @@ export function mountSheetGesture(sheet, handles, {signal, reduced, close, open 
       if(event.clientX>=r.left&&event.clientX<=r.right&&event.clientY>=r.top&&event.clientY<=r.bottom)return;
     }
     if (event.button !== 0 || active || event.isPrimary === false) return;
+    // WebKit can start selecting the sheet on an upward grip drag and
+    // hand the next drag to the native text-selection controller.
+    if (event.pointerType === 'mouse' && event.cancelable && event.target === event.currentTarget &&
+        event.currentTarget !== surface && event.currentTarget.matches?.('.sheet-handle')) event.preventDefault();
     pending?.cancel(); pending=null; ignoreClick=false;
     active={id:event.pointerId,y:event.clientY,start:offset};
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -379,12 +383,61 @@ export function createScrollMotion(win) {
     const current=()=>{let n=0;list.forEach((s,i)=>{if(s.at<=region.scrollTop+1)n=i;});return n;};
     const nearest=y=>{let index=-1,distance=Infinity;list.forEach((s,i)=>{const d=Math.abs(s.pos*height-y);if(d<distance){index=i;distance=d;}});return {index,distance};};
     const placeLabel=(index,visible)=>{const s=list[index];label.textContent=s?.text||'';label.style.opacity=s&&visible?'1':'0';if(s)label.style.transform='translateY('+(s.pos*height).toFixed(1)+'px) translateY(-50%)';};
-    function paint(){raf=0;head.style.transform='translateY('+(clamp(region.scrollTop/end,0,1)*height).toFixed(1)+'px)';const next=current();if(next!==active){active=next;ticks.forEach((tick,i)=>{tick.dataset.position=i<active?'passed':i===active?'current':'ahead';tick.tabIndex=i===active?0:-1;if(i===active)tick.setAttribute('aria-current','location');else tick.removeAttribute('aria-current');});if(painted&&hover===null&&!drag){placeLabel(active,true);ctx.clear(flash);flash=ctx.later(()=>{if(hover===null&&!drag)placeLabel(-1,false);},900);}}let moving=false;ticks.forEach((tick,i)=>{const y=list[i].pos*height,target=hover===null||ctx.reduced()?1:1+1.6*Math.exp(-((hover-y)**2)/(2*26*26)),value=(swell[i]??1)+(target-(swell[i]??1))*.35;swell[i]=Math.abs(value-target)<.005?target:value;moving||=swell[i]!==target;tick.style.setProperty('--swell',swell[i].toFixed(3));});painted=true;if(moving)schedule();}
+    function tabStop(index){
+      ticks.forEach((tick,i)=>{tick.tabIndex=i===index?0:-1;});
+    }
+    function paint(){raf=0;head.style.transform='translateY('+(clamp(region.scrollTop/end,0,1)*height).toFixed(1)+'px)';const next=current();if(next!==active){active=next;if(!rail.contains(doc.activeElement))tabStop(active);ticks.forEach((tick,i)=>{tick.dataset.position=i<active?'passed':i===active?'current':'ahead';if(i===active)tick.setAttribute('aria-current','location');else tick.removeAttribute('aria-current');});if(painted&&hover===null&&!drag){placeLabel(active,true);ctx.clear(flash);flash=ctx.later(()=>{if(hover===null&&!drag)placeLabel(-1,false);},900);}}let moving=false;ticks.forEach((tick,i)=>{const y=list[i].pos*height,target=hover===null||ctx.reduced()?1:1+1.6*Math.exp(-((hover-y)**2)/(2*26*26)),value=(swell[i]??1)+(target-(swell[i]??1))*.35;swell[i]=Math.abs(value-target)<.005?target:value;moving||=swell[i]!==target;tick.style.setProperty('--swell',swell[i].toFixed(3));});painted=true;if(moving)schedule();}
     function schedule(){if(!raf)raf=ctx.frame(paint);}
     function stop(){ctx.cancel(tween);tween=0;}
-    function jump(index){const target=list[index];if(!target)return;stop();const from=region.scrollTop,to=target.at;if(ctx.reduced()||Math.abs(to-from)<2){region.scrollTop=to;schedule();return;}const start=win.performance.now(),duration=clamp(260+Math.abs(to-from)*.12,300,650);const tick=now=>{const t=Math.min(1,(now-start)/duration),ease=t<.5?8*t**4:1-(-2*t+2)**4/2;region.scrollTop=from+(to-from)*ease;schedule();if(t<1)tween=ctx.frame(tick);else tween=0;};tween=ctx.frame(tick);}
+    const sectionTop=(el,origin=region.getBoundingClientRect().top)=>el.getBoundingClientRect().top-origin+region.scrollTop;
+    function jump(index){
+      const target=list[index];if(!target)return;
+      stop();
+      // The contents can close between the last resize and this key press.
+      const destination=()=>clamp(sectionTop(target.el)-16,0,Math.max(0,region.scrollHeight-region.clientHeight));
+      const from=region.scrollTop,to=destination();
+      if(ctx.reduced()||Math.abs(to-from)<2){region.scrollTop=to;schedule();return;}
+      const start=win.performance.now(),duration=clamp(260+Math.abs(to-from)*.12,300,650);
+      const tick=now=>{
+        const t=clamp((now-start)/duration,0,1),ease=t<.5?8*t**4:1-(-2*t+2)**4/2;
+        region.scrollTop=t<1?from+(to-from)*ease:destination();
+        schedule();
+        tween=t<1?ctx.frame(tick):0;
+      };
+      tween=ctx.frame(tick);
+    }
     // The rail resolves pointer position once. Keyboard activation targets the tick directly.
-    function refresh(){const headings=[...content.querySelectorAll(options.headingSelector||'h2,h3')];end=Math.max(region.scrollHeight-region.clientHeight,1);height=Math.max(80,Math.min(280,(region.clientHeight||328)-48));rail.style.height=height+'px';const origin=region.getBoundingClientRect().top;list=headings.map(el=>{const own=el.closest('[data-policy-section]');const top=el.getBoundingClientRect().top-origin+region.scrollTop;const at=clamp(top-16,0,end);return {el,text:el.textContent.trim(),length:own?.getBoundingClientRect().height||0,at,pos:clamp(top/Math.max(1,region.scrollHeight),0,1)};});for(const tick of ticks)tick.remove();ticks=list.map((s,i)=>{const b=button('','pm-scroll-tick');b.setAttribute('aria-label',s.text);b.style.top=(s.pos*height)+'px';const longest=Math.max(1,...list.map(item=>item.length));b.style.setProperty('--tick-width',s.length?(6+Math.round(16*s.length/longest))+'px':s.el.tagName==='H2'?'18px':'12px');ctx.on(b,'click',e=>{if(!e.detail)jump(i);});ctx.on(b,'focus',()=>{hover=s.pos*height;placeLabel(i,true);schedule();});ctx.on(b,'blur',()=>{if(!drag){hover=null;placeLabel(-1,false);schedule();}});ctx.on(b,'keydown',e=>{if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?ticks.length-1:clamp(i+(e.key==='ArrowDown'?1:-1),0,ticks.length-1);ticks[next].focus();});rail.append(b);return b;});rail.hidden=list.length<2;active=-1;paint();}
+    function refresh(){
+      const headings=[...content.querySelectorAll(options.headingSelector||'h2,h3')];
+      end=Math.max(region.scrollHeight-region.clientHeight,1);height=Math.max(80,Math.min(280,(region.clientHeight||328)-48));rail.style.height=height+'px';
+      const origin=region.getBoundingClientRect().top;
+      list=headings.map(el=>{
+        const own=el.closest('[data-policy-section]'),top=sectionTop(el,origin),at=clamp(top-16,0,end);
+        return {el,text:el.textContent.trim(),length:own?.getBoundingClientRect().height||0,at,pos:clamp(top/Math.max(1,region.scrollHeight),0,1)};
+      });
+      // Resize may occur between Tab and an arrow key as the contents close.
+      // Keep each existing button in the document, including the focused one.
+      while(ticks.length>list.length)ticks.pop().remove();
+      const longest=Math.max(1,...list.map(item=>item.length));
+      list.forEach((s,i)=>{
+        let b=ticks[i];
+        if(!b){
+          b=button('','pm-scroll-tick');
+          ctx.on(b,'click',e=>{if(!e.detail)jump(i);});
+          ctx.on(b,'focus',()=>{tabStop(i);hover=list[i].pos*height;placeLabel(i,true);schedule();});
+          ctx.on(b,'blur',()=>{tabStop(active);if(!drag){hover=null;placeLabel(-1,false);schedule();}});
+          ctx.on(b,'keydown',e=>{
+            if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;e.preventDefault();
+            const next=e.key==='Home'?0:e.key==='End'?ticks.length-1:clamp(i+(e.key==='ArrowDown'?1:-1),0,ticks.length-1);
+            ticks[next].focus();
+          });
+          ticks.push(b);rail.append(b);
+        }
+        b.setAttribute('aria-label',s.text);b.style.top=(s.pos*height)+'px';
+        b.style.setProperty('--tick-width',s.length?(6+Math.round(16*s.length/longest))+'px':s.el.tagName==='H2'?'18px':'12px');
+      });
+      rail.hidden=list.length<2;active=-1;paint();
+    }
     const yAt=e=>clamp(e.clientY-rail.getBoundingClientRect().top,0,height);
     ctx.on(rail,'pointerdown',e=>{if(drag||e.button!==0)return;e.preventDefault();rail.setPointerCapture?.(e.pointerId);stop();const y=yAt(e);drag={id:e.pointerId,y,t:e.timeStamp,v:0,moved:false};hover=y;rail.dataset.dragging='true';placeLabel(nearest(y).index,true);schedule();});
     ctx.on(rail,'pointermove',e=>{const y=yAt(e);if(drag&&drag.id===e.pointerId){drag.v=drag.v*.4+((y-drag.y)/Math.max(e.timeStamp-drag.t,1))*.6;drag.moved||=Math.abs(y-drag.y)>3;drag.y=y;drag.t=e.timeStamp;if(drag.moved)region.scrollTop=y/height*end;}else if(e.pointerType!=='mouse')return;hover=y;placeLabel(nearest(y).index,true);schedule();});

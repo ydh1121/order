@@ -140,6 +140,19 @@ try{
     await ticks.first().waitFor({state:'attached'});
     assert.equal(await ticks.evaluateAll(nodes=>nodes.every(el=>el.getBoundingClientRect().height===28)),true);
     await reader.locator('.policy-toggle').click();
+    await p.keyboard.press('Escape');
+    await p.keyboard.press('Tab');
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(el=>{
+      const frame=el.closest('.terms-body');
+      return Math.abs(el.getBoundingClientRect().top-frame.getBoundingClientRect().top-16)<1.6;
+    },await reader.locator('[data-policy-section] h3').nth(1).elementHandle());
+    assert.equal(await ticks.nth(1).evaluate(el=>el===document.activeElement&&el.tabIndex===0),true);
+    await p.keyboard.press('Home');
+    await p.keyboard.press('Shift+Tab');
+    assert.equal(await reader.locator('.policy-toggle').evaluate(el=>el===document.activeElement),true);
+    await reader.locator('.policy-toggle').click();
     await reader.locator('.policy-index button').nth(7).click();
     assert.equal(await reader.locator('[data-policy-section] h3').nth(7).evaluate(el=>el===document.activeElement),true);
     assert.ok(await reader.locator('.terms-body').evaluate(el=>el.scrollTop>0));
@@ -154,10 +167,10 @@ try{
     await reader.waitFor({state:'hidden'});await company.waitFor();
     await p.waitForFunction(el=>el===document.activeElement,await opener.elementHandle());
   }
-  const moveGrip=async dy=>{
-    const box=await grip.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+  const moveGrip=async(dy,target=grip,panel=company)=>{
+    const box=await target.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
     await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+dy,{steps:7});await p.mouse.up();
-    await company.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
+    if(panel)await panel.evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)));
   };
   await moveGrip(-62);assert.equal(await company.getAttribute('data-sheet-snap'),'open');
   await moveGrip(48);assert.equal(await company.getAttribute('data-sheet-snap'),'peek');
@@ -249,6 +262,17 @@ try{
   const handle=access.locator('.sheet-handle');
   if(width===390)await handle.tap();else await handle.click();
   assert.equal(await access.isVisible(),true);
+  if(width===390){
+    const sheet=access.locator('.auth-sheet');
+    for(const [dy,state] of [[-62,'open'],[76,'peek'],[-158,'open']]){
+      await moveGrip(dy,handle,sheet);
+      assert.equal(await sheet.getAttribute('data-sheet-snap'),state);
+      assert.equal(await p.evaluate(()=>getSelection().isCollapsed),true);
+    }
+    await moveGrip(400,handle,null);
+    await closed('.ob-mode-grid .ob-mode.card.detail');
+    await prompt(detail,'로그인');
+  }
   await p.keyboard.press('Escape');await closed('.ob-mode-grid .ob-mode.card.detail');
   await simple.click();await p.locator('#page-form.active').waitFor();
   assert.equal(new URL(p.url()).searchParams.get('mode'),'simple');
