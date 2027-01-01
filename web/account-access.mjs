@@ -692,7 +692,7 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
       if(!label)return;
       label.hidden=password.disabled;
       if(label.hidden)return;
-      if(!started){label.textContent='비밀번호를 입력해 주세요';return;}
+      if(!started){parts=null;label.textContent='비밀번호를 입력해 주세요';return;}
       parts??=ruleSpans(label);
       // Keep the same sentence and geometry before and after the tenth character.
       parts.forEach((part,i)=>{
@@ -709,12 +709,12 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
       if(event.type!=='focus')checking=false;
       describe();
     }
-    function checkRequirements(){
+    function checkRequirements({restore=false}={}){
       if(password.disabled||password.readOnly)return;
-      started=true;
+      started=!restore||Boolean(password.value);
       const first=!checking;
-      checking=true;
-      describe(first);
+      checking=!restore;
+      describe(first&&checking);
     }
     for(const name of ['focus','input','change','compositionend'])password.addEventListener(name,edit,{signal});
     password.addEventListener('blur',event=>{
@@ -898,6 +898,8 @@ export function createAccountAccess(root,{signIn,policies}={}){
     delete root.dataset.policyIndex;delete root.dataset.termsContext;delete sheet.dataset.termsContext;
     find('.access-body').hidden=false;
     for(const input of root.querySelectorAll('.access-field input[name]'))error(input);
+    // The retained form restores the draft with the same hints as a fresh mount.
+    checkPassword({restore:true});
     stage('signup','회원가입');
     const required=find('[name=required-consent]');
     required.checked=draft.required;
