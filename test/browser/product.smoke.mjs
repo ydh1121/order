@@ -233,6 +233,7 @@ try{
   await sheet.locator('[data-term=required][aria-pressed=true]').waitFor();
   await sheet.locator('[data-terms-feedback]:not([hidden])').waitFor({state:'attached'});
   assert.equal(await policyCheck.getAttribute('aria-invalid'),'true');
+  await page.waitForFunction(el=>getComputedStyle(el.nextElementSibling).backgroundColor==='rgb(255, 240, 242)',await policyCheck.elementHandle(),{timeout:2500});
   assert.equal(await sheet.locator('[data-terms-feedback]').evaluate(el=>
     el.textContent.includes('필수 약관에 동의해 주세요.')&&el.offsetWidth===1&&el.offsetHeight===1),true);
   for(const [topic,articles]of [['required',45],['privacy',12]]){

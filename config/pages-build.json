@@ -33,7 +33,7 @@
     {
       "source": "web/account-access.css",
       "output": "account-access.css",
-      "sha256": "f933a47813b97b50ee0e325d2253b8598689b6780286044e9365cd7ea0feb93a"
+      "sha256": "6df9cea074656dcf7fa8640dffe454f84b541efe18f66fdcf50ec6d26b1ac748"
     },
     {
       "source": "web/account-access.mjs",

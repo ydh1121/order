@@ -99,7 +99,9 @@
 .order-sheet .access-check{display:flex;align-items:center;position:relative;min-width:0;min-height:44px;gap:8px;padding:2px 0;font-size:13px;font-weight:400;line-height:20px;cursor:pointer}
 .order-sheet .access-check input{position:absolute;flex:none;accent-color:var(--access-blue,#315de6);width:20px;height:20px;opacity:0;margin:0;cursor:pointer}
 .order-sheet .consent-block .check-row input{width:19px;height:19px}
-:is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row, .q4-check-row.order-choice-row) .order-choice-mark{
+/* Quote IDs must not raise the default account mark above an invalid field. */
+.order-sheet .access-check .order-choice-mark,
+:is(:is(#q3-sites,#q4-regular-dialog) .q4-check-row, .q4-check-row.order-choice-row) .order-choice-mark{
   position:relative;pointer-events:none;display:inline-grid;place-items:center;align-self:center;flex:0 0 20px;width:20px;height:20px;color:white;background:white;
   border:1.5px solid #617387;border-radius:5px;transition:background-color .15s ease-out,border-color .15s ease-out
 }
