@@ -38,7 +38,7 @@
     {
       "source": "web/account-access.mjs",
       "output": "account-access.mjs",
-      "sha256": "a51dcda186776f887906d77fae93ff90c1320f487572b381a9a4efc4494e5163"
+      "sha256": "5dace306772e7b5abb26d8457895955e929c02a3b4874074d4fe824f08b7d8a9"
     },
     {
       "source": "web/quote-controls.css",

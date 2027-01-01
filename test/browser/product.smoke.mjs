@@ -226,6 +226,15 @@ try{
   assert.equal(await eye.getAttribute('aria-label'),'비밀번호 표시');
   await terms.click();
   const policyCheck=sheet.locator('[name=terms-check]');
+  await sheet.locator('.terms-body[aria-busy=false]').waitFor();
+  await sheet.locator('[data-term=optional]').click();
+  await sheet.locator('.terms-body[aria-busy=false]').waitFor();
+  await sheet.locator('[data-action=terms-done]').click();
+  await sheet.locator('[data-term=required][aria-pressed=true]').waitFor();
+  await sheet.locator('[data-terms-feedback]:not([hidden])').waitFor({state:'attached'});
+  assert.equal(await policyCheck.getAttribute('aria-invalid'),'true');
+  assert.equal(await sheet.locator('[data-terms-feedback]').evaluate(el=>
+    el.textContent.includes('필수 약관에 동의해 주세요.')&&el.offsetWidth===1&&el.offsetHeight===1),true);
   for(const [topic,articles]of [['required',45],['privacy',12]]){
    assert.equal(await sheet.locator('[data-term][aria-pressed=true]').getAttribute('data-term'),topic);
    await sheet.locator('.terms-body[aria-busy=false]').waitFor();
