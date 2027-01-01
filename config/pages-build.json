@@ -43,7 +43,7 @@
     {
       "source": "web/quote-controls.css",
       "output": "quote-controls.css",
-      "sha256": "5b4e928167f84a87c1a358c6e45a46b2980d66fb4230f906c56f4a10e011b557"
+      "sha256": "117555862215358a1522e42be9ef6c717ba2b9e412949c02672f63894350ad08"
     },
     {
       "source": "web/bottom-sheet.mjs",
@@ -278,7 +278,7 @@
     {
       "source": "web/introduction.css",
       "output": "introduction.css",
-      "sha256": "472d7e6a07dab4ee155bde5be45e53f4fbdecb2eda1abd49223a40afc7d13a5f"
+      "sha256": "20ff840fed214911baca2181820c9c94bcb25928bf7e6309182128f5ee9a4f86"
     },
     {
       "source": "web/assets/egg-cup.webp",

@@ -204,6 +204,8 @@
 }
 #guest-access::backdrop{background:transparent}
 #guest-access .auth-sheet{
+  /* Reset the native dialog's inherited text selection at the sheet, not the inert document. */
+  user-select:auto;
   position:absolute;box-sizing:border-box;padding-inline:24px;overflow:auto;scrollbar-width:none;
   background:#fff;border-radius:28px 28px 0 0
 }

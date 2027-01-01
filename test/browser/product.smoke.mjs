@@ -227,8 +227,8 @@ try{
    assert.deepEqual(await disabledDone.evaluate(async b=>{
     await Promise.all(b.getAnimations().map(a=>a.finished));
     const s=getComputedStyle(b);
-    return [s.backgroundColor,s.scale,s.transform];
-   }),['rgb(49, 93, 230)','none','none'],'disabled consent must not react like an available action');
+    return [s.backgroundColor,s.scale,s.transform,s.userSelect];
+   }),['rgb(49, 93, 230)','none','none','auto'],'disabled consent must not react like an available action or start selecting policy text');
   } finally {await page.mouse.up();}
   await sheet.locator('[data-term=privacy]').click();
   assert.equal(await sheet.locator('[data-term=privacy]').getAttribute('aria-pressed'),'true');
