@@ -3,7 +3,9 @@
 
 :root,[data-consult-calendar-scope]{--ui-input-focus:var(--blue);--ui-phone-hyphen-size:1.125rem;--ui-badge-digit-one:var(--type-meta);--ui-badge-digit-two:var(--type-xs);--ui-badge-digit-many:var(--type-micro);--ui-badge-size:1.375rem;--ui-badge-bg:color-mix(in srgb,var(--ui-danger) 7%,white);--ui-copy-edge:.375rem;--ui-copy-center:.75rem;--ui-copy-icon:.875rem;--ui-completion-size:1.25rem;--text-primary:var(--ink);--text-secondary:#56677b;--type-weight-information:var(--type-weight-body);--type-weight-text-action:400;--info-line-height:1.5;--info-line-gap:.22rem;--ui-title-color:var(--text-primary);--ui-help-color:var(--text-primary);--type-weight-page:770;--type-weight-title:735;--type-weight-field:740;--type-weight-body:400;--type-weight-action:740;--ui-gap-dependent:.375rem;--ui-action-inset:1.0625rem;--ui-action-nested-inset:.875rem;--ui-action-gap:.375rem;--ui-continue-height:2.5rem;--ui-continue-radius:.5625rem;--ui-continue-bg:#eef2ff;--ui-number-optic-x:0rem;--ui-number-optic-y:0rem;--ink:#20272a;--muted:#68757d;--line:#e3e8eb;--gray:#f5f7f8;--blue:#315dde;--pale:#eef3ff;--max:420px;--type-micro:0.625rem;--type-xs:0.6875rem;--type-meta:0.75rem;--type-meta-tall:0.78125rem;--type-small:0.8125rem;--type-body:0.875rem;--type-label:0.9375rem;--type-control:1rem;--type-strong:1.0625rem;--type-subhead:1.125rem;--type-brand:1.1875rem;--type-number:1.25rem;--type-heading:1.3125rem;--type-arrow:1.375rem;--type-display-sm:1.4375rem;--type-display:1.5rem;--type-home-title:1.625rem;--type-hero-small:1.8125rem;--type-hero:1.875rem;--type-fluid-hero:clamp(1.8125rem,5vw,2.375rem);--type-fluid-card:clamp(.9375rem,4vw,1.3125rem);--type-fluid-home:clamp(2.125rem,7vw,2.75rem);--type-fluid-money:clamp(1.8125rem,6vw,2.125rem);--type-fluid-percent:clamp(.875rem,3.7vw,1.25rem)}
 *{box-sizing:border-box}
-html,body{margin:0;min-width:320px;background:white}
+html,body,[data-quote-stage]{margin:0;min-width:320px;background:white}
+/* Keep the main content and company footer on one surface under the sheet. */
+[data-quote-stage]{width:min(100%,480px);margin-inline:auto}
 body,[data-consult-calendar-scope]{color:var(--ink);font:var(--type-body)/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.025em;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit}
 button{cursor:pointer}
@@ -1856,20 +1858,20 @@ body:has(#page-result.active):not(:has(#receipt .oq-lock,#app[hidden])) > .heade
 #page-result #email-notice[hidden],#page-result .result-details[hidden]{display:none}
 .header>.brand[role=button]{cursor:pointer}
 body>#guest-access{font-family:var(--font)}
-body>#app.main{font-family:var(--font);width:min(432px,calc(100% - 48px));margin-inline:auto}
+body #app.main{font-family:var(--font);width:min(432px,calc(100% - 48px));margin-inline:auto}
 body>.header:has(>.order-product-brand){
   --header-gutter:24px;
   box-sizing:border-box;width:min(100%,480px);margin-inline:auto;padding-inline:var(--header-gutter);
   position:relative;height:78px;gap:12px;font-family:var(--font);background:white
 }
-body>#app.main:has(>#page-home:is(.active,.leaving),#page-result.active){width:min(480px,100%)}
+body #app.main:has(>#page-home:is(.active,.leaving),#page-result.active){width:min(480px,100%)}
 @media(max-width:480px){
- body:has(>#app:not([hidden]) #page-form.active)>#app.main{max-width:342px}
- body:has(>#app:not([hidden]) #page-form.active)>.header{max-width:390px}
- body:has(#page-home.active,> #business-verification:not([hidden]),> #member-view)>.header:has(>.order-product-brand){--header-gutter:26px}
+ body #app.main:not([hidden]):has(#page-form.active){max-width:342px}
+ body:has(#app:not([hidden]) #page-form.active)>.header{max-width:390px}
+ body:has(#page-home.active,#business-verification:not([hidden]),> #member-view)>.header:has(>.order-product-brand){--header-gutter:26px}
 }
 .header:has(>.order-product-brand) .order-menu{position:absolute;left:0;top:13px;margin:0}
-.header:has(.order-menu:not([hidden]))~#app #quote-mode-switch{display:none}
+.header:has(.order-menu:not([hidden]))~[data-quote-stage] #quote-mode-switch{display:none}
 
 html:has(.order-product-brand){scrollbar-gutter:auto;scrollbar-width:none}
 html:has(.order-product-brand)::-webkit-scrollbar{display:none}

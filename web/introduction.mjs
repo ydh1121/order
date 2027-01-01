@@ -71,9 +71,11 @@ export function mountIntroduction(doc,{signIn,onModeRequest,onHomeRequest,openDe
     accessPrior=win.history.state;
     afterLogin=resume;
     account.show(mode);
-    access.querySelector('.auth-sheet').scrollTop=0;
-    accessSheet.open(opener,()=>win.matchMedia('(any-pointer:coarse)').matches?access.querySelector('.auth-sheet'):
-      access.querySelector('input[name=email]')||access);
+    accessSheet.open(opener,()=>{
+      if(!win.matchMedia('(any-pointer:coarse)').matches)return access.querySelector('input[name=email]')||access;
+      const sheet=access.querySelector('.auth-sheet');
+      sheet.focus({preventScroll:true,focusVisible:win.OrderInputFocus?.modality!=='pointer'});
+    });
   }
   function startQuote(isSimple){
     if(!isSimple){openDetailed();return;}

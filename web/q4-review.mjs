@@ -58,7 +58,7 @@ function status(i,acceptProposal=false){const v=state.values[i]||{},keys=fields(
  if(state.attempted&&!all)return 'error';if(all)return !acceptProposal&&monthlyPending(i)?'partial':'complete';if(present||state.variable[i]||(isIndividual()&&appliesSiteHoliday(i)&&state.siteHolidays[i].days.length)||(isIndividual()&&siteMode(i)==='FIXED'&&state.siteRepeat?.[i]?.weeklyCheck))return 'partial';return 'empty';}
 
 function checkbox(id,label,checked,attrs='',multiline=false){
- return `<label class="q4-check-row${multiline?' q4-check-row--multiline':''}"><input id="${id}" type="checkbox" ${checked?'checked':''} ${attrs}><span class="q4-check-icon order-choice-mark" aria-hidden="true">${choiceCheck}</span><span class="q4-check-copy">${label}</span></label>`;
+ return `<label class="q4-check-row order-choice-row${multiline?' q4-check-row--multiline':''}"><input id="${id}" type="checkbox" ${checked?'checked':''} ${attrs}><span class="q4-check-icon order-choice-mark" aria-hidden="true">${choiceCheck}</span><span class="q4-check-copy">${label}</span></label>`;
 }
 // Exact product input checked-event discipline: seeded states do not animate.
 const q4CheckboxPrevious=new WeakMap();

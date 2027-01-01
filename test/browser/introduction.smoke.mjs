@@ -76,9 +76,17 @@ try{
   assert.equal(await p.locator('#intro-signup').innerText(),'회원가입');
   assert.equal(await dots.count(),4);
   if(width>=481){
-    // The home wrapper includes two 24px gutters. The slide is the content column.
-    const columns=await p.locator('header.header,#order-app-page .ob-stage > .ob-main').evaluateAll(els=>
-      els.map(el=>{const {left,width}=el.getBoundingClientRect();return [left,width];}));
+    // The header has the same 24px gutters as the home wrapper. Its contents
+    // and the slide share the 432px column, including the brand's left edge.
+    const frame=await firstHeader.evaluate(el=>{
+      const {left,width}=el.getBoundingClientRect(),style=getComputedStyle(el);
+      const brand=el.querySelector('.brand'),signup=el.querySelector('#intro-signup');
+      return {box:[left,width,style.paddingInlineStart,style.paddingInlineEnd],
+        start:brand.getBoundingClientRect().left,end:signup.getBoundingClientRect().right};
+    });
+    assert.deepEqual(frame.box,[width/2-240,480,'24px','24px']);
+    const slide=await intro.locator('.ob-stage > .ob-main').boundingBox();
+    const columns=[[frame.start,frame.end-frame.start],[slide.x,slide.width]];
     assert.deepEqual(columns,[[width/2-216,432],[width/2-216,432]]);
   }
   await p.mouse.move(width/2+90,240);await p.mouse.down();await p.mouse.move(width/2-100,240,{steps:12});await p.mouse.up();

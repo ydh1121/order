@@ -205,7 +205,7 @@
 #guest-access::backdrop{background:transparent}
 #guest-access .auth-sheet{
   position:absolute;box-sizing:border-box;padding-inline:24px;overflow:auto;scrollbar-width:none;
-  background:#fff;border-radius:28px 28px 0 0;outline:none
+  background:#fff;border-radius:28px 28px 0 0
 }
 #guest-access .sheet-dim{touch-action:none}
 :is(#order-single,#order-app-quote) .ob .ob-drawer{--sheet-paper:#292f31}
@@ -247,7 +247,7 @@
   :is(#order-single,#order-app-quote) .ob.footer-open{
     position:static;overflow:visible;isolation:auto;container-type:normal
   }
-  #order-single>.product-auth-sheet,:is(#order-single,#order-app-quote) .ob .ob-shade{
+  #order-single>.product-auth-sheet,body>#guest-access[open],:is(#order-single,#order-app-quote) .ob .ob-shade{
     position:absolute;inset:var(--sheet-origin,0px) 0 auto;
     /* On rotation CSS may resize one frame before the viewport event. */
     --sheet-viewport:clamp(100dvh,var(--sheet-floor,100dvh),100lvh + var(--sheet-pan,0px));
@@ -333,17 +333,19 @@
 /* Composited WebKit sheets cannot always sample the layer below them.
    Blur the existing background once, leaving the sheet and grip in focus. */
 @supports (-webkit-backdrop-filter:blur(5px)){
+  /* WebKit scrolls the page to focus an absolute native dialog during its opening slide. */
+  body>#guest-access[open]{position:fixed;inset:0}
   :is(#order-single,body)>.product-auth-sheet>.sheet-dim,
   :is(#order-single,#order-app-quote) .ob.footer-open .ob-shade,
   :is(#order-single,#order-app-quote) .ob.footer-open .ob-shade::before{
     -webkit-backdrop-filter:none;backdrop-filter:none
   }
   #order-single:has(>.product-auth-sheet)>:is(#order-app-header,#order-app-page,#order-app-quote),
-  body:has(>#guest-access[open])>:is(.header,#app,#order-app-quote),
+  body:has(>#guest-access[open])>:is(.header,[data-quote-stage]),
   #order-single:has(.ob.footer-open)>#order-app-header,
-  body:has(>#app .ob.footer-open,>#order-app-quote .ob.footer-open)>.header,
+  body:has(>[data-quote-stage] .ob.footer-open)>.header,
   :is(#order-single,#order-app-quote) .ob.footer-open .ob-stage,
-  body:has(>#order-app-quote .ob.footer-open)>:is(#app,#business-verification),
+  [data-quote-stage]:has(>#order-app-quote .ob.footer-open)>:is(#app,#business-verification),
   #order-app-quote:has(.ob.footer-open) #app{filter:blur(5px)}
 }
 
@@ -422,4 +424,4 @@ dialog.order-sheet[data-modal-variant]::backdrop{
 #guest-access[data-policy-reader]{--terms-height:calc(148px + min(330px,42dvh))}
 #guest-access[data-auth-screen=terms] .auth-sheet:not([data-keyboard-fit]){height:calc(var(--terms-height) + var(--sheet-extension,0px))}
 #access-content{min-height:calc(100% - var(--grip-height))}
-body:has(> #business-verification:not([hidden])) > .header{display:flex}
+body:has(#business-verification:not([hidden])) > .header{display:flex}

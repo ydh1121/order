@@ -111,7 +111,24 @@ async function functional0526(base){
  const holidayCopy=fixture({allocations:true,quantity:'200',unit:'tray'});for(const a of holidayCopy.allocations){a.q4Review.profile='MIXED';Object.assign(a,{monthlyPlanQty:'100',monthlyPlanSource:'manual',monthlyDemandBasis:'package-plan'});}Object.assign(holidayCopy.allocations[0].q4Review.activeHoliday,{days:['월'],none:false,irregular:false,request:'합성 출입구에 놓아 주세요.'});Object.assign(holidayCopy.allocations[1],{mode:'FIXED',cadence:{version:'2.0.0',kind:'INTERVAL_DAYS',intervalDays:14,preferredDate:''}});Object.assign(holidayCopy.allocations[1].q4Review.activeHoliday,{days:['금'],none:false,irregular:false,request:'대상 사업장 기존 요청',conflict:'휴무 다음날 희망',weekend:'휴무 전일 희망',holiday:'공급사와 별도 협의',subholiday:'협의 후 조정'});holidayCopy.allocations[1].advanced.fixedOrderProcess='auto';
  await scenario(base,'C26_FLEX_TO_FIXED_HOLIDAY_COPY_CANCEL_ZERO_PARENT_CONFIRM_ONE',async({p,row})=>{
   await dnsReady(p);const original=await envelope(p);await q4(p);const initial=await p.evaluate(()=>structuredClone(OrderQ4Review.draft.siteHolidays));
-  const openCopy=async()=>{await siteQuantity(p,0);await p.locator('[data-copy-from="0"]').click();const d=p.locator('#qa-copy-confirm[open]');await d.waitFor();const toggle=d.locator('[data-acc="qa-copy-fields"]');if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();const field=d.locator('label:has([data-copy-field="holiday"])');assert.match(await field.innerText(),/매장 정기 휴무일 · 추가 요청사항/);await field.click();await d.locator('label:has([data-copy-target="1"])').click();assert.equal(await d.locator('[data-copy-field]:checked').count(),1);assert.equal(await d.locator('[data-copy-field="mode"]').isChecked(),false);return d;};
+  const openCopy=async()=>{await siteQuantity(p,0);await p.locator('[data-copy-from="0"]').click();const d=p.locator('#qa-copy-confirm[open]');await d.waitFor();const toggle=d.locator('[data-acc="qa-copy-fields"]');if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();const field=d.locator('label:has([data-copy-field="holiday"])');assert.match(await field.innerText(),/매장 정기 휴무일 · 추가 요청사항/);await field.click();await d.locator('label:has([data-copy-target="1"])').click();assert.equal(await d.locator('[data-copy-field]:checked').count(),1);assert.equal(await d.locator('[data-copy-field="mode"]').isChecked(),false);
+    // The copy sheet is a sibling of the editor. Its marks must also work outside the editor.
+    const marks=await d.locator('[data-copy-field], [data-copy-target]').evaluateAll(async inputs=>{
+      const paths=inputs.map(input=>input.nextElementSibling.querySelector('svg path'));
+      await Promise.allSettled(paths.flatMap(path=>path.getAnimations().map(a=>a.finished)));
+      return paths.map((path,i)=>{
+        const style=getComputedStyle(path);
+        return [inputs[i].checked,style.fill,style.stroke,parseFloat(style.strokeDashoffset)];
+      });
+    });
+    assert.ok(marks.some(([checked])=>checked)&&marks.some(([checked])=>!checked));
+    for(const [checked,fill,stroke,offset] of marks){
+      assert.equal(fill,'none');
+      assert.notEqual(stroke,'none');
+      assert.equal(offset,checked?0:1);
+    }
+    return d;
+  };
   const copiedTarget={...initial[1],days:[...initial[0].days],none:initial[0].none,irregular:initial[0].irregular,request:initial[0].request};
   let d=await openCopy();await d.locator('[data-copy-cancel]').click();await closedAfterExplicitDiscard(p,'qa-copy-confirm');assert.deepEqual(await p.evaluate(()=>OrderQ4Review.draft.siteHolidays),initial);assert.deepEqual(await envelope(p),original);assert.equal(await writes(p),0);
   d=await openCopy();await d.locator('[data-copy-apply]').click();if(approved0540){assert.equal(await d.getAttribute('data-copy-stage'),'review');assert.equal(await writes(p),0);await d.locator('[data-copy-apply]').click();}await d.waitFor({state:'detached'});assert.deepEqual(await p.evaluate(()=>OrderQ4Review.draft.siteHolidays[1]),copiedTarget);assert.equal(await writes(p),0);await p.locator('#q4-regular-cancel').click();await closedAfterExplicitDiscard(p,'q4-regular-dialog');assert.deepEqual(await envelope(p),original);assert.equal(await writes(p),0);
