@@ -64,6 +64,8 @@
 @media (prefers-reduced-motion: reduce) {
   .t-input { animation: none !important; transform: none !important; }
 }
+/* A compact field must not scroll its label when the visibility button gets focus. */
+:root .auth-sheet .field.is-floating .input-shell.t-input:has(>.password-eye){overflow:clip}
 :root .auth-sheet .field.is-floating .input-shell.t-input:has(>.ui-email-field){overflow:visible}
 .auth-sheet :is(.field,.access-field):has(.ui-email-suggestions:not([hidden])){z-index:2}
 .auth-sheet .input-shell>.ui-email-field{position:relative;flex:1 1 0%;width:100%;min-width:0;height:100%;border-radius:inherit}

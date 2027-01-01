@@ -217,7 +217,17 @@ try{
     await p.waitForFunction(sel=>document.activeElement===document.querySelector(sel),selector);
     assert.equal(await dots.nth(3).getAttribute('aria-current'),'step');
   };
-  await prompt(p.locator('#intro-signup'),'회원가입');await p.keyboard.press('Escape');await closed('#intro-signup');
+  await prompt(p.locator('#intro-signup'),'회원가입');
+  if(width===320){
+    const field=access.locator('input[name=password]');
+    await field.click();
+    for(const type of ['text','password']){
+      await access.locator('[data-action=password-visibility]').click();
+      assert.equal(await field.getAttribute('type'),type);
+      assert.equal(await field.evaluate(el=>el.closest('.input-shell').scrollTop),0);
+    }
+  }
+  await p.keyboard.press('Escape');await closed('#intro-signup');
   await prompt(p.locator('#start'),'로그인');
   const password=access.locator('input[name=password]');
   const endPadding=()=>password.evaluate(el=>getComputedStyle(el).paddingRight);
