@@ -33,12 +33,12 @@
     {
       "source": "web/account-access.css",
       "output": "account-access.css",
-      "sha256": "6df9cea074656dcf7fa8640dffe454f84b541efe18f66fdcf50ec6d26b1ac748"
+      "sha256": "ff502092e59ec3e2b09137fb69b448eb7ccbb5810a0574ec5e34ce6e9030d828"
     },
     {
       "source": "web/account-access.mjs",
       "output": "account-access.mjs",
-      "sha256": "4f7363c0725162a9dbe2a815768b53f87a2c0101119896277621bee2fd733457"
+      "sha256": "ed2c607aeea8689a04840286de6fb9d1903f1349297878556ec94b7aba23f0a0"
     },
     {
       "source": "web/quote-controls.css",
@@ -343,7 +343,7 @@
     {
       "source": "web/notification-preferences-ui.mjs",
       "output": "notification-preferences-ui.mjs",
-      "sha256": "cf7d52dce785ce9d333b65b60ed835e6beab93b81da8e4ac5d05a9b8c133e34e"
+      "sha256": "0240a7f39cd3fae1566cdd151a5387bb72b9a341bec7f004864e89a2abcd5487"
     },
     {
       "source": "web/notifications.mjs",

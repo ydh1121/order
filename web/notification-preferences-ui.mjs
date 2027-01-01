@@ -163,7 +163,7 @@ export const directionalControlsCss = `
 
 export const sharedArrowCss=String.raw`/* Transitions.dev 24-learn-more-hover, pinned add5b467b13be16664d10fd888330ce2f3288b07.
    Existing semantic tokens are reused; only this product root supplies defaults. */
-:is(#order-single,body[data-member-tools],body:has(>#member-view)){--learn-shift:2px;--learn-spread:8deg;--learn-in:350ms;--learn-out:350ms;--learn-ease:cubic-bezier(0.22,1,0.36,1)}
+:is(#order-single,#guest-access,body[data-member-tools],body:has(>#member-view)){--learn-shift:2px;--learn-spread:8deg;--learn-in:350ms;--learn-out:350ms;--learn-ease:cubic-bezier(0.22,1,0.36,1)}
 .t-learn-chevron {
   display: inline-flex;
   transform: translateX(0);

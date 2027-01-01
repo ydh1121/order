@@ -213,10 +213,23 @@ try{
   await sheet.locator('[data-action=submit-signup]').click();
   assert.equal(await password.getAttribute('aria-invalid'),'true');
   const terms=sheet.locator('[data-action=open-terms]');
+  await terms.hover();
+  assert.deepEqual(await terms.evaluate(b=>[getComputedStyle(b).filter,getComputedStyle(b.querySelector('svg')).color]),
+    ['none','rgb(49, 93, 230)'],'the consent arrow uses the shared hover color without a brightness filter');
   assert.deepEqual(attempts,[]);
   await terms.click();
   await sheet.locator('.terms-body[aria-busy=false]').waitFor();
-  assert.ok(await sheet.locator('.terms-page button.primary').isDisabled());
+  const disabledDone=sheet.locator('.terms-page button.primary');
+  assert.ok(await disabledDone.isDisabled());
+  await disabledDone.hover();
+  await page.mouse.down();
+  try {
+   assert.deepEqual(await disabledDone.evaluate(async b=>{
+    await Promise.all(b.getAnimations().map(a=>a.finished));
+    const s=getComputedStyle(b);
+    return [s.backgroundColor,s.scale,s.transform];
+   }),['rgb(49, 93, 230)','none','none'],'disabled consent must not react like an available action');
+  } finally {await page.mouse.up();}
   await sheet.locator('[data-term=privacy]').click();
   assert.equal(await sheet.locator('[data-term=privacy]').getAttribute('aria-pressed'),'true');
   await sheet.locator('[data-action=back]').click();

@@ -273,11 +273,11 @@ export function createAccountViews({field,button,social,mark='',arrow='',meter,n
     return `<div class="sheet-title"><h1 tabindex="-1">Order 시작하기</h1></div><form method="dialog" novalidate autocomplete="off" data-submit-action="submit-signup">${emailField(email)}${passwordField(true,password)}${meter(level)}
       <div class="consent-block${missing?' consent-error':''}">
         <label class="check-row access-check"><input type="checkbox" name="required-consent" required aria-errormessage="access-consent-error" autocomplete="off" ${agreed?'checked':''}>${mark}<span>[필수] 오더 서비스 이용약관 동의</span></label>
-        <button type="button" class="consent-details" data-action="open-terms" aria-label="이용약관 및 개인정보처리방침 보기">${arrow}</button>
+        <button type="button" class="consent-details t-learn" data-action="open-terms" aria-label="이용약관 및 개인정보처리방침 보기">${arrow}</button>
         <label class="check-row access-check ad-use"><input type="checkbox" name="ad-use" autocomplete="off">${mark}<span>[선택] 마케팅 목적 개인정보 수집 및 이용 동의</span></label>
-        <button type="button" class="consent-details" data-action="read-ad-use" aria-label="마케팅 목적 개인정보 수집 및 이용 내용 보기" data-section="optional.5.3">${arrow}</button>
+        <button type="button" class="consent-details t-learn" data-action="read-ad-use" aria-label="마케팅 목적 개인정보 수집 및 이용 내용 보기" data-section="optional.5.3">${arrow}</button>
         <label class="check-row access-check"><input type="checkbox" name="marketing-consent" autocomplete="off">${mark}<span>[선택] 광고성 웹 푸시 수신 동의</span></label>
-        <button type="button" class="consent-details" data-action="read-optional" aria-label="광고성 웹 푸시 수신 내용 보기" data-section="optional.5.4">${arrow}</button>
+        <button type="button" class="consent-details t-learn" data-action="read-optional" aria-label="광고성 웹 푸시 수신 내용 보기" data-section="optional.5.4">${arrow}</button>
       </div><section class="consent-choice" data-opt-choice hidden aria-label="선택 알림"><p>할인 행사와 이벤트에 관한 광고를 웹 푸시로 수신할 수 있습니다.</p>${button('받을게요','allow-notices','text')}${button('받지 않고 계속','skip-notices','secondary')}</section><div class="sr-only access-sr" id="access-consent-error" data-consent-feedback role="status" ${missing?'':'hidden'}>${note('필수 약관에 동의해 주세요.','error')}</div>
       ${button(submit,'submit-signup','primary wide',disabled?'disabled':'')}${disabled?'':separator+social('signup')}</form>`;
   }

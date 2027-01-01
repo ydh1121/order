@@ -27,20 +27,13 @@
 .order-sheet .access-button{
   display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:8px;min-height:52px;padding:12px 18px;
   border:0;border-radius:14px;font-size:15px;font-weight:650;line-height:1.35;
-  transition:scale .15s,background-color .15s,color .15s,border-color .15s
+  transition:background-color var(--duration-quick,150ms),transform var(--duration-quick,150ms)
 }
 .order-sheet .access-button.wide{width:100%}
 .order-sheet .access-button.primary{background:var(--access-blue,#315de6);color:white}
 #access-content .auth-layout .primary.wide{border-radius:999px}
 .order-sheet .access-button.text{background:transparent;color:var(--access-muted,#6b7684);min-height:44px;padding:8px;font-size:12px}
 .order-sheet .access-button.secondary{background:#f2f4f6;color:#333d4b}
-#access-content :is(button,.access-check):active{scale:.97}
-@media(hover:hover){
-  .order-sheet .access-button.primary:hover{background:var(--action-hover-blue,#284fbd)}
-  .order-sheet :is(.access-button.text,.access-button.secondary):hover{background:#f2f4f6}
-  #access-content :is(.consent-details,.integrated-provider,.password-eye):hover{filter:brightness(.93)}
-}
-
 /* Floating fields and inline messages share a fixed slot. */
 .order-sheet .access-field{display:block;position:relative;min-width:0;margin:0 0 14px;font-size:13px;font-weight:600;line-height:1.55}
 .order-sheet .access-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
@@ -155,13 +148,6 @@
 :is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block .consent-details:enabled:hover{color:var(--order-control-active,#315de6)}
 :is(#guest-access,.product-auth-sheet .auth-sheet) .consent-block .consent-details:disabled{color:var(--order-control-disabled,#8b95a1)}
 #access-content .consent-details span{display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:0;width:20px;height:20px}
-#access-content .consent-details :is(.t-learn-arm,.t-learn-chevron){transition:transform .35s cubic-bezier(.22,1,.36,1)}
-#access-content .consent-details .t-learn-arm{transform-box:view-box;transform-origin:10px 8px;vector-effect:non-scaling-stroke}
-@media(hover:hover){
-  #access-content .consent-details:hover .t-learn-chevron{transform:translateX(2px);color:var(--access-blue)}
-  #access-content .consent-details:hover .t-learn-arm-top{transform:rotate(8deg)}
-  #access-content .consent-details:hover .t-learn-arm-bot{transform:rotate(-8deg)}
-}
 
 /* Recovery method picker. */
 #access-content[data-auth-screen=password] .sheet-title{margin:12px 0 28px;text-align:left}
@@ -175,7 +161,7 @@
 #access-content .terms-body [data-policy-status]{font-size:15px;line-height:1.55;color:#4e5968;margin:0}
 @media(prefers-reduced-motion:reduce){
   :is(#q3-sites,#q4-regular-dialog,.q4-check-row.order-choice-row) .order-choice-mark path{transition:none}
-  #access-content *,#access-content :is(button,.access-check):active{transition:none!important;scale:none}
+  #access-content *{transition:none!important;scale:none}
 }
 @media(forced-colors:active){
   :is(.order-sheet .access-check, :is(#q3-sites,#q4-regular-dialog) .q4-check-row, .q4-check-row.order-choice-row) input:checked+.order-choice-mark{background:Highlight;border-color:Highlight;color:HighlightText;forced-color-adjust:none}
